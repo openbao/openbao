@@ -42,6 +42,7 @@ const (
 
 type Seal interface {
 	SetCore(*Core)
+	Name() string
 	Init(context.Context) error
 	SetMetaPrefix(string)
 	Finalize(context.Context) error
@@ -64,6 +65,7 @@ type defaultSeal struct {
 	access seal.Access
 
 	core       *Core
+	name       string
 	metaPrefix string
 
 	config       atomic.Pointer[SealConfig]
@@ -72,8 +74,12 @@ type defaultSeal struct {
 
 var _ Seal = (*defaultSeal)(nil)
 
+func NewShamirSeal(lowlevel seal.Access, name string) Seal {
+	return &defaultSeal{access: lowlevel, name: name}
+}
+
 func NewDefaultSeal(lowLevel seal.Access) Seal {
-	return &defaultSeal{access: lowLevel}
+	return &defaultSeal{access: lowLevel, name: "default"}
 }
 
 func (d *defaultSeal) checkCore() error {
@@ -81,6 +87,10 @@ func (d *defaultSeal) checkCore() error {
 		return errors.New("seal does not have a core set")
 	}
 	return nil
+}
+
+func (d *defaultSeal) Name() string {
+	return d.name
 }
 
 func (d *defaultSeal) GetAccess() seal.Access {
@@ -167,6 +177,15 @@ func (d *defaultSeal) Config(ctx context.Context) (*SealConfig, error) {
 	default:
 		d.core.logger.Error("barrier wrapper type does not match expected wrapper type", "barrier_wrapper_type", conf.Type, "loaded_wrapper_type", d.WrapperType().String())
 		return nil, fmt.Errorf("barrier wrapper type of %q does not match expected wrapper type of %q", conf.Type, d.WrapperType())
+	}
+
+	switch conf.Name {
+	case "":
+		conf.Name = d.Name()
+	case d.Name():
+	default:
+		d.core.logger.Error("barrier seal name does not match expected name", "barrier_seal_name", conf.Name, "loaded_seal_name", d.Name())
+		return nil, fmt.Errorf("barrier seal name of %q does not match expected name of %q", conf.Name, d.Name())
 	}
 
 	if conf.Purpose != "" && conf.Purpose != Primary {

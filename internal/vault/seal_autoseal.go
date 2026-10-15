@@ -33,6 +33,7 @@ type autoSeal struct {
 
 	wrapperType wrapping.WrapperType
 	core        *Core
+	name        string
 	logger      log.Logger
 	metaPrefix  string
 
@@ -51,9 +52,10 @@ type autoSeal struct {
 // Ensure we are implementing the Seal interface
 var _ Seal = (*autoSeal)(nil)
 
-func NewAutoSeal(lowLevel seal.Access) (*autoSeal, error) {
+func NewAutoSeal(lowLevel seal.Access, name string) (*autoSeal, error) {
 	ret := &autoSeal{
 		Access: lowLevel,
+		name:   name,
 	}
 
 	// Having the wrapper type in a field is just a convenience since Seal.BarrierType()
@@ -69,10 +71,11 @@ func NewAutoSeal(lowLevel seal.Access) (*autoSeal, error) {
 
 func NewAutoSealWithHealthCheck(
 	lowLevel seal.Access,
+	name string,
 	enabled bool,
 	timeout, interval, intervalUnhealthy time.Duration,
 ) (*autoSeal, error) {
-	d, err := NewAutoSeal(lowLevel)
+	d, err := NewAutoSeal(lowLevel, name)
 	if err != nil {
 		return nil, err
 	}
@@ -83,6 +86,10 @@ func NewAutoSealWithHealthCheck(
 	d.healthCheckIntervalUnhealthy = intervalUnhealthy
 
 	return d, nil
+}
+
+func (d *autoSeal) Name() string {
+	return d.name
 }
 
 func (d *autoSeal) GetAccess() seal.Access {

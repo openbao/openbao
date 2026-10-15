@@ -31,6 +31,7 @@ func TestDefaultSeal_Config(t *testing.T) {
 
 	newBc, err := defSeal.Config(t.Context())
 	require.NoError(t, err)
+	require.Equal(t, "default", newBc.Name)
 	if !reflect.DeepEqual(*bc, *newBc) {
 		t.Fatal("config mismatch")
 	}

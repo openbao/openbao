@@ -279,14 +279,15 @@ func isTransactionalMountPath(key string) bool {
 
 func isCoreKeyPath(key string) bool {
 	return key == sealConfigPath ||
+		key == legacyRecoverySealConfigPath ||
 		key == barrier.KeyringPath ||
 		key == barrier.LegacyRootKeyPath ||
-		key == legacyRecoverySealConfigPath ||
-		key == recoveryKeyPath ||
 		key == barrier.RootKeyPath ||
 		key == barrier.ShamirKekPath ||
-		key == StoredBarrierKeysPath ||
-		key == raftTLSStoragePath
+		key == raftTLSStoragePath ||
+		key == recoveryKeyPath ||
+		key == storedBarrierKeysPath ||
+		strings.HasPrefix(key, sealsConfigPath)
 }
 
 func isMissedMountKey(key string) bool {

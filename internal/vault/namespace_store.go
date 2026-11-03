@@ -66,7 +66,8 @@ var knownNamespaceCoreEntriesToCleanup = []string{
 	sealConfigPath,
 	legacyRecoverySealConfigPath,
 	recoveryKeyPath,
-	StoredBarrierKeysPath,
+	storedBarrierKeysPath,
+	sealsConfigPath,
 }
 
 // NamespaceStore is used to provide durable storage of namespace. It is
@@ -241,7 +242,6 @@ func (ns *NamespaceStore) loadNamespacesRecursive(
 			if err := sealConfigEntry.DecodeJSON(&sealConfig); err != nil {
 				return false, fmt.Errorf("failed to decode seal config entry for namespace %s: %w", namespace.ID, err)
 			}
-			return true, ns.core.sealManager.SetSeal(ctx, &sealConfig, &namespace, false)
 		}
 
 		if err := ns.loadNamespacesRecursive(ctx, barrier, childView, callback); err != nil {
@@ -336,6 +336,7 @@ func (ns *NamespaceStore) Invalidate(ctx context.Context, parentUUID, childUUID 
 		if err := entry.DecodeJSON(&config); err != nil {
 			return nil, false, err
 		}
+		// TODO:
 		if err := ns.core.sealManager.SetSeal(ctx, &config, &child, false); err != nil {
 			return nil, false, err
 		}
@@ -1449,7 +1450,12 @@ func (ns *NamespaceStore) clearNamespaceResources(nsCtx context.Context, entry *
 
 			// List of paths we know we are clearing with this final scan.
 			// Limit the warn log to entries stored under "core/" prefix.
-			if !slices.Contains(knownNamespaceCoreEntriesToCleanup, path) && strings.HasPrefix(path, "core/") {
+			if strings.HasPrefix(path, "core/") && !slices.ContainsFunc(knownNamespaceCoreEntriesToCleanup, func(p string) bool {
+				if strings.HasSuffix(p, "/") && strings.HasPrefix(path, p) {
+					return true
+				}
+				return p == path
+			}) {
 				ns.logger.Warn("bug: removing entry remaining in namespace storage after all mounts were removed", "namespace", entry.Path, "path", path)
 			}
 

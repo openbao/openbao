@@ -22,6 +22,9 @@ import (
 )
 
 const (
+	// sealsConfigPath is the path used to store named seals configurations.
+	sealsConfigPath = "core/seals/"
+
 	// sealConfigPath is a path to the entry storing primary or recovery Shamir
 	// share configuration with provider identity. In legacy cases a location of
 	// primary configuration or dummy auto-unseal provider metadata.
@@ -35,15 +38,21 @@ const (
 	// recoveryKeyPath is the path to recovery-key material.
 	recoveryKeyPath = "core/recovery-key"
 
-	// StoredBarrierKeysPath stores barrier root keys wrapped by the
-	// configured seal, including Shamir and auto-unseal mechanisms.
-	StoredBarrierKeysPath = "core/hsm/barrier-unseal-keys"
+	// storedBarrierKeysPath is the path that stores barrier root keys
+	// wrapped by the configured seal, including Shamir and auto-unseal
+	// mechanisms.
+	storedBarrierKeysPath = "core/hsm/barrier-unseal-keys"
 )
+
+func encryptedRootPath(name string) string {
+	return fmt.Sprintf("%s%s/encrypted-root", sealsConfigPath, strings.TrimSuffix(name, "/"))
+}
 
 type Seal interface {
 	SetCore(*Core)
 	Name() string
 	Init(context.Context) error
+	MetaPrefix() string
 	SetMetaPrefix(string)
 	Finalize(context.Context) error
 	SetStoredKeys(context.Context, [][]byte) error
@@ -114,6 +123,10 @@ func (d *defaultSeal) Init(ctx context.Context) error {
 	return nil
 }
 
+func (d *defaultSeal) MetaPrefix() string {
+	return d.metaPrefix
+}
+
 func (d *defaultSeal) SetMetaPrefix(metaPrefix string) {
 	d.metaPrefix = metaPrefix
 }
@@ -131,11 +144,11 @@ func (d *defaultSeal) RecoveryKeySupported() bool {
 }
 
 func (d *defaultSeal) SetStoredKeys(ctx context.Context, keys [][]byte) error {
-	return writeStoredKeys(ctx, d.core.physical, d.metaPrefix, d.access, keys)
+	return writeStoredKeys(ctx, d, d.core.physical, keys)
 }
 
 func (d *defaultSeal) GetStoredKeys(ctx context.Context) ([][]byte, error) {
-	return readStoredKeys(ctx, d.core.physical, d.metaPrefix, d.access)
+	return readStoredKeys(ctx, d, d.core.physical)
 }
 
 func (d *defaultSeal) Config(ctx context.Context) (*SealConfig, error) {
@@ -301,7 +314,7 @@ func (e *ErrDecrypt) Is(target error) bool {
 	return ok || errors.Is(e.Err, target)
 }
 
-func writeStoredKeys(ctx context.Context, storage physical.Backend, metaPrefix string, encryptor seal.Access, keys [][]byte) error {
+func writeStoredKeys(ctx context.Context, seal Seal, storage physical.Backend, keys [][]byte) error {
 	if keys == nil {
 		return errors.New("keys were nil")
 	}
@@ -315,7 +328,7 @@ func writeStoredKeys(ctx context.Context, storage physical.Backend, metaPrefix s
 	}
 
 	// Encrypt and marshal the keys
-	blobInfo, err := encryptor.Encrypt(ctx, buf, nil)
+	blobInfo, err := seal.GetAccess().Encrypt(ctx, buf, nil)
 	if err != nil {
 		return &ErrEncrypt{Err: fmt.Errorf("failed to encrypt keys for storage: %w", err)}
 	}
@@ -325,9 +338,8 @@ func writeStoredKeys(ctx context.Context, storage physical.Backend, metaPrefix s
 		return fmt.Errorf("failed to marshal value for storage: %w", err)
 	}
 
-	// Store the seal configuration.
 	pe := &physical.Entry{
-		Key:   metaPrefix + StoredBarrierKeysPath, // TODO(SEALHA): will we need to store more than one set of keys?
+		Key:   seal.MetaPrefix() + encryptedRootPath(seal.Name()),
 		Value: value,
 	}
 
@@ -338,10 +350,17 @@ func writeStoredKeys(ctx context.Context, storage physical.Backend, metaPrefix s
 	return nil
 }
 
-func readStoredKeys(ctx context.Context, storage physical.Backend, metaPrefix string, encryptor seal.Access) ([][]byte, error) {
-	pe, err := storage.Get(ctx, metaPrefix+StoredBarrierKeysPath)
+func readStoredKeys(ctx context.Context, seal Seal, storage physical.Backend) ([][]byte, error) {
+	pe, err := storage.Get(ctx, seal.MetaPrefix()+encryptedRootPath(seal.Name()))
 	if err != nil {
 		return nil, fmt.Errorf("failed to fetch stored keys: %w", err)
+	}
+
+	if pe == nil {
+		pe, err = storage.Get(ctx, seal.MetaPrefix()+storedBarrierKeysPath)
+		if err != nil {
+			return nil, fmt.Errorf("failed to fetch legacy stored keys: %w", err)
+		}
 	}
 
 	// This is not strictly an error; we may not have any stored keys, for
@@ -355,7 +374,7 @@ func readStoredKeys(ctx context.Context, storage physical.Backend, metaPrefix st
 		return nil, fmt.Errorf("failed to proto decode stored keys: %w", err)
 	}
 
-	pt, err := encryptor.Decrypt(ctx, blobInfo, nil)
+	pt, err := seal.GetAccess().Decrypt(ctx, blobInfo, nil)
 	if err != nil {
 		if strings.Contains(err.Error(), "message authentication failed") {
 			return nil, &ErrInvalidKey{Reason: fmt.Sprintf("failed to decrypt keys from storage: %v", err)}

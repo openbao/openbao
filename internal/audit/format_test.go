@@ -102,6 +102,76 @@ func TestFormatResponseErrors(t *testing.T) {
 	}
 }
 
+func TestFormatResponseForwarding(t *testing.T) {
+	tests := []struct {
+		name           string
+		input          *logical.LogInput
+		wantForwarding bool
+		wantForwarded  bool
+		wantErr        string
+		wantDataKey    string
+	}{
+		{
+			name:           "standby forward error",
+			input:          &logical.LogInput{Request: &logical.Request{}, OuterErr: logical.ErrPerfStandbyPleaseForward},
+			wantForwarding: true,
+		},
+		{
+			name:           "standby read-only response",
+			input:          &logical.LogInput{Request: &logical.Request{}, Response: &logical.Response{Data: map[string]any{"error": logical.ErrReadOnly.Error()}}},
+			wantForwarding: true,
+		},
+		{
+			name:          "active forward error",
+			input:         &logical.LogInput{Request: &logical.Request{ForwardedFrom: "standby-node"}, OuterErr: logical.ErrPerfStandbyPleaseForward},
+			wantForwarded: true,
+			wantErr:       logical.ErrPerfStandbyPleaseForward.Error(),
+		},
+		{
+			name:    "other error",
+			input:   &logical.LogInput{Request: &logical.Request{}, OuterErr: logical.ErrPermissionDenied},
+			wantErr: logical.ErrPermissionDenied.Error(),
+		},
+		{
+			name:        "success",
+			input:       &logical.LogInput{Request: &logical.Request{}, Response: &logical.Response{Data: map[string]any{"foo": "bar"}}},
+			wantDataKey: "foo",
+		},
+		{
+			name:          "forwarded success",
+			input:         &logical.LogInput{Request: &logical.Request{ForwardedFrom: "standby-node"}},
+			wantForwarded: true,
+		},
+	}
+
+	configs := []struct {
+		name string
+		cfg  FormatterConfig
+	}{
+		{name: "hmac", cfg: FormatterConfig{}},
+		{name: "raw", cfg: FormatterConfig{Raw: true}},
+	}
+	for _, config := range configs {
+		for _, tc := range tests {
+			t.Run(config.name+"/"+tc.name, func(t *testing.T) {
+				tfw := testingFormatWriter{}
+				formatter := AuditFormatter{&tfw}
+				err := formatter.FormatResponse(namespace.RootContext(t.Context()), io.Discard, config.cfg, tc.input)
+				require.NoError(t, err)
+				require.Equal(t, tc.wantForwarding, tfw.lastResponse.Forwarding)
+				require.Equal(t, tc.wantForwarded, tfw.lastResponse.Forwarded)
+				require.Equal(t, tc.wantErr, tfw.lastResponse.Error)
+				require.NotNil(t, tfw.lastResponse.Response)
+				if tc.wantDataKey == "" {
+					require.Empty(t, tfw.lastResponse.Response.Data)
+				} else {
+					require.Contains(t, tfw.lastResponse.Response.Data, tc.wantDataKey)
+				}
+			})
+		}
+	}
+}
+
 func TestElideListResponses(t *testing.T) {
 	tfw := testingFormatWriter{}
 	formatter := AuditFormatter{&tfw}

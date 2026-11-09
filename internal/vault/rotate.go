@@ -43,7 +43,7 @@ func (sm *SealManager) RotationConfig(nsUUID string, recovery bool) *SealConfig 
 // RotationConfig returns the rotation config of the namespace
 // with the given UUID.
 func (sm *SealManager) rotationConfig(nsUUID string, recovery bool) *SealConfig {
-	rotationConfig, ok := sm.rotationConfigByNamespace[nsUUID]
+	rotationConfig, ok := sm.rotationConfigByNamespace[nsUUID]["default"]
 	if !ok {
 		return nil
 	}
@@ -55,12 +55,15 @@ func (sm *SealManager) rotationConfig(nsUUID string, recovery bool) *SealConfig 
 	return rotationConfig.rootConfig
 }
 
-// setRotationConfig sets the root or recovery rotation config for a given namespace.
-func (sm *SealManager) setRotationConfig(nsUUID string, recovery bool, newConfig *SealConfig) error {
-	config, ok := sm.rotationConfigByNamespace[nsUUID]
+func (sm *SealManager) setRotationConfig(nsUUID string, recovery bool, newConfig *SealConfig) {
+	config, ok := sm.rotationConfigByNamespace[nsUUID]["default"]
 	if !ok {
 		config = &rotationConfig{}
-		sm.rotationConfigByNamespace[nsUUID] = config
+		if _, ok := sm.rotationConfigByNamespace[nsUUID]; ok {
+			sm.rotationConfigByNamespace[nsUUID]["default"] = config
+		} else {
+			sm.rotationConfigByNamespace[nsUUID] = map[string]*rotationConfig{"default": config}
+		}
 	}
 
 	if recovery {
@@ -68,8 +71,6 @@ func (sm *SealManager) setRotationConfig(nsUUID string, recovery bool, newConfig
 	} else {
 		config.rootConfig = newConfig
 	}
-
-	return nil
 }
 
 // RotateBarrierRootKey rotates the barrier root key, doesn't require reconstruction
@@ -89,7 +90,7 @@ func (sm *SealManager) RotateBarrierRootKey(ctx context.Context, ns *namespace.N
 		return fmt.Errorf("failed to generate new root key: %v", err)
 	}
 
-	seal := sm.sealByNamespace[ns.UUID]
+	seal := sm.sealByNamespace[ns.UUID]["default"]
 	if seal == nil {
 		return ErrNotSealable
 	}
@@ -150,7 +151,7 @@ func (sm *SealManager) InitRotation(ctx context.Context, ns *namespace.Namespace
 		return nil, logical.CodedError(http.StatusBadRequest, "rotation already in progress")
 	}
 
-	seal := sm.sealByNamespace[ns.UUID]
+	seal := sm.sealByNamespace[ns.UUID]["default"]
 	if seal == nil {
 		return nil, logical.CodedError(http.StatusBadRequest, ErrNotSealable.Error())
 	}
@@ -169,9 +170,7 @@ func (sm *SealManager) InitRotation(ctx context.Context, ns *namespace.Namespace
 	// Copy the configuration
 	config := newConfig.Clone()
 	config.Nonce = nonce
-	if err := sm.setRotationConfig(ns.UUID, recovery, config); err != nil {
-		return nil, logical.CodedError(http.StatusInternalServerError, "failed to update rotate config: %w", err)
-	}
+	sm.setRotationConfig(ns.UUID, recovery, config)
 
 	sm.logger.Info("rotation initialized", "namespace", ns.Path, "nonce", config.Nonce, "shares", config.SecretShares, "threshold", config.SecretThreshold, "validation_required", config.VerificationRequired)
 
@@ -186,11 +185,11 @@ func (sm *SealManager) InitRotation(ctx context.Context, ns *namespace.Namespace
 }
 
 // CancelRotation is used to cancel an in-progress rotation operation.
-func (sm *SealManager) CancelRotation(ctx context.Context, nsUUID string, recovery bool) error {
+func (sm *SealManager) CancelRotation(ctx context.Context, nsUUID string, recovery bool) {
 	sm.lock.Lock()
 	defer sm.lock.Unlock()
 
-	return sm.setRotationConfig(nsUUID, recovery, nil)
+	sm.setRotationConfig(nsUUID, recovery, nil)
 }
 
 // UpdateRotation is used to provide a new key share for the rotation
@@ -199,7 +198,7 @@ func (sm *SealManager) UpdateRotation(ctx context.Context, ns *namespace.Namespa
 	sm.lock.Lock()
 	defer sm.lock.Unlock()
 
-	seal := sm.sealByNamespace[ns.UUID]
+	seal := sm.sealByNamespace[ns.UUID]["default"]
 	if seal == nil {
 		return nil, ErrNotSealable
 	}
@@ -312,10 +311,7 @@ func (sm *SealManager) updateRecoveryRotation(ctx context.Context, ns *namespace
 	}
 
 	// reset rotation config
-	if err := sm.setRotationConfig(ns.UUID, true, nil); err != nil {
-		return nil, logical.CodedError(http.StatusInternalServerError, err.Error())
-	}
-
+	sm.setRotationConfig(ns.UUID, true, nil)
 	return result, nil
 }
 
@@ -385,10 +381,7 @@ func (sm *SealManager) updateRootRotation(ctx context.Context, ns *namespace.Nam
 	}
 
 	// reset rotation config
-	if err := sm.setRotationConfig(ns.UUID, false, nil); err != nil {
-		return nil, logical.CodedError(http.StatusInternalServerError, err.Error())
-	}
-
+	sm.setRotationConfig(ns.UUID, false, nil)
 	return result, nil
 }
 
@@ -553,10 +546,7 @@ func (sm *SealManager) rotateRecoveryNoKeyShares(ctx context.Context, ns *namesp
 		}
 
 		// reset rotation config
-		if err := sm.setRotationConfig(ns.UUID, true, nil); err != nil {
-			return nil, logical.CodedError(http.StatusInternalServerError, err.Error())
-		}
-
+		sm.setRotationConfig(ns.UUID, true, nil)
 		return result, nil
 	}
 
@@ -752,7 +742,7 @@ func (sm *SealManager) VerifyRotation(ctx context.Context, ns *namespace.Namespa
 		return nil, errors.New("rotation verification failed; incorrect key shares supplied")
 	}
 
-	seal := sm.sealByNamespace[ns.UUID]
+	seal := sm.sealByNamespace[ns.UUID]["default"]
 	if seal == nil {
 		return nil, ErrNotSealable
 	}
@@ -768,10 +758,7 @@ func (sm *SealManager) VerifyRotation(ctx context.Context, ns *namespace.Namespa
 	}
 
 	// reset rotation config
-	if err := sm.setRotationConfig(ns.UUID, recovery, nil); err != nil {
-		return nil, logical.CodedError(http.StatusInternalServerError, err.Error())
-	}
-
+	sm.setRotationConfig(ns.UUID, recovery, nil)
 	return &RekeyVerifyResult{
 		Nonce:    rotationConfig.VerificationNonce,
 		Complete: true,

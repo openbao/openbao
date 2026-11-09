@@ -22,6 +22,7 @@ type ShamirPurpose string
 const (
 	Primary  ShamirPurpose = "primary"
 	Recovery ShamirPurpose = "recovery"
+	// Emergency ShamirPurpose = "emergency"
 )
 
 // SealConfig is used to describe the shamir seal configuration.
@@ -31,7 +32,7 @@ type SealConfig struct {
 	// To identify the Shamir's configuration role use Purpose instead.
 	Type string `json:"type" mapstructure:"type"`
 
-	// Name of the seal to differ between emergency and primary seals.
+	// // Name of the seal to differ between emergency and primary seals.
 	Name string `json:"name" mapstructure:"name"`
 
 	// Purpose of the shamir seal.

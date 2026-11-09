@@ -17,6 +17,7 @@ import (
 	"github.com/openbao/openbao/sdk/v2/helper/shamir"
 	"github.com/openbao/openbao/sdk/v2/logical"
 	"github.com/openbao/openbao/sdk/v2/physical"
+	"github.com/openbao/openbao/v2/internal/helper/namespace"
 	"github.com/openbao/openbao/v2/internal/helper/pgpkeys"
 	"github.com/openbao/openbao/v2/internal/vault/barrier"
 	"github.com/openbao/openbao/v2/internal/vault/seal"
@@ -71,13 +72,15 @@ func (c *Core) RekeyThreshold(ctx context.Context, recovery bool) (int, logical.
 		return 0, logical.CodedError(http.StatusBadRequest, consts.ErrStandby.Error())
 	}
 
-	c.rotationLock.RLock()
-	defer c.rotationLock.RUnlock()
+	seal := c.sealManager.NamespaceSeal(namespace.RootNamespaceUUID, "default")
+	if seal == nil {
+		return 0, logical.CodedError(http.StatusBadRequest, ErrNotInit.Error())
+	}
 
 	// If we are rekeying the recovery key, or if the seal supports
 	// recovery keys and we are rekeying the barrier key, we use the
 	// recovery config as the threshold instead.
-	config, err := c.seal.Config(ctx)
+	config, err := seal.Config(ctx)
 	if err != nil {
 		return 0, logical.CodedError(http.StatusInternalServerError, "unable to look up config: %v", err)
 	}

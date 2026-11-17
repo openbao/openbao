@@ -1,0 +1,3 @@
+```release-note:bug
+core/ha: Notify service registration of standby status when post-unseal setup fails after acquiring the HA lock.
+```

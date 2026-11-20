@@ -1,0 +1,241 @@
+---
+sidebar_label: Canonicalization
+description: |-
+  An OpenBao RFC to add document how path and parameter canonicalization occurs.
+---
+
+# Canonicalization
+
+## Summary
+
+This documents the expectations of the `logical.ResolvePathOperation`, a
+virtual operation which performs a pre-flight request canonicalization
+operation. This operation is necessary to solve a lot of ACL bypass
+possibilities, through wildcards with specific `deny` overrides,
+`allowed_parameters`, or similar patterns
+
+## Problem Statement
+
+Previously Vault did not have path or parameter canonicalization and was very
+forgiving in what it accepted in several parts of its API space. Notably,
+forgiveness often was transparent to the ACL system: a request to
+`auth/userpass/users/AdMiN` or `auth/userpass/users/admin` would look
+different to the ACL layer, as would requests with:
+
+```json
+{
+  "token_policies": "admin,default"
+}
+```
+
+or:
+
+```json
+{
+  "token_policies": ["admin", "default"]
+}
+```
+
+but would otherwise function the same.
+
+Policies using `denied_parameters` or the `deny` capability were thus hard if
+not impossible to achieve generally. One could deny, say, access to
+`auth/userpass/users/admin` but bypass it with `Admin`, `aDmin`, or any
+multitude of such values.
+
+As we get further towards either [external authorization](https://github.com/openbao/openbao/pull/4003)
+or [CEL for EGP/RGP](https://github.com/openbao/openbao/pull/4172), having
+canonical forms to operate against will be imperative for this.
+
+Importantly, we need to go all the way down into the plugin layer to resolve
+this shortcoming: plugins need to tell the API what canonicalization they do
+(e.g., auth plugins canonicalize `token_policies` for instance and the
+userpass `user` in the path is specific whereas places like Transit do not
+lowercase key names).
+
+We have two options here for clients:
+
+1. We can be forgiving, incurring additional overhead on every request.
+2. We can be strict, rejecting non-canonical requests.
+
+Notably, the second still needs a round-trip to the plugin and many clients
+do not use canonical forms (e.g., for `framework.TypeStringSlice` which
+supports either comma-separate values or arrays like in the `token_policies`
+example). Either way, plugins would need to accommodate this expectation
+change.
+
+However, for policies, we need to break compatibility and force use of
+canonicalization. Notably, policies may refer to paths which don't exist
+(either never existing, existing at the time of creation, existing after
+creation) or have plugin types change (e.g., due to an unmount and remount).
+
+Lastly, because as mentioned this is plugin-specific, any solution will need
+to involve changes to plugins. Plugins will need to be audited and eventually
+brought into compliance with this behavior.
+
+Ideally we'd like this to also be obviously correct. Once canonicalized (or
+deemed in canonical form), the plugin should operate over this data. This
+generally requires that we do such a canonicalization once and then preserve
+and send this data later to the plugin. This introduces an auditing quirk;
+we should make it obvious what data was original to the request and what the
+plugin actually interpreted the request as, given the transformation may be
+non-trivial at times.
+
+The selected approach must also be informed by earlier release's introduction
+of the internal operation, `logical.ResolvePathOperation`.
+
+## User-facing Description
+
+This change's impact differs based on the user's role.
+
+### Clients
+
+For API clients, no changes are expected. This should ensure maximal
+compatibility assuming others operate correctly.
+
+### Policy Authors
+
+Policy authors, whether ACL policies or future CEL-based or external policies,
+need to write policies in canonical forms. This includes both paths and any
+referenced parameters.
+
+The best way to check canonicalized forms are to send sample requests to the
+plugin and check before/after audit logs or to check plugin source code.
+
+### Plugin Authors
+
+Plugin authors are responsible for implementing the new
+`logical.ResolvePathOperation` whenever any of the following is true:
+
+1. The path itself has elements which may not be canonical, and must always
+   be canonicalized relative to the plugin. E.g., elements which are lower
+   cased.
+2. The request body contains known parameters which may not be in canonical
+   form. E.g., lists which are sorted and de-duplicated.
+
+Note that plugins using `sdk/framework` (which should be the majority of
+plugins) will automatically perform canonicalization for any `Fields`
+defined by a `framework.FieldSchema` on the `framework.Path`. However,
+`sdk/framework` cannot know about plugin-specific canonicalization. For this,
+`Canonicalizer` has been supplied as a new field in `framework.FieldSchema`,
+though this does not apply to URL-specified fields.
+
+Such automatic canonicalizations may not be flexible enough, so a few
+automatic response types are provided:
+
+1. `logical.ResolvePathResponse(...)`, to resolve just a path with no changes
+   to request data canonicalization.
+2. `logical.ResolvePathResponseWithData(...)` to resolve a path and associated
+   request data.
+3. `logical.ResolvePathSkipResponse(...)` to skip any form of canonicalization
+   altogether.
+
+`sdk/framework` will apply canonicalization before calling the plugin's own
+handler, though will revert changes in the case of a skip response from the
+plugin.
+
+## Technical Description
+
+This change has several parts in addition to the user-facing changes discussed
+above.
+
+### Safe Cleaning
+
+Both the HashiCorp Vault and OpenBao initial fixes for path canonicalization
+lead to net-new bypasses in specific cases due to the use of `path.Clean(...)`.
+This operation lacks support for path-traversal prevention and later
+canonicalizes away differences like trailing slashes &c.
+
+We introduce new helpers under `sdk/logical` to support safer cleaning,
+rejecting relative paths.
+
+### `LIST`+`SCAN` operations
+
+Notably, `LIST` and `SCAN` operations require a trailing `/` while (for the
+most part), the other operations do not support a trailing `/`. This means
+that we should handle this portion of canonicalization on behalf of the plugin
+unless told otherwise via `skip`.
+
+Notably, it is hard for a plugin to get an accurate view of what operation is
+occurring unless we introduce yet another field in `logical.Request`.
+
+### Auditing
+
+In order for auditing to highlight what canonicalization has changed, we now
+copy `Path` and `Data` to new `OriginalPath` and `OriginalData` variants
+proactively when request handling first begins (under
+`core.switchedLockHandleRequest(...)`) and ensure they're both audited and
+HMAC'd appropriately (`OriginalData` should be though not `OriginalPath`).
+
+This gives teams looking at the audit logs a good sense of what is actually
+sent versus what is expected to be sent.
+
+### Path Resolution
+
+From a global view, path resolution fits in a weird place:
+
+1. HTTP request handling logic
+2. HTTP Mux
+3. Quota processing (note this is before core and thus before
+   canonicalization).
+4. HTTP->Logical request translation
+5. Canonicalization
+6. Rest of request handling.
+
+This is because we need to be close enough to regular request routing that
+we can resolve the plugin and send an alternative request instead. This also
+helps to avoid the problem of an expensive canonicalization being used to
+bypass quota evaluation.
+
+This was implemented in the original `logical.ResolvePathOperation`, but we
+extend it to also handle data resolution.
+
+## Rationale and Alternatives
+
+At this point, the initial CVEs have already shipped so there's no walking
+back our desire to do canonicalization.
+
+## Downsides
+
+This may have a significant overhead for all plugins given the extra
+round-trip, though I think eventually we can make back a little bit of
+performance with two observations:
+
+1. We can hold a reference to the mount longer-term ensuring stricter
+   consistency and decreasing lock acquisition and lookup overhead.
+2. We still only have one canonicalization operation, it is just made
+   explicit rather than implicit.
+
+## Security Implications
+
+We'll now have to implement `logical.ResolvePathOperation` on every single
+endpoint that does any internal canonicalization. This will take time and
+likely involve many releases even with the help of AI detection. Further, this
+means that the canonicalization model is entirely opt-in; it cannot function
+if the plugin author does not implement this operation.
+
+Additionally, for parameters which are incorrectly duplicated in the body but
+are actually part of the path structure, note that policy authors should never
+use `allowed_parameters` &co to interact with them; only interact with them
+through the URL itself. The copies in the bodies are preserved only for warning
+the user and are ignored by framework.
+
+## User/Developer Experience
+
+This is a breaking change for operators of OpenBao, but sadly one which has
+precedence in other security issues.
+
+## Unresolved Questions
+
+In the future, we'll likely want to introduce a better way for checking
+canonicalize forms than sending requests and checking audit logs; this will
+likely require a new API endpoint to expose the resolution operation and report
+if resolution was done and what shape the response takes.
+
+## Related Issues
+
+- Too many GHSAs to list.
+
+## Proof of Concept
+
+n/a; this was developed through the `openbao-security` repository.

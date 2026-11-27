@@ -83,9 +83,7 @@ func PrepareTestContainer(t *testing.T, opts ...ContainerOpt) (Host, func()) {
 	t.Helper()
 	if os.Getenv("CASSANDRA_HOSTS") != "" {
 		host, port, err := net.SplitHostPort(os.Getenv("CASSANDRA_HOSTS"))
-		if err != nil {
-			t.Fatalf("Failed to split host & port from CASSANDRA_HOSTS (%s): %s", os.Getenv("CASSANDRA_HOSTS"), err)
-		}
+		require.NoErrorf(t, err, "Failed to split host & port from CASSANDRA_HOSTS (%s)", os.Getenv("CASSANDRA_HOSTS"))
 		h := Host{
 			Name: host,
 			Port: port,
@@ -158,9 +156,7 @@ func PrepareTestContainer(t *testing.T, opts ...ContainerOpt) (Host, func()) {
 	require.NoError(t, err, "Could not start docker cassandra")
 
 	host, port, err := net.SplitHostPort(svc.Config.Address())
-	if err != nil {
-		t.Fatalf("Failed to split host & port from address (%s): %s", svc.Config.Address(), err)
-	}
+	require.NoErrorf(t, err, "Failed to split host & port from address (%s)", svc.Config.Address())
 	h := Host{
 		Name: host,
 		Port: port,

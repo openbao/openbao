@@ -110,6 +110,7 @@ const (
 	ErrAuthInvalidRedirectURI   = "invalid_redirect_uri"
 	ErrAuthMaxAgeReAuthenticate = "max_age_violation"
 	ErrAuthInvalidUserCode      = "invalid_user_code"
+	ErrAuthTooManyAttempts      = "too_many_attempts"
 )
 
 type Assignment struct {
@@ -2118,8 +2119,11 @@ func authResponse(code, state, errorCode, errorDescription string, redirectURI s
 	// Set the error response and status code if error code isn't empty
 	if errorCode != "" {
 		statusCode = http.StatusBadRequest
-		if errorCode == ErrAuthServerError {
+		switch errorCode {
+		case ErrAuthServerError:
 			statusCode = http.StatusInternalServerError
+		case ErrAuthTooManyAttempts:
+			statusCode = http.StatusTooManyRequests
 		}
 
 		response = map[string]any{

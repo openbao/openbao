@@ -126,6 +126,11 @@ func (o *oidcDeviceTest) deviceAuthorize(clientID, clientSecret string) (deviceA
 
 func (o *oidcDeviceTest) verify(provider, userCode string, approve *bool) (deviceVerifyResponse, int) {
 	o.t.Helper()
+	return o.verifyAs(o.entityID, provider, userCode, approve)
+}
+
+func (o *oidcDeviceTest) verifyAs(entityID, provider, userCode string, approve *bool) (deviceVerifyResponse, int) {
+	o.t.Helper()
 	data := map[string]any{"user_code": userCode}
 	if approve != nil {
 		data["approve"] = *approve
@@ -135,7 +140,7 @@ func (o *oidcDeviceTest) verify(provider, userCode string, approve *bool) (devic
 		Storage:     o.s,
 		Path:        "oidc/provider/" + provider + "/authorize",
 		Operation:   logical.UpdateOperation,
-		EntityID:    o.entityID,
+		EntityID:    entityID,
 		ClientToken: o.vaultToken,
 		Data:        data,
 	}, &out)
@@ -415,4 +420,134 @@ func TestOIDC_Path_OIDC_Device_Authorization_Grant_Errors(t *testing.T) {
 		require.Equal(t, http.StatusOK, status)
 		require.NotEmpty(t, pubTok.IDToken)
 	})
+}
+
+func TestOIDC_Path_OIDC_Device_Authorization_Grant_VerificationLimits(t *testing.T) {
+	const unknownCode = "BBBB-BBBB"
+
+	t.Run("entity is blocked after too many invalid user codes", func(t *testing.T) {
+		o := setupOIDCDeviceTest(t, true)
+		o.c.identityStore.DeviceVerificationLimits = ident.DeviceVerificationLimits{
+			MaxFailuresPerEntity: 3,
+			EntityWindow:         time.Hour,
+		}
+
+		auth, _ := o.deviceAuthorize(o.clientID, o.clientSecret)
+		require.Empty(t, auth.Error)
+
+		for range 3 {
+			verify, status := o.verify("test-provider", unknownCode, nil)
+			require.Equal(t, http.StatusBadRequest, status)
+			require.Equal(t, ident.ErrAuthInvalidUserCode, verify.Error)
+		}
+
+		verify, status := o.verify("test-provider", unknownCode, nil)
+		require.Equal(t, http.StatusTooManyRequests, status)
+		require.Equal(t, ident.ErrAuthTooManyAttempts, verify.Error)
+		require.Contains(t, verify.ErrorDescription, "try again in")
+
+		// A valid code is rejected as well while the entity is blocked
+		verify, status = o.verify("test-provider", auth.UserCode, boolPtr(true))
+		require.Equal(t, http.StatusTooManyRequests, status)
+		require.Equal(t, ident.ErrAuthTooManyAttempts, verify.Error)
+
+		// The pending request is unaffected
+		tok, _ := o.token(auth.DeviceCode)
+		require.Equal(t, ident.ErrTokenAuthorizationPending, tok.Error)
+	})
+
+	t.Run("entity can verify again after the window", func(t *testing.T) {
+		o := setupOIDCDeviceTest(t, true)
+		o.c.identityStore.DeviceVerificationLimits = ident.DeviceVerificationLimits{
+			MaxFailuresPerEntity: 1,
+			EntityWindow:         time.Second,
+		}
+
+		auth, _ := o.deviceAuthorize(o.clientID, o.clientSecret)
+		require.Empty(t, auth.Error)
+
+		o.verify("test-provider", unknownCode, nil)
+		verify, _ := o.verify("test-provider", auth.UserCode, nil)
+		require.Equal(t, ident.ErrAuthTooManyAttempts, verify.Error)
+
+		time.Sleep(1100 * time.Millisecond)
+		verify, status := o.verify("test-provider", auth.UserCode, boolPtr(true))
+		require.Equal(t, http.StatusOK, status)
+		require.Equal(t, "approved", verify.Status)
+	})
+
+	t.Run("valid user codes don't count", func(t *testing.T) {
+		o := setupOIDCDeviceTest(t, true)
+		o.c.identityStore.DeviceVerificationLimits = ident.DeviceVerificationLimits{
+			MaxFailuresPerEntity: 1,
+			EntityWindow:         time.Hour,
+		}
+
+		auth, _ := o.deviceAuthorize(o.clientID, o.clientSecret)
+		require.Empty(t, auth.Error)
+
+		for range 5 {
+			verify, status := o.verify("test-provider", auth.UserCode, nil)
+			require.Equal(t, http.StatusOK, status)
+			require.Equal(t, "pending", verify.Status)
+		}
+	})
+
+	t.Run("limits are per entity", func(t *testing.T) {
+		o := setupOIDCDeviceTest(t, true)
+		o.c.identityStore.DeviceVerificationLimits = ident.DeviceVerificationLimits{
+			MaxFailuresPerEntity: 1,
+			EntityWindow:         time.Hour,
+		}
+		otherEntityID := o.createEntity("other-entity")
+
+		o.verifyAs(otherEntityID, "test-provider", unknownCode, nil)
+		verify, _ := o.verifyAs(otherEntityID, "test-provider", unknownCode, nil)
+		require.Equal(t, ident.ErrAuthTooManyAttempts, verify.Error)
+
+		verify, _ = o.verify("test-provider", unknownCode, nil)
+		require.Equal(t, ident.ErrAuthInvalidUserCode, verify.Error, "other entities are not blocked")
+	})
+
+	t.Run("namespace limit caps failures across entities", func(t *testing.T) {
+		o := setupOIDCDeviceTest(t, true)
+		o.c.identityStore.DeviceVerificationLimits = ident.DeviceVerificationLimits{
+			MaxFailuresPerEntity:    100,
+			EntityWindow:            time.Hour,
+			MaxFailuresPerNamespace: 2,
+			NamespaceWindow:         time.Hour,
+		}
+		otherEntityID := o.createEntity("other-entity")
+
+		o.verify("test-provider", unknownCode, nil)
+		o.verifyAs(otherEntityID, "test-provider", unknownCode, nil)
+
+		verify, status := o.verify("test-provider", unknownCode, nil)
+		require.Equal(t, http.StatusTooManyRequests, status)
+		require.Equal(t, ident.ErrAuthTooManyAttempts, verify.Error)
+		verify, _ = o.verifyAs(otherEntityID, "test-provider", unknownCode, nil)
+		require.Equal(t, ident.ErrAuthTooManyAttempts, verify.Error)
+	})
+
+	t.Run("limits of 0 are disabled", func(t *testing.T) {
+		o := setupOIDCDeviceTest(t, true)
+		o.c.identityStore.DeviceVerificationLimits = ident.DeviceVerificationLimits{}
+
+		for range 20 {
+			verify, _ := o.verify("test-provider", unknownCode, nil)
+			require.Equal(t, ident.ErrAuthInvalidUserCode, verify.Error)
+		}
+	})
+}
+
+func (o *oidcDeviceTest) createEntity(name string) string {
+	o.t.Helper()
+	resp, err := o.c.identityStore.HandleRequest(o.ctx, &logical.Request{
+		Storage:   o.s,
+		Path:      "entity",
+		Operation: logical.UpdateOperation,
+		Data:      map[string]any{"name": name},
+	})
+	expectSuccess(o.t, resp, err)
+	return resp.Data["id"].(string)
 }

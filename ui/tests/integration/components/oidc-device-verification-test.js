@@ -6,7 +6,7 @@
 import { module, test } from 'qunit';
 import { setupRenderingTest } from 'ember-qunit';
 import { setupMirage } from 'ember-cli-mirage/test-support';
-import { click, fillIn, render } from '@ember/test-helpers';
+import { click, fillIn, find, render, waitUntil } from '@ember/test-helpers';
 import { hbs } from 'ember-cli-htmlbars';
 import { Response } from 'miragejs';
 
@@ -48,6 +48,25 @@ module('Integration | Component | oidc-device-verification', function (hooks) {
 
     await click('[data-test-device-approve]');
     assert.dom('[data-test-device-approved]').exists('shows the approved state');
+  });
+
+  test('it keeps the confirm step with disabled buttons while a decision is sent', async function (assert) {
+    this.server.get(AUTHORIZE_PATH, () => PENDING_REQUEST);
+    this.server.post(AUTHORIZE_PATH, () => ({ ...PENDING_REQUEST, status: 'denied' }), { timing: 200 });
+
+    await render(hbs`<OidcDeviceVerification @providerName="test-provider" @userCode="WDJB-MJHT" />`);
+    await click('[data-test-device-continue]');
+
+    const deciding = click('[data-test-device-deny]');
+    await waitUntil(() => find('[data-test-device-deny]')?.disabled);
+    assert.dom('[data-test-device-confirm]').exists('stays on the confirm step');
+    assert.dom('[data-test-device-approve]').isDisabled();
+    assert.dom('[data-test-device-deny]').isDisabled();
+    assert.dom('[data-test-device-deny]').hasClass('is-loading', 'shows which decision is being sent');
+    assert.dom('[data-test-device-form]').doesNotExist('does not show the code entry form');
+
+    await deciding;
+    assert.dom('[data-test-device-denied]').exists();
   });
 
   test('it pre-fills a code from a link without looking it up', async function (assert) {

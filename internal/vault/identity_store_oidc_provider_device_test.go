@@ -304,6 +304,32 @@ func TestOIDC_Path_OIDC_Device_Authorization_Grant_Errors(t *testing.T) {
 		require.Equal(t, ident.ErrTokenInvalidGrant, tok.Error)
 	})
 
+	t.Run("client not allowed to use its signing key", func(t *testing.T) {
+		// A request made while the client may still use the key
+		pending, _ := o.deviceAuthorize(o.clientID, o.clientSecret)
+		require.Empty(t, pending.Error)
+
+		setKeyClients := func(clientIDs []string) {
+			resp, err := o.c.identityStore.HandleRequest(o.ctx, &logical.Request{
+				Storage:   o.s,
+				Path:      "oidc/key/test-key",
+				Operation: logical.UpdateOperation,
+				Data:      map[string]any{"allowed_client_ids": clientIDs},
+			})
+			expectSuccess(t, resp, err)
+		}
+		setKeyClients([]string{"some-other-client"})
+		t.Cleanup(func() { setKeyClients([]string{"*"}) })
+
+		auth, status := o.deviceAuthorize(o.clientID, o.clientSecret)
+		require.Equal(t, http.StatusUnauthorized, status)
+		require.Equal(t, ident.ErrTokenInvalidClient, auth.Error)
+
+		// Pending requests can't be approved either
+		verify, _ := o.verify("test-provider", pending.UserCode, boolPtr(true))
+		require.Equal(t, ident.ErrAuthUnauthorizedClient, verify.Error)
+	})
+
 	t.Run("unknown user_code", func(t *testing.T) {
 		verify, status := o.verify("test-provider", "BBBB-BBBB", nil)
 		require.Equal(t, http.StatusBadRequest, status)

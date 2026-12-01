@@ -225,6 +225,10 @@ func (i *IdentityStore) pathOIDCDeviceAuthorization(ctx context.Context, req *lo
 	if !client.isFlowAllowed(DeviceCode) {
 		return tokenResponse(nil, ErrAuthUnauthorizedClient, "client is not authorized to use the device authorization grant")
 	}
+	// Don't let end-users approve requests that can't be redeemed
+	if _, errCode, errDesc := i.clientSigningKey(ctx, req.Storage, client); errCode != "" {
+		return tokenResponse(nil, errCode, errDesc)
+	}
 
 	scopes := validateScopes(d, provider)
 	if scopes == nil {
@@ -385,6 +389,11 @@ func (i *IdentityStore) deviceVerification(ctx context.Context, req *logical.Req
 	}
 	if !client.isFlowAllowed(DeviceCode) {
 		return authResponse("", "", ErrAuthUnauthorizedClient, "client is not authorized to use the device authorization grant")
+	}
+	if _, errCode, errDesc := i.clientSigningKey(ctx, req.Storage, client); errCode == ErrTokenServerError {
+		return authResponse("", "", ErrAuthServerError, errDesc)
+	} else if errCode != "" {
+		return authResponse("", "", ErrAuthUnauthorizedClient, errDesc)
 	}
 
 	entity, err := i.MemDBEntityByID(ctx, req.EntityID, false)

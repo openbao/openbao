@@ -2157,21 +2157,11 @@ func (i *IdentityStore) pathOIDCToken(ctx context.Context, req *logical.Request,
 	if errCode != "" {
 		return tokenResponse(nil, errCode, errDesc)
 	}
-	clientID := client.ClientID
 
 	// Get the key that the client uses to sign ID tokens
-	key, err := i.getNamedKey(ctx, req.Storage, client.Key)
-	if err != nil {
-		return tokenResponse(nil, ErrTokenServerError, err.Error())
-	}
-	if key == nil {
-		return tokenResponse(nil, ErrTokenServerError, fmt.Sprintf("client key %q not found", client.Key))
-	}
-
-	// Validate that the client is authorized to use the key
-	if !slices.Contains(key.AllowedClientIDs, "*") &&
-		!slices.Contains(key.AllowedClientIDs, clientID) {
-		return tokenResponse(nil, ErrTokenInvalidClient, "client is not authorized to use the key")
+	key, errCode, errDesc := i.clientSigningKey(ctx, req.Storage, client)
+	if errCode != "" {
+		return tokenResponse(nil, errCode, errDesc)
 	}
 
 	// Validate the grant type
@@ -2363,6 +2353,26 @@ func (i *IdentityStore) authorizationCodeFlow(ctx context.Context, req *logical.
 		authTime:  authCodeEntry.authTime,
 		code:      code,
 	})
+}
+
+// clientSigningKey returns the key that the client uses to sign ID tokens and
+// validates that the client is allowed to use it. On failure, the returned
+// error code and description are suitable for a token error response.
+func (i *IdentityStore) clientSigningKey(ctx context.Context, s logical.Storage, client *Client) (*NamedKey, string, string) {
+	key, err := i.getNamedKey(ctx, s, client.Key)
+	if err != nil {
+		return nil, ErrTokenServerError, err.Error()
+	}
+	if key == nil {
+		return nil, ErrTokenServerError, fmt.Sprintf("client key %q not found", client.Key)
+	}
+
+	if !slices.Contains(key.AllowedClientIDs, "*") &&
+		!slices.Contains(key.AllowedClientIDs, client.ClientID) {
+		return nil, ErrTokenInvalidClient, "client is not authorized to use the key"
+	}
+
+	return key, "", ""
 }
 
 // assignedEntityForTokenRequest looks up the entity that authorized a grant and

@@ -87,6 +87,7 @@ const (
 	ErrTokenInvalidClient        = "invalid_client"
 	ErrTokenInvalidGrant         = "invalid_grant"
 	ErrTokenUnsupportedGrantType = "unsupported_grant_type"
+	ErrTokenUnauthorizedClient   = "unauthorized_client"
 	ErrTokenServerError          = "server_error"
 
 	// Error constants used in the Token Endpoint for the Device Authorization
@@ -2169,9 +2170,10 @@ func (i *IdentityStore) pathOIDCToken(ctx context.Context, req *logical.Request,
 	if err != nil {
 		return tokenResponse(nil, ErrTokenUnsupportedGrantType, "unsupported grant_type or parameter is empty value")
 	}
-	// Validate that the client allows auth flow to use the provider
+	// Validate that the client is allowed to use the grant type. See
+	// https://datatracker.ietf.org/doc/html/rfc6749#section-5.2
 	if !client.isFlowAllowed(grantType) {
-		return tokenResponse(nil, ErrTokenInvalidGrant, "client is not authorized to use given credentials flow")
+		return tokenResponse(nil, ErrTokenUnauthorizedClient, "client is not authorized to use given credentials flow")
 	}
 	switch grantType {
 	case AuthorizationCode:

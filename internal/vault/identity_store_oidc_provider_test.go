@@ -703,7 +703,7 @@ func TestOIDC_Path_OIDC_Token_Client_Credentials_Flow(t *testing.T) {
 				providerReq: testProviderReq(s, clientID),
 				tokenReq:    testClientCredentialsTokenReq(s, "openid", clientID, clientSecret),
 			},
-			wantErr: ident.ErrTokenInvalidGrant,
+			wantErr: ident.ErrTokenUnauthorizedClient,
 		},
 		{
 			name: "token request with client credentials disabled (by default)",
@@ -724,7 +724,7 @@ func TestOIDC_Path_OIDC_Token_Client_Credentials_Flow(t *testing.T) {
 				providerReq: testProviderReq(s, clientID),
 				tokenReq:    testClientCredentialsTokenReq(s, "openid", clientID, clientSecret),
 			},
-			wantErr: ident.ErrTokenInvalidGrant,
+			wantErr: ident.ErrTokenUnauthorizedClient,
 		},
 		{
 			name: "valid token request",

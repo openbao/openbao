@@ -223,7 +223,7 @@ func (i *IdentityStore) pathOIDCDeviceAuthorization(ctx context.Context, req *lo
 		return tokenResponse(nil, errCode, errDesc)
 	}
 	if !client.isFlowAllowed(DeviceCode) {
-		return tokenResponse(nil, ErrAuthUnauthorizedClient, "client is not authorized to use the device authorization grant")
+		return tokenResponse(nil, ErrTokenUnauthorizedClient, "client is not authorized to use the device authorization grant")
 	}
 	// Don't let end-users approve requests that can't be redeemed
 	if _, errCode, errDesc := i.clientSigningKey(ctx, req.Storage, client); errCode != "" {

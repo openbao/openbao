@@ -106,9 +106,9 @@ const (
 
 func parseGrantType(s string) (GrantType, error) {
 	switch s {
-	case "authorization_code":
+	case string(AuthorizationCode):
 		return AuthorizationCode, nil
-	case "client_credentials":
+	case string(ClientCredentials):
 		return ClientCredentials, nil
 	default:
 		return "", errors.New("unknown color: " + s)
@@ -2017,37 +2017,11 @@ func (i *IdentityStore) pathOIDCToken(ctx context.Context, req *logical.Request,
 		return tokenResponse(nil, ErrTokenInvalidRequest, "provider not found")
 	}
 
-	// client_secret_basic - Check for client credentials in the Authorization header
-	clientID, clientSecret, okBasicAuth := basicAuth(req)
-	if !okBasicAuth {
-		// client_secret_post - Check for client credentials in the request body
-		clientID = d.Get("client_id").(string)
-		if clientID == "" {
-			return tokenResponse(nil, ErrTokenInvalidRequest, "client_id parameter is required")
-		}
-		clientSecret = d.Get("client_secret").(string)
+	client, errCode, errDesc := i.authenticateClient(ctx, req, d, provider)
+	if errCode != "" {
+		return tokenResponse(nil, errCode, errDesc)
 	}
-	client, err := i.clientByID(ctx, req.Storage, clientID)
-	if err != nil {
-		return tokenResponse(nil, ErrTokenServerError, err.Error())
-	}
-	if client == nil {
-		i.Logger().Debug("client failed to authenticate with client not found", "client_id", clientID)
-		return tokenResponse(nil, ErrTokenInvalidClient, "client failed to authenticate")
-	}
-
-	// Authenticate the client if it's a confidential client type.
-	// Details at https://openid.net/specs/openid-connect-core-1_0.html#ClientAuthentication
-	if client.Type == Confidential &&
-		subtle.ConstantTimeCompare([]byte(client.ClientSecret), []byte(clientSecret)) == 0 {
-		i.Logger().Debug("client failed to authenticate with invalid client secret", "client_id", clientID)
-		return tokenResponse(nil, ErrTokenInvalidClient, "client failed to authenticate")
-	}
-
-	// Validate that the client is authorized to use the provider
-	if !provider.allowedClientID(clientID) {
-		return tokenResponse(nil, ErrTokenInvalidClient, "client is not authorized to use the provider")
-	}
+	clientID := client.ClientID
 
 	// Get the key that the client uses to sign ID tokens
 	key, err := i.getNamedKey(ctx, req.Storage, client.Key)
@@ -2081,6 +2055,47 @@ func (i *IdentityStore) pathOIDCToken(ctx context.Context, req *logical.Request,
 	default:
 		return tokenResponse(nil, ErrTokenUnsupportedGrantType, "unsupported grant_type or parameter is empty value")
 	}
+}
+
+// authenticateClient authenticates the client of a request made to the token
+// or device authorization endpoint using the 'client_secret_basic',
+// 'client_secret_post', or 'none' (public clients) authentication methods and
+// ensures that the client is allowed to use the provider. On failure, the
+// returned error code and description are suitable for a token error response.
+// Details at https://openid.net/specs/openid-connect-core-1_0.html#ClientAuthentication
+func (i *IdentityStore) authenticateClient(ctx context.Context, req *logical.Request, d *framework.FieldData, provider *provider) (*Client, string, string) {
+	// client_secret_basic - Check for client credentials in the Authorization header
+	clientID, clientSecret, okBasicAuth := basicAuth(req)
+	if !okBasicAuth {
+		// client_secret_post - Check for client credentials in the request body
+		clientID = d.Get("client_id").(string)
+		if clientID == "" {
+			return nil, ErrTokenInvalidRequest, "client_id parameter is required"
+		}
+		clientSecret = d.Get("client_secret").(string)
+	}
+	client, err := i.clientByID(ctx, req.Storage, clientID)
+	if err != nil {
+		return nil, ErrTokenServerError, err.Error()
+	}
+	if client == nil {
+		i.Logger().Debug("client failed to authenticate with client not found", "client_id", clientID)
+		return nil, ErrTokenInvalidClient, "client failed to authenticate"
+	}
+
+	// Authenticate the client if it's a confidential client type.
+	if client.Type == Confidential &&
+		subtle.ConstantTimeCompare([]byte(client.ClientSecret), []byte(clientSecret)) == 0 {
+		i.Logger().Debug("client failed to authenticate with invalid client secret", "client_id", clientID)
+		return nil, ErrTokenInvalidClient, "client failed to authenticate"
+	}
+
+	// Validate that the client is authorized to use the provider
+	if !provider.allowedClientID(clientID) {
+		return nil, ErrTokenInvalidClient, "client is not authorized to use the provider"
+	}
+
+	return client, "", ""
 }
 
 func (i *IdentityStore) clientCredentialsFlow(ctx context.Context, req *logical.Request, d *framework.FieldData, ns *namespace.Namespace, client *Client, key *NamedKey, provider *provider) (*logical.Response, error) {
@@ -2176,21 +2191,9 @@ func (i *IdentityStore) authorizationCodeFlow(ctx context.Context, req *logical.
 	}
 
 	// Get the entity associated with the initial authorization request
-	entity, err := i.MemDBEntityByID(ctx, authCodeEntry.entityID, true)
-	if err != nil {
-		return tokenResponse(nil, ErrTokenServerError, err.Error())
-	}
-	if entity == nil {
-		return tokenResponse(nil, ErrTokenInvalidRequest, "identity entity associated with the request not found")
-	}
-
-	// Validate that the entity is a member of the client's assignments
-	isMember, err := i.entityHasAssignment(ctx, req.Storage, entity, client.Assignments)
-	if err != nil {
-		return tokenResponse(nil, ErrTokenServerError, err.Error())
-	}
-	if !isMember {
-		return tokenResponse(nil, ErrTokenInvalidRequest, "identity entity not authorized by client assignment")
+	entity, errCode, errDesc := i.assignedEntityForTokenRequest(ctx, req.Storage, authCodeEntry.entityID, client)
+	if errCode != "" {
+		return tokenResponse(nil, errCode, errDesc)
 	}
 
 	// Validate the PKCE code verifier. See details at
@@ -2215,6 +2218,56 @@ func (i *IdentityStore) authorizationCodeFlow(ctx context.Context, req *logical.
 		}
 	}
 
+	return i.issueEndUserTokens(ctx, req, ns, name, client, key, provider, entity, endUserTokenParams{
+		grantType: AuthorizationCode,
+		scopes:    authCodeEntry.scopes,
+		nonce:     authCodeEntry.nonce,
+		authTime:  authCodeEntry.authTime,
+		code:      code,
+	})
+}
+
+// assignedEntityForTokenRequest looks up the entity that authorized a grant and
+// validates that it is still a member of the client's assignments. On failure,
+// the returned error code and description are suitable for a token error response.
+func (i *IdentityStore) assignedEntityForTokenRequest(ctx context.Context, s logical.Storage, entityID string, client *Client) (*identity.Entity, string, string) {
+	entity, err := i.MemDBEntityByID(ctx, entityID, true)
+	if err != nil {
+		return nil, ErrTokenServerError, err.Error()
+	}
+	if entity == nil {
+		return nil, ErrTokenInvalidRequest, "identity entity associated with the request not found"
+	}
+
+	// Validate that the entity is a member of the client's assignments
+	isMember, err := i.entityHasAssignment(ctx, s, entity, client.Assignments)
+	if err != nil {
+		return nil, ErrTokenServerError, err.Error()
+	}
+	if !isMember {
+		return nil, ErrTokenInvalidRequest, "identity entity not authorized by client assignment"
+	}
+
+	return entity, "", ""
+}
+
+// endUserTokenParams holds the grant specific inputs for issuing tokens to an
+// end-user via issueEndUserTokens.
+type endUserTokenParams struct {
+	grantType GrantType
+	scopes    []string
+	nonce     string
+	authTime  time.Time
+	// code is the authorization code used to compute the c_hash claim. It
+	// is empty for grants that don't involve an authorization code.
+	code string
+}
+
+// issueEndUserTokens issues an access token and a signed ID token for the given
+// entity and returns them in a token response.
+func (i *IdentityStore) issueEndUserTokens(ctx context.Context, req *logical.Request, ns *namespace.Namespace, name string, client *Client, key *NamedKey, provider *provider, entity *identity.Entity, params endUserTokenParams) (*logical.Response, error) {
+	clientID := client.ClientID
+
 	// The access token is a Vault batch token with a policy that only
 	// provides access to the issuing provider's userinfo endpoint.
 	accessTokenIssuedAt := time.Now()
@@ -2232,7 +2285,7 @@ func (i *IdentityStore) authorizationCodeFlow(ctx context.Context, req *logical.
 		},
 		InternalMeta: map[string]string{
 			accessTokenClientIDMeta: clientID,
-			accessTokenScopesMeta:   strings.Join(authCodeEntry.scopes, scopesDelimiter),
+			accessTokenScopesMeta:   strings.Join(params.scopes, scopesDelimiter),
 		},
 		InlinePolicy: fmt.Sprintf(`
 			path "identity/oidc/provider/%s/userinfo" {
@@ -2240,7 +2293,7 @@ func (i *IdentityStore) authorizationCodeFlow(ctx context.Context, req *logical.
 			}
 		`, name),
 	}
-	err = i.tokenStorer.CreateToken(ctx, accessToken, true)
+	err := i.tokenStorer.CreateToken(ctx, accessToken, true)
 	if err != nil {
 		return tokenResponse(nil, ErrTokenServerError, err.Error())
 	}
@@ -2252,9 +2305,12 @@ func (i *IdentityStore) authorizationCodeFlow(ctx context.Context, req *logical.
 	}
 
 	// Compute the authorization code hash claim (c_hash)
-	cHash, err := computeHashClaim(key.Algorithm, code)
-	if err != nil {
-		return tokenResponse(nil, ErrTokenServerError, err.Error())
+	var cHash string
+	if params.code != "" {
+		cHash, err = computeHashClaim(key.Algorithm, params.code)
+		if err != nil {
+			return tokenResponse(nil, ErrTokenServerError, err.Error())
+		}
 	}
 
 	// Set the ID token claims
@@ -2263,9 +2319,9 @@ func (i *IdentityStore) authorizationCodeFlow(ctx context.Context, req *logical.
 	idToken := idToken{
 		Namespace:       ns.ID,
 		Issuer:          provider.effectiveIssuer,
-		Subject:         authCodeEntry.entityID,
-		Audience:        authCodeEntry.clientID,
-		Nonce:           authCodeEntry.nonce,
+		Subject:         entity.ID,
+		Audience:        clientID,
+		Nonce:           params.nonce,
 		Expiry:          idTokenExpiry.Unix(),
 		IssuedAt:        idTokenIssuedAt.Unix(),
 		AccessTokenHash: atHash,
@@ -2273,12 +2329,12 @@ func (i *IdentityStore) authorizationCodeFlow(ctx context.Context, req *logical.
 	}
 
 	// Add the auth_time claim if it's not the zero time instant
-	if !authCodeEntry.authTime.IsZero() {
-		idToken.AuthTime = authCodeEntry.authTime.Unix()
+	if !params.authTime.IsZero() {
+		idToken.AuthTime = params.authTime.Unix()
 	}
 
 	// Populate each of the requested scope templates
-	templates, conflict, err := i.populateScopeTemplates(ctx, AuthorizationCode, req.Storage, ns, entity, authCodeEntry.scopes...)
+	templates, conflict, err := i.populateScopeTemplates(ctx, params.grantType, req.Storage, ns, entity, params.scopes...)
 	if err != nil {
 		if conflict {
 			return tokenResponse(nil, ErrTokenInvalidRequest, err.Error())

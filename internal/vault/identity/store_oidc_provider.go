@@ -18,6 +18,7 @@ import (
 	"slices"
 	"sort"
 	"strings"
+	"sync"
 	"time"
 
 	"github.com/go-jose/go-jose/v4"
@@ -46,6 +47,17 @@ const (
 	defaultProviderName      = "default"
 	DefaultKeyName           = "default"
 	AllowAllAssignmentName   = "allow_all"
+
+	// Device authorization grant constants
+	deviceCodeLength = 32
+	// userCodeCharset contains only consonants to avoid ambiguous characters and
+	// words. See RFC 8628 section 6.1.
+	userCodeCharset     = "BCDFGHJKLMNPQRSTVWXZ"
+	userCodeLength      = 8
+	deviceCodeLifetime  = 10 * time.Minute
+	devicePollInterval  = 5 * time.Second
+	deviceCodeKeyPrefix = "device_code:"
+	userCodeKeyPrefix   = "user_code:"
 
 	// Storage path constants
 	oidcProviderPrefix = "oidc_provider/"
@@ -102,6 +114,7 @@ type GrantType string
 const (
 	AuthorizationCode GrantType = "authorization_code"
 	ClientCredentials GrantType = "client_credentials"
+	DeviceCode        GrantType = "urn:ietf:params:oauth:grant-type:device_code"
 )
 
 func parseGrantType(s string) (GrantType, error) {
@@ -130,6 +143,7 @@ type Client struct {
 	// We want AuthorizationCode to be true by default if it is not set already.
 	AuthorizationCode *bool `json:"authorization_code"`
 	ClientCredentials bool  `json:"client_credentials"`
+	DeviceCode        bool  `json:"device_code"`
 
 	// Generated values that are used in OIDC endpoints
 	ClientID     string `json:"client_id"`
@@ -153,6 +167,10 @@ func (c *Client) isFlowAllowed(credentials GrantType) bool {
 	case ClientCredentials:
 		// ClientCredentials flow is limited to confidential clients only.
 		return c.ClientCredentials && c.Type == Confidential
+	case DeviceCode:
+		// DeviceCode flow must be explicitly enabled. Public clients are
+		// allowed since the flow targets input-constrained devices.
+		return c.DeviceCode
 	default:
 		return false
 	}
@@ -226,6 +244,28 @@ type authCodeCacheEntry struct {
 	authTime            time.Time
 	codeChallenge       string
 	codeChallengeMethod string
+}
+
+type deviceCodeStatus int
+
+const (
+	deviceCodePending deviceCodeStatus = iota
+)
+
+// deviceCodeCacheEntry is a pending device authorization request. It's stored
+// under its device code and its user code; mu guards its mutable fields.
+type deviceCodeCacheEntry struct {
+	// Immutable after creation
+	provider   string
+	clientID   string
+	deviceCode string
+	userCode   string
+	scopes     []string
+	expiresAt  time.Time
+
+	mu       sync.Mutex
+	status   deviceCodeStatus
+	interval time.Duration
 }
 
 func oidcProviderPaths(i *IdentityStore) []*framework.Path {
@@ -382,6 +422,11 @@ func oidcProviderPaths(i *IdentityStore) []*framework.Path {
 					Type:        framework.TypeBool,
 					Default:     false,
 					Description: "Whether or not to client credentials flow is allowed in this provider",
+				},
+				"device_code": {
+					Type:        framework.TypeBool,
+					Default:     false,
+					Description: "Whether or not the device authorization grant (RFC 8628) is allowed for this client",
 				},
 			},
 			Operations: map[logical.Operation]framework.OperationHandler{
@@ -594,6 +639,41 @@ func oidcProviderPaths(i *IdentityStore) []*framework.Path {
 			},
 			HelpSynopsis:    "Provides the OIDC Authorization Endpoint.",
 			HelpDescription: "The OIDC Authorization Endpoint performs authentication and authorization by using request parameters defined by OpenID Connect (OIDC).",
+		},
+		{
+			Pattern: "oidc/provider/" + framework.GenericNameRegex("name") + "/device",
+			DisplayAttrs: &framework.DisplayAttributes{
+				OperationPrefix: "oidc-provider",
+				OperationVerb:   "device-authorize",
+			},
+			Fields: map[string]*framework.FieldSchema{
+				"name": {
+					Type:        framework.TypeString,
+					Description: "Name of the provider",
+				},
+				"scope": {
+					Type:        framework.TypeString,
+					Description: "A space-delimited, case-sensitive list of scopes to be requested. The 'openid' scope is required.",
+					Required:    true,
+				},
+				"client_id": {
+					Type:        framework.TypeString,
+					Description: "The ID of the requesting client.",
+				},
+				"client_secret": {
+					Type:        framework.TypeString,
+					Description: "The secret of the requesting client.",
+				},
+			},
+			Operations: map[logical.Operation]framework.OperationHandler{
+				logical.UpdateOperation: &framework.PathOperation{
+					Callback:                    i.pathOIDCDeviceAuthorization,
+					ForwardPerformanceStandby:   true,
+					ForwardPerformanceSecondary: false,
+				},
+			},
+			HelpSynopsis:    "Provides the OAuth 2.0 Device Authorization Endpoint.",
+			HelpDescription: "The Device Authorization Endpoint issues a device code and a user code to a client as defined in RFC 8628. The user approves the request at the authorization endpoint using the user code while the client polls the token endpoint using the device code.",
 		},
 		{
 			Pattern: "oidc/provider/" + framework.GenericNameRegex("name") + "/token",
@@ -1223,6 +1303,12 @@ func (i *IdentityStore) pathOIDCCreateUpdateClient(ctx context.Context, req *log
 		client.ClientCredentials = d.Get("client_credentials").(bool)
 	}
 
+	if deviceCode, ok := d.GetOk("device_code"); ok {
+		client.DeviceCode = deviceCode.(bool)
+	} else if req.Operation == logical.CreateOperation {
+		client.DeviceCode = d.Get("device_code").(bool)
+	}
+
 	if clientTypeRaw, ok := d.GetOk("client_type"); ok {
 		clientType := clientTypeRaw.(string)
 		if req.Operation == logical.UpdateOperation && client.Type.String() != clientType {
@@ -1299,6 +1385,7 @@ func (i *IdentityStore) pathOIDCListClient(ctx context.Context, req *logical.Req
 			"client_id":          client.ClientID,
 			"client_credentials": client.ClientCredentials,
 			"authorization_code": client.AuthorizationCode,
+			"device_code":        client.DeviceCode,
 			// client_secret is intentionally omitted
 		}
 	}
@@ -1329,6 +1416,7 @@ func (i *IdentityStore) pathOIDCReadClient(ctx context.Context, req *logical.Req
 			"client_type":        client.Type.String(),
 			"client_credentials": client.ClientCredentials,
 			"authorization_code": client.AuthorizationCode,
+			"device_code":        client.DeviceCode,
 		},
 	}
 

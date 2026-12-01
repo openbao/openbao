@@ -102,6 +102,7 @@ func NewIdentityStore(ctx context.Context, identityStoreConfig *IdentityStoreCon
 				"oidc/.well-known/*",
 				"oidc/provider/+/.well-known/*",
 				"oidc/provider/+/token",
+				"oidc/provider/+/device",
 			},
 			LocalStorage: []string{
 				localAliasesBucketsPrefix,
@@ -117,6 +118,9 @@ func NewIdentityStore(ctx context.Context, identityStoreConfig *IdentityStoreCon
 
 	iStore.OidcCache = NewOIDCCache(zcache.NoExpiration, zcache.NoExpiration)
 	iStore.oidcAuthCodeCache = NewOIDCCache(5*time.Minute, 5*time.Minute)
+	// Entries are kept beyond their lifetime so that polling clients can be
+	// told that the device code has expired rather than that it is invalid.
+	iStore.oidcDeviceCodeCache = NewOIDCCache(2*deviceCodeLifetime, 5*time.Minute)
 
 	if err := iStore.Setup(ctx, config); err != nil {
 		return nil, err
@@ -207,6 +211,10 @@ func (i *IdentityStore) RemoveNamespaceView(ns *namespace.Namespace) error {
 
 	if err := i.oidcAuthCodeCache.Flush(ns); err != nil {
 		return fmt.Errorf("failed to flush oidcAuthCodeCache: %w", err)
+	}
+
+	if err := i.oidcDeviceCodeCache.Flush(ns); err != nil {
+		return fmt.Errorf("failed to flush oidcDeviceCodeCache: %w", err)
 	}
 
 	return nil

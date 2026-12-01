@@ -84,6 +84,13 @@ const (
 	ErrTokenUnsupportedGrantType = "unsupported_grant_type"
 	ErrTokenServerError          = "server_error"
 
+	// Error constants used in the Token Endpoint for the Device Authorization
+	// Grant. See details at https://www.rfc-editor.org/rfc/rfc8628#section-3.5
+	ErrTokenAuthorizationPending = "authorization_pending"
+	ErrTokenSlowDown             = "slow_down"
+	ErrTokenAccessDenied         = "access_denied"
+	ErrTokenExpiredToken         = "expired_token"
+
 	// Error constants used in the UserInfo Endpoint. See details at
 	// https://openid.net/specs/openid-connect-core-1_0.html#UserInfoError
 	ErrUserInfoServerError    = "server_error"
@@ -124,8 +131,10 @@ func parseGrantType(s string) (GrantType, error) {
 		return AuthorizationCode, nil
 	case string(ClientCredentials):
 		return ClientCredentials, nil
+	case string(DeviceCode):
+		return DeviceCode, nil
 	default:
-		return "", errors.New("unknown color: " + s)
+		return "", errors.New("unknown grant type: " + s)
 	}
 }
 
@@ -222,6 +231,7 @@ type ProviderDiscovery struct {
 	Issuer                string                    `json:"issuer"`
 	Keys                  string                    `json:"jwks_uri"`
 	AuthorizationEndpoint string                    `json:"authorization_endpoint"`
+	DeviceAuthEndpoint    string                    `json:"device_authorization_endpoint"`
 	TokenEndpoint         string                    `json:"token_endpoint"`
 	UserinfoEndpoint      string                    `json:"userinfo_endpoint"`
 	RequestParameter      bool                      `json:"request_parameter_supported"`
@@ -253,6 +263,7 @@ const (
 	deviceCodePending deviceCodeStatus = iota
 	deviceCodeApproved
 	deviceCodeDenied
+	deviceCodeConsumed
 )
 
 // deviceCodeCacheEntry is a pending device authorization request. It's stored
@@ -266,10 +277,11 @@ type deviceCodeCacheEntry struct {
 	scopes     []string
 	expiresAt  time.Time
 
-	mu       sync.Mutex
-	status   deviceCodeStatus
-	entityID string
-	interval time.Duration
+	mu           sync.Mutex
+	status       deviceCodeStatus
+	entityID     string
+	interval     time.Duration
+	lastPolledAt time.Time
 }
 
 func oidcProviderPaths(i *IdentityStore) []*framework.Path {
@@ -705,7 +717,7 @@ func oidcProviderPaths(i *IdentityStore) []*framework.Path {
 				},
 				"grant_type": {
 					Type:        framework.TypeString,
-					Description: "The authorization grant type. The following grant types are supported: 'authorization_code','client_credentials'.",
+					Description: "The authorization grant type. The following grant types are supported: 'authorization_code', 'client_credentials', 'urn:ietf:params:oauth:grant-type:device_code'.",
 					Required:    true,
 				},
 				"redirect_uri": {
@@ -716,6 +728,10 @@ func oidcProviderPaths(i *IdentityStore) []*framework.Path {
 				"code_verifier": {
 					Type:        framework.TypeString,
 					Description: "The code verifier associated with the authorization code.",
+				},
+				"device_code": {
+					Type:        framework.TypeString,
+					Description: "The device code received from the provider's device authorization endpoint. Used with the 'urn:ietf:params:oauth:grant-type:device_code' grant type.",
 				},
 				"scope": {
 					Type:        framework.TypeString,
@@ -1736,6 +1752,7 @@ func (i *IdentityStore) pathOIDCProviderDiscovery(ctx context.Context, req *logi
 		Issuer:                p.effectiveIssuer,
 		Keys:                  p.effectiveIssuer + "/.well-known/keys",
 		AuthorizationEndpoint: strings.Replace(p.effectiveIssuer, "/v1/", "/ui/vault/", 1) + "/authorize",
+		DeviceAuthEndpoint:    p.effectiveIssuer + "/device",
 		TokenEndpoint:         p.effectiveIssuer + "/token",
 		UserinfoEndpoint:      p.effectiveIssuer + "/userinfo",
 		IDTokenAlgs:           SupportedAlgs,
@@ -1745,7 +1762,7 @@ func (i *IdentityStore) pathOIDCProviderDiscovery(ctx context.Context, req *logi
 		RequestURIParameter:   false,
 		ResponseTypes:         []string{"code"},
 		Subjects:              []string{"public"},
-		GrantTypes:            []string{"authorization_code"},
+		GrantTypes:            []string{"authorization_code", string(DeviceCode)},
 		AuthMethods: []string{
 			// PKCE is required for auth method "none"
 			"none",
@@ -2157,6 +2174,8 @@ func (i *IdentityStore) pathOIDCToken(ctx context.Context, req *logical.Request,
 		return i.authorizationCodeFlow(ctx, req, d, ns, name, client, key, provider)
 	case ClientCredentials:
 		return i.clientCredentialsFlow(ctx, req, d, ns, client, key, provider)
+	case DeviceCode:
+		return i.deviceCodeFlow(ctx, req, d, ns, name, client, key, provider)
 	default:
 		return tokenResponse(nil, ErrTokenUnsupportedGrantType, "unsupported grant_type or parameter is empty value")
 	}
@@ -2723,8 +2742,8 @@ func (i *IdentityStore) populateScopeTemplates(ctx context.Context, grantType Gr
 			String:      template,
 			NamespaceID: ns.ID,
 		}
-		// Templates only needed in AuthorizationCode
-		if grantType == AuthorizationCode {
+		// Entity templates are only available for grants that involve an end-user
+		if grantType == AuthorizationCode || grantType == DeviceCode {
 			input.Entity = identity.ToSDKEntity(entity)
 
 			// Get the groups for the entity

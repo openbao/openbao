@@ -232,6 +232,81 @@ func (i *IdentityStore) deviceVerification(ctx context.Context, req *logical.Req
 	}, nil
 }
 
+// deviceCodeFlow implements the token request of the device authorization grant.
+// See https://www.rfc-editor.org/rfc/rfc8628#section-3.4
+func (i *IdentityStore) deviceCodeFlow(ctx context.Context, req *logical.Request, d *framework.FieldData, ns *namespace.Namespace, name string, client *Client, key *NamedKey, provider *provider) (*logical.Response, error) {
+	deviceCode := d.Get("device_code").(string)
+	if deviceCode == "" {
+		return tokenResponse(nil, ErrTokenInvalidRequest, "device_code parameter is required")
+	}
+
+	entryRaw, ok, err := i.oidcDeviceCodeCache.Get(ns, deviceCodeKeyPrefix+deviceCode)
+	if err != nil {
+		return tokenResponse(nil, ErrTokenServerError, err.Error())
+	}
+	if !ok {
+		return tokenResponse(nil, ErrTokenInvalidGrant, "device code is invalid or expired")
+	}
+	entry, ok := entryRaw.(*deviceCodeCacheEntry)
+	if !ok {
+		return tokenResponse(nil, ErrTokenServerError, "invalid device code cache entry")
+	}
+
+	// Ensure the device code was issued to the authenticated client by the provider
+	if entry.clientID != client.ClientID {
+		return tokenResponse(nil, ErrTokenInvalidGrant, "device code was not issued to the client")
+	}
+	if entry.provider != name {
+		return tokenResponse(nil, ErrTokenInvalidGrant, "device code was not issued by the provider")
+	}
+
+	entry.mu.Lock()
+	defer entry.mu.Unlock()
+
+	now := time.Now()
+	if now.After(entry.expiresAt) {
+		i.deleteDeviceCodeEntry(ns, entry)
+		return tokenResponse(nil, ErrTokenExpiredToken, "device code has expired")
+	}
+
+	switch entry.status {
+	case deviceCodePending:
+		// Clients polling too fast must add 5 seconds to their interval.
+		// See https://www.rfc-editor.org/rfc/rfc8628#section-3.5
+		tooFast := !entry.lastPolledAt.IsZero() && now.Sub(entry.lastPolledAt) < entry.interval
+		entry.lastPolledAt = now
+		if tooFast {
+			entry.interval += devicePollInterval
+			return tokenResponse(nil, ErrTokenSlowDown, "polling too frequently, increase the interval by 5 seconds")
+		}
+		return tokenResponse(nil, ErrTokenAuthorizationPending, "the authorization request is still pending")
+	case deviceCodeDenied:
+		i.deleteDeviceCodeEntry(ns, entry)
+		return tokenResponse(nil, ErrTokenAccessDenied, "the authorization request was denied")
+	case deviceCodeApproved:
+		// The device code is single use
+		entry.status = deviceCodeConsumed
+		i.deleteDeviceCodeEntry(ns, entry)
+	default:
+		return tokenResponse(nil, ErrTokenInvalidGrant, "device code is invalid or expired")
+	}
+
+	entity, errCode, errDesc := i.assignedEntityForTokenRequest(ctx, req.Storage, entry.entityID, client)
+	if errCode != "" {
+		return tokenResponse(nil, errCode, errDesc)
+	}
+
+	return i.issueEndUserTokens(ctx, req, ns, name, client, key, provider, entity, endUserTokenParams{
+		grantType: DeviceCode,
+		scopes:    entry.scopes,
+	})
+}
+
+func (i *IdentityStore) deleteDeviceCodeEntry(ns *namespace.Namespace, entry *deviceCodeCacheEntry) {
+	_ = i.oidcDeviceCodeCache.Delete(ns, deviceCodeKeyPrefix+entry.deviceCode)
+	_ = i.oidcDeviceCodeCache.Delete(ns, userCodeKeyPrefix+entry.userCode)
+}
+
 // generateUserCode returns a random user code of userCodeLength characters
 // from userCodeCharset.
 func generateUserCode() (string, error) {

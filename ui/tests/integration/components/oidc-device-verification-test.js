@@ -50,6 +50,24 @@ module('Integration | Component | oidc-device-verification', function (hooks) {
     assert.dom('[data-test-device-approved]').exists('shows the approved state');
   });
 
+  test('it pre-fills a code from a link without looking it up', async function (assert) {
+    this.server.get(AUTHORIZE_PATH, () => {
+      assert.step('lookup');
+      return PENDING_REQUEST;
+    });
+
+    await render(hbs`<OidcDeviceVerification @providerName="test-provider" @userCode="WDJB-MJHT" />`);
+    assert.dom('[data-test-device-user-code-input]').hasValue('WDJB-MJHT');
+    assert
+      .dom('[data-test-device-user-code-label]')
+      .hasText('Check that this is the code shown on your device');
+    assert.verifySteps([], 'nothing is requested before the user continues');
+
+    await click('[data-test-device-continue]');
+    assert.verifySteps(['lookup']);
+    assert.dom('[data-test-device-confirm]').exists();
+  });
+
   test('it shows an error when too many invalid codes were entered', async function (assert) {
     this.server.get(
       AUTHORIZE_PATH,
@@ -65,6 +83,7 @@ module('Integration | Component | oidc-device-verification', function (hooks) {
     );
 
     await render(hbs`<OidcDeviceVerification @providerName="test-provider" @userCode="WDJB-MJHT" />`);
+    await click('[data-test-device-continue]');
 
     assert.dom('[data-test-device-form]').exists('stays on the code entry form');
     assert
@@ -83,6 +102,7 @@ module('Integration | Component | oidc-device-verification', function (hooks) {
         @onReauthenticate={{this.onReauthenticate}}
       />
     `);
+    await click('[data-test-device-continue]');
 
     assert.verifySteps(['reauthenticate']);
   });

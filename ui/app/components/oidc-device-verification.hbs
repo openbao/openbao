@@ -66,7 +66,9 @@
   <h3 class="title is-3" data-test-device-title>Connect a device</h3>
   <form class="box" {{on "submit" this.submitCode}} data-test-device-form>
     <div class="field">
-      <label for="user-code" class="is-label">Enter the code shown on your device</label>
+      <label for="user-code" class="is-label" data-test-device-user-code-label>
+        {{if this.isPrefilled "Check that this is the code shown on your device" "Enter the code shown on your device"}}
+      </label>
       <div class="control">
         <input
           id="user-code"

@@ -150,6 +150,11 @@ module('Acceptance | oidc device authorization', function (hooks) {
     await loginAsUser(this.authMethodPath);
     assert.strictEqual(currentURL(), url, 'URL is as expected after login');
 
+    // The code from the link is pre-filled, but only submitted by the user
+    assert.dom(SELECTORS.form).exists('asks the user to check the code first');
+    assert.dom(SELECTORS.userCodeInput).hasValue(device.user_code, 'pre-fills the code from the link');
+    await click(SELECTORS.continue);
+
     await waitFor(SELECTORS.confirm);
     assert.dom(SELECTORS.title).hasText('Approve device');
     assert.dom(SELECTORS.clientName).hasText(CLIENT_NAME, 'shows the requesting client');

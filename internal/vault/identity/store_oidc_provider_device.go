@@ -13,6 +13,7 @@ import (
 	"net/http"
 	"net/url"
 	"strings"
+	"sync"
 	"time"
 
 	"github.com/hashicorp/go-secure-stdlib/base62"
@@ -21,6 +22,89 @@ import (
 	"github.com/openbao/openbao/v2/internal/helper/namespace"
 	"zgo.at/zcache/v2"
 )
+
+// DeviceAuthorizationLimits limits the pending device authorization requests.
+// The endpoint doesn't require an OpenBao token, so without limits anyone
+// could fill the memory of the active node. A limit of 0 disables it.
+type DeviceAuthorizationLimits struct {
+	MaxPendingPerClient    int
+	MaxPendingPerNamespace int
+}
+
+// DefaultDeviceAuthorizationLimits returns the default limits.
+func DefaultDeviceAuthorizationLimits() DeviceAuthorizationLimits {
+	return DeviceAuthorizationLimits{
+		MaxPendingPerClient:    1000,
+		MaxPendingPerNamespace: 10000,
+	}
+}
+
+// devicePendingCounter counts the device authorization requests held in
+// memory per client and per namespace.
+type devicePendingCounter struct {
+	mu     sync.Mutex
+	counts map[string]int
+}
+
+func devicePendingClientKey(namespaceID, clientID string) string {
+	return namespaceID + ":client:" + clientID
+}
+
+func devicePendingNamespaceKey(namespaceID string) string {
+	return namespaceID + ":namespace"
+}
+
+// initDeviceCodeCache creates the cache of pending device authorization
+// requests. Entries are kept for retention and removed after expiry within
+// cleanupInterval.
+func (i *IdentityStore) initDeviceCodeCache(retention, cleanupInterval time.Duration) {
+	i.oidcDevicePending = &devicePendingCounter{counts: make(map[string]int)}
+	i.oidcDeviceCodeCache = NewOIDCCache(retention, cleanupInterval)
+	i.oidcDeviceCodeCache.c.OnEvicted(func(key string, value any) {
+		entry, ok := value.(*deviceCodeCacheEntry)
+		// Entries are stored under both codes, so only release for the device code key
+		if ok && key == "v0:"+entry.namespaceID+":"+deviceCodeKeyPrefix+entry.deviceCode {
+			i.releaseDeviceCode(entry.namespaceID, entry.clientID)
+		}
+	})
+}
+
+// reserveDeviceCode reserves a slot for a new device authorization request of
+// the client. It returns false if a limit is reached.
+func (i *IdentityStore) reserveDeviceCode(namespaceID, clientID string) bool {
+	limits := i.DeviceAuthorizationLimits
+	clientKey := devicePendingClientKey(namespaceID, clientID)
+	namespaceKey := devicePendingNamespaceKey(namespaceID)
+
+	p := i.oidcDevicePending
+	p.mu.Lock()
+	defer p.mu.Unlock()
+
+	if limits.MaxPendingPerClient > 0 && p.counts[clientKey] >= limits.MaxPendingPerClient {
+		return false
+	}
+	if limits.MaxPendingPerNamespace > 0 && p.counts[namespaceKey] >= limits.MaxPendingPerNamespace {
+		return false
+	}
+	p.counts[clientKey]++
+	p.counts[namespaceKey]++
+	return true
+}
+
+// releaseDeviceCode releases a slot reserved with reserveDeviceCode.
+func (i *IdentityStore) releaseDeviceCode(namespaceID, clientID string) {
+	p := i.oidcDevicePending
+	p.mu.Lock()
+	defer p.mu.Unlock()
+
+	for _, key := range []string{devicePendingClientKey(namespaceID, clientID), devicePendingNamespaceKey(namespaceID)} {
+		if p.counts[key] <= 1 {
+			delete(p.counts, key)
+		} else {
+			p.counts[key]--
+		}
+	}
+}
 
 // DeviceVerificationLimits limits how many invalid user codes may be submitted
 // to the authorization endpoint, so that pending device authorization requests
@@ -142,19 +226,33 @@ func (i *IdentityStore) pathOIDCDeviceAuthorization(ctx context.Context, req *lo
 			fmt.Sprintf("scope parameter must contain the %q value", openIDScope))
 	}
 
+	if !i.reserveDeviceCode(ns.ID, client.ClientID) {
+		return tokenResponse(nil, ErrTokenTemporarilyUnavailable,
+			"too many pending device authorization requests, try again later")
+	}
+	// Once the entry is stored under its device code, removing it from the
+	// cache releases the reservation. Until then, release it on failure.
+	stored := false
+	defer func() {
+		if !stored {
+			i.releaseDeviceCode(ns.ID, client.ClientID)
+		}
+	}()
+
 	deviceCode, err := base62.Random(deviceCodeLength)
 	if err != nil {
 		return tokenResponse(nil, ErrTokenServerError, err.Error())
 	}
 
 	entry := &deviceCodeCacheEntry{
-		provider:   name,
-		clientID:   client.ClientID,
-		deviceCode: deviceCode,
-		scopes:     scopes,
-		expiresAt:  time.Now().Add(deviceCodeLifetime),
-		status:     deviceCodePending,
-		interval:   devicePollInterval,
+		namespaceID: ns.ID,
+		provider:    name,
+		clientID:    client.ClientID,
+		deviceCode:  deviceCode,
+		scopes:      scopes,
+		expiresAt:   time.Now().Add(deviceCodeLifetime),
+		status:      deviceCodePending,
+		interval:    devicePollInterval,
 	}
 
 	// Generate a user code that isn't in use already
@@ -179,7 +277,9 @@ func (i *IdentityStore) pathOIDCDeviceAuthorization(ctx context.Context, req *lo
 	if err := i.oidcDeviceCodeCache.Set(ns, deviceCodeKeyPrefix+deviceCode, entry); err != nil {
 		return tokenResponse(nil, ErrTokenServerError, err.Error())
 	}
+	stored = true
 	if err := i.oidcDeviceCodeCache.Set(ns, userCodeKeyPrefix+entry.userCode, entry); err != nil {
+		i.deleteDeviceCodeEntry(ns, entry)
 		return tokenResponse(nil, ErrTokenServerError, err.Error())
 	}
 

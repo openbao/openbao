@@ -551,3 +551,92 @@ func (o *oidcDeviceTest) createEntity(name string) string {
 	expectSuccess(o.t, resp, err)
 	return resp.Data["id"].(string)
 }
+
+func TestOIDC_Path_OIDC_Device_Authorization_Grant_PendingLimits(t *testing.T) {
+	t.Run("pending requests are limited per client", func(t *testing.T) {
+		o := setupOIDCDeviceTest(t, true)
+		o.c.identityStore.DeviceAuthorizationLimits = ident.DeviceAuthorizationLimits{MaxPendingPerClient: 2}
+
+		first, _ := o.deviceAuthorize(o.clientID, o.clientSecret)
+		require.Empty(t, first.Error)
+		second, _ := o.deviceAuthorize(o.clientID, o.clientSecret)
+		require.Empty(t, second.Error)
+
+		auth, status := o.deviceAuthorize(o.clientID, o.clientSecret)
+		require.Equal(t, http.StatusTooManyRequests, status)
+		require.Equal(t, ident.ErrTokenTemporarilyUnavailable, auth.Error)
+
+		// Finishing a request frees its slot
+		o.verify("test-provider", first.UserCode, boolPtr(false))
+		tok, _ := o.token(first.DeviceCode)
+		require.Equal(t, ident.ErrTokenAccessDenied, tok.Error)
+
+		auth, status = o.deviceAuthorize(o.clientID, o.clientSecret)
+		require.Equal(t, http.StatusOK, status)
+		require.Empty(t, auth.Error)
+
+		// Redeeming a device code frees its slot as well
+		o.verify("test-provider", second.UserCode, boolPtr(true))
+		tok, _ = o.token(second.DeviceCode)
+		require.Empty(t, tok.Error)
+
+		auth, status = o.deviceAuthorize(o.clientID, o.clientSecret)
+		require.Equal(t, http.StatusOK, status)
+		require.Empty(t, auth.Error)
+	})
+
+	t.Run("pending requests are limited per namespace", func(t *testing.T) {
+		o := setupOIDCDeviceTest(t, true)
+		o.c.identityStore.DeviceAuthorizationLimits = ident.DeviceAuthorizationLimits{MaxPendingPerNamespace: 1}
+
+		resp, err := o.c.identityStore.HandleRequest(o.ctx, &logical.Request{
+			Storage:   o.s,
+			Path:      "oidc/client/public-client",
+			Operation: logical.CreateOperation,
+			Data: map[string]any{
+				"key":         "test-key",
+				"assignments": []string{"test-assignment"},
+				"client_type": "public",
+				"device_code": true,
+			},
+		})
+		expectSuccess(t, resp, err)
+		resp, err = o.c.identityStore.HandleRequest(o.ctx, &logical.Request{
+			Storage:   o.s,
+			Path:      "oidc/client/public-client",
+			Operation: logical.ReadOperation,
+		})
+		expectSuccess(t, resp, err)
+		publicClientID := resp.Data["client_id"].(string)
+		resp, err = o.c.identityStore.HandleRequest(o.ctx, &logical.Request{
+			Storage:   o.s,
+			Path:      "oidc/provider/test-provider",
+			Operation: logical.UpdateOperation,
+			Data:      map[string]any{"allowed_client_ids": []string{o.clientID, publicClientID}},
+		})
+		expectSuccess(t, resp, err)
+
+		auth, _ := o.deviceAuthorize(o.clientID, o.clientSecret)
+		require.Empty(t, auth.Error)
+
+		var publicAuth deviceAuthResponse
+		status := o.handle(&logical.Request{
+			Storage:   o.s,
+			Path:      "oidc/provider/test-provider/device",
+			Operation: logical.UpdateOperation,
+			Data:      map[string]any{"client_id": publicClientID, "scope": "openid"},
+		}, &publicAuth)
+		require.Equal(t, http.StatusTooManyRequests, status)
+		require.Equal(t, ident.ErrTokenTemporarilyUnavailable, publicAuth.Error)
+	})
+
+	t.Run("limits of 0 are disabled", func(t *testing.T) {
+		o := setupOIDCDeviceTest(t, true)
+		o.c.identityStore.DeviceAuthorizationLimits = ident.DeviceAuthorizationLimits{}
+
+		for range 20 {
+			auth, _ := o.deviceAuthorize(o.clientID, o.clientSecret)
+			require.Empty(t, auth.Error)
+		}
+	})
+}

@@ -121,6 +121,8 @@ func NewIdentityStore(ctx context.Context, identityStoreConfig *IdentityStoreCon
 	// Entries are kept beyond their lifetime so that polling clients can be
 	// told that the device code has expired rather than that it is invalid.
 	iStore.oidcDeviceCodeCache = NewOIDCCache(2*deviceCodeLifetime, 5*time.Minute)
+	iStore.oidcDeviceVerificationFailures = newDeviceVerificationFailureCache()
+	iStore.DeviceVerificationLimits = DefaultDeviceVerificationLimits()
 
 	if err := iStore.Setup(ctx, config); err != nil {
 		return nil, err
@@ -216,6 +218,8 @@ func (i *IdentityStore) RemoveNamespaceView(ns *namespace.Namespace) error {
 	if err := i.oidcDeviceCodeCache.Flush(ns); err != nil {
 		return fmt.Errorf("failed to flush oidcDeviceCodeCache: %w", err)
 	}
+
+	i.flushDeviceVerificationFailures(ns)
 
 	return nil
 }

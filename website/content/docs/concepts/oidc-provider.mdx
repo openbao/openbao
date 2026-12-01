@@ -211,6 +211,8 @@ The [device authorization grant](https://www.rfc-editor.org/rfc/rfc8628) lets cl
 
 Device codes are single-use and expire after 10 minutes. Like authorization codes, pending requests are only held in memory.
 
+Invalid user codes are limited per entity and per namespace, so that pending requests can't be found by guessing user codes. See [device authorization verification](../api/secret/identity/oidc-provider.mdx#device-authorization-verification) for the limits.
+
 ### OpenID configuration
 
 Each provider offers an unauthenticated endpoint that facilitates OIDC Discovery. All required metadata listed in [OpenID Provider Metadata](https://openid.net/specs/openid-connect-discovery-1_0.html#ProviderMetadata) is included in the discovery document. Additionally, the recommended `userinfo_endpoint` and `scopes_supported` metadata are included.

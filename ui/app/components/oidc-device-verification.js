@@ -30,6 +30,7 @@ const ERROR_MESSAGES = {
   access_denied: "You aren't allowed to sign in to this application. Contact your administrator for access.",
   invalid_client_id: 'The application that requested access no longer exists.',
   unauthorized_client: "The application that requested access isn't allowed to use this provider.",
+  too_many_attempts: 'Too many invalid codes were entered. Wait a few minutes and try again.',
 };
 
 export default class OidcDeviceVerificationComponent extends Component {

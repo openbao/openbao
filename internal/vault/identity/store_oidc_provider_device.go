@@ -8,6 +8,7 @@ import (
 	"crypto/rand"
 	"encoding/json"
 	"fmt"
+	"math"
 	"math/big"
 	"net/http"
 	"net/url"
@@ -18,7 +19,94 @@ import (
 	"github.com/openbao/openbao/sdk/v2/framework"
 	"github.com/openbao/openbao/sdk/v2/logical"
 	"github.com/openbao/openbao/v2/internal/helper/namespace"
+	"zgo.at/zcache/v2"
 )
+
+// DeviceVerificationLimits limits how many invalid user codes may be submitted
+// to the authorization endpoint, so that pending device authorization requests
+// can't be found by guessing user codes. See RFC 8628 section 5.1.
+// A limit of 0 disables it.
+type DeviceVerificationLimits struct {
+	// MaxFailuresPerEntity is the number of invalid user codes a single
+	// entity may submit within EntityWindow.
+	MaxFailuresPerEntity uint32
+	EntityWindow         time.Duration
+
+	// MaxFailuresPerNamespace caps the invalid user codes submitted by all
+	// entities of a namespace within NamespaceWindow. It limits attackers
+	// that control many entities.
+	MaxFailuresPerNamespace uint32
+	NamespaceWindow         time.Duration
+}
+
+// DefaultDeviceVerificationLimits returns the default limits. The per-entity
+// limit matches the defaults of the user lockout for failed logins.
+func DefaultDeviceVerificationLimits() DeviceVerificationLimits {
+	return DeviceVerificationLimits{
+		MaxFailuresPerEntity:    5,
+		EntityWindow:            15 * time.Minute,
+		MaxFailuresPerNamespace: 100,
+		NamespaceWindow:         time.Minute,
+	}
+}
+
+func newDeviceVerificationFailureCache() *zcache.Cache[string, uint32] {
+	// Every entry is added with the duration of its window
+	return zcache.New[string, uint32](zcache.NoExpiration, 5*time.Minute)
+}
+
+func deviceVerificationEntityKey(ns *namespace.Namespace, entityID string) string {
+	return ns.ID + ":entity:" + entityID
+}
+
+func deviceVerificationNamespaceKey(ns *namespace.Namespace) string {
+	return ns.ID + ":namespace"
+}
+
+// deviceVerificationRetryAfter returns how long the entity has to wait before
+// it may verify user codes again, or 0 if it isn't blocked.
+func (i *IdentityStore) deviceVerificationRetryAfter(ns *namespace.Namespace, entityID string) time.Duration {
+	limits := i.DeviceVerificationLimits
+	var wait time.Duration
+	check := func(key string, limit uint32) {
+		if limit == 0 {
+			return
+		}
+		failures, expires, ok := i.oidcDeviceVerificationFailures.GetWithExpire(key)
+		if ok && failures >= limit {
+			wait = max(wait, time.Until(expires))
+		}
+	}
+	check(deviceVerificationEntityKey(ns, entityID), limits.MaxFailuresPerEntity)
+	check(deviceVerificationNamespaceKey(ns), limits.MaxFailuresPerNamespace)
+	return wait
+}
+
+// recordDeviceVerificationFailure counts an invalid user code submitted by the
+// entity against the per-entity and per-namespace limits.
+func (i *IdentityStore) recordDeviceVerificationFailure(ns *namespace.Namespace, entityID string) {
+	limits := i.DeviceVerificationLimits
+	increment := func(key string, limit uint32, window time.Duration) {
+		if limit == 0 {
+			return
+		}
+		// Start a window if there is none; this fails if one is running
+		_ = i.oidcDeviceVerificationFailures.AddWithExpire(key, 0, window)
+		// If the window ended right after it was checked above, the failure
+		// isn't counted, which is the same as it counting for an ended window.
+		i.oidcDeviceVerificationFailures.Modify(key, func(n uint32) uint32 { return n + 1 })
+	}
+	increment(deviceVerificationEntityKey(ns, entityID), limits.MaxFailuresPerEntity, limits.EntityWindow)
+	increment(deviceVerificationNamespaceKey(ns), limits.MaxFailuresPerNamespace, limits.NamespaceWindow)
+}
+
+// flushDeviceVerificationFailures removes the failure counters of a namespace.
+func (i *IdentityStore) flushDeviceVerificationFailures(ns *namespace.Namespace) {
+	prefix := ns.ID + ":"
+	i.oidcDeviceVerificationFailures.DeleteFunc(func(key string, _ zcache.Item[uint32]) (bool, bool) {
+		return strings.HasPrefix(key, prefix), false
+	})
+}
 
 // pathOIDCDeviceAuthorization implements the device authorization endpoint.
 // See https://www.rfc-editor.org/rfc/rfc8628#section-3.1
@@ -117,9 +205,23 @@ func (i *IdentityStore) deviceVerification(ctx context.Context, req *logical.Req
 		return authResponse("", "", ErrAuthServerError, err.Error())
 	}
 
+	// Validate that there is an identity entity associated with the request.
+	// Failed verifications are limited per entity.
+	if req.EntityID == "" {
+		return authResponse("", "", ErrAuthAccessDenied, "identity entity must be associated with the request")
+	}
+	if wait := i.deviceVerificationRetryAfter(ns, req.EntityID); wait > 0 {
+		return authResponse("", "", ErrAuthTooManyAttempts,
+			fmt.Sprintf("too many invalid user codes, try again in %d seconds", int(math.Ceil(wait.Seconds()))))
+	}
+	invalidUserCode := func() (*logical.Response, error) {
+		i.recordDeviceVerificationFailure(ns, req.EntityID)
+		return authResponse("", "", ErrAuthInvalidUserCode, "user_code is invalid or expired")
+	}
+
 	userCode := normalizeUserCode(d.Get("user_code").(string))
 	if userCode == "" {
-		return authResponse("", "", ErrAuthInvalidUserCode, "user_code is invalid or expired")
+		return invalidUserCode()
 	}
 
 	entryRaw, ok, err := i.oidcDeviceCodeCache.Get(ns, userCodeKeyPrefix+userCode)
@@ -127,7 +229,7 @@ func (i *IdentityStore) deviceVerification(ctx context.Context, req *logical.Req
 		return authResponse("", "", ErrAuthServerError, err.Error())
 	}
 	if !ok {
-		return authResponse("", "", ErrAuthInvalidUserCode, "user_code is invalid or expired")
+		return invalidUserCode()
 	}
 	entry, ok := entryRaw.(*deviceCodeCacheEntry)
 	if !ok {
@@ -137,14 +239,14 @@ func (i *IdentityStore) deviceVerification(ctx context.Context, req *logical.Req
 	// The user code must have been issued by the provider of this request
 	name := d.Get("name").(string)
 	if entry.provider != name {
-		return authResponse("", "", ErrAuthInvalidUserCode, "user_code is invalid or expired")
+		return invalidUserCode()
 	}
 
 	entry.mu.Lock()
 	defer entry.mu.Unlock()
 
 	if entry.status != deviceCodePending || time.Now().After(entry.expiresAt) {
-		return authResponse("", "", ErrAuthInvalidUserCode, "user_code is invalid or expired")
+		return invalidUserCode()
 	}
 
 	provider, err := i.getOIDCProvider(ctx, req.Storage, name)
@@ -171,10 +273,6 @@ func (i *IdentityStore) deviceVerification(ctx context.Context, req *logical.Req
 		return authResponse("", "", ErrAuthUnauthorizedClient, "client is not authorized to use the device authorization grant")
 	}
 
-	// Validate that there is an identity entity associated with the request
-	if req.EntityID == "" {
-		return authResponse("", "", ErrAuthAccessDenied, "identity entity must be associated with the request")
-	}
 	entity, err := i.MemDBEntityByID(ctx, req.EntityID, false)
 	if err != nil {
 		return authResponse("", "", ErrAuthServerError, err.Error())

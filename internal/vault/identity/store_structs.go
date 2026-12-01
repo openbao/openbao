@@ -18,6 +18,7 @@ import (
 	"github.com/openbao/openbao/v2/internal/helper/namespace"
 	"github.com/openbao/openbao/v2/internal/helper/storagepacker"
 	"github.com/openbao/openbao/v2/internal/vault/routing"
+	"zgo.at/zcache/v2"
 )
 
 // MetaKeyFormatRegEx checks if a metadata key string is valid
@@ -91,6 +92,13 @@ type IdentityStore struct {
 	// oidcDeviceCodeCache stores pending device authorization requests by
 	// device code and user code.
 	oidcDeviceCodeCache *oidcCache
+
+	// oidcDeviceVerificationFailures counts invalid user codes submitted to
+	// the authorization endpoint, per entity and per namespace.
+	oidcDeviceVerificationFailures *zcache.Cache[string, uint32]
+
+	// DeviceVerificationLimits limits invalid user code submissions.
+	DeviceVerificationLimits DeviceVerificationLimits
 
 	// logger is the server logger copied over from core
 	logger log.Logger

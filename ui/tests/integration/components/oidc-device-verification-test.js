@@ -1,0 +1,89 @@
+/**
+ * Copyright (c) 2026 OpenBao a Series of LF Projects, LLC
+ * SPDX-License-Identifier: MPL-2.0
+ */
+
+import { module, test } from 'qunit';
+import { setupRenderingTest } from 'ember-qunit';
+import { setupMirage } from 'ember-cli-mirage/test-support';
+import { click, fillIn, render } from '@ember/test-helpers';
+import { hbs } from 'ember-cli-htmlbars';
+import { Response } from 'miragejs';
+
+const AUTHORIZE_PATH = '/identity/oidc/provider/test-provider/authorize';
+
+const PENDING_REQUEST = {
+  client_id: 'abc123',
+  client_name: 'my-cli',
+  expires_in: 500,
+  scopes: ['openid', 'user'],
+  status: 'pending',
+  user_code: 'WDJB-MJHT',
+};
+
+module('Integration | Component | oidc-device-verification', function (hooks) {
+  setupRenderingTest(hooks);
+  setupMirage(hooks);
+
+  test('it looks up and approves a request', async function (assert) {
+    this.server.get(AUTHORIZE_PATH, (schema, req) => {
+      assert.strictEqual(req.queryParams.user_code, 'wdjb mjht', 'sends the code as entered');
+      return PENDING_REQUEST;
+    });
+    this.server.post(AUTHORIZE_PATH, (schema, req) => {
+      assert.deepEqual(
+        JSON.parse(req.requestBody),
+        { user_code: 'WDJB-MJHT', approve: true },
+        'approves the request using the normalized user code'
+      );
+      return { ...PENDING_REQUEST, status: 'approved' };
+    });
+
+    await render(hbs`<OidcDeviceVerification @providerName="test-provider" />`);
+    await fillIn('[data-test-device-user-code-input]', 'wdjb mjht');
+    await click('[data-test-device-continue]');
+
+    assert.dom('[data-test-device-client-name]').hasText('my-cli');
+    assert.dom('[data-test-device-user-code]').hasText('WDJB-MJHT');
+
+    await click('[data-test-device-approve]');
+    assert.dom('[data-test-device-approved]').exists('shows the approved state');
+  });
+
+  test('it shows an error when too many invalid codes were entered', async function (assert) {
+    this.server.get(
+      AUTHORIZE_PATH,
+      () =>
+        new Response(
+          429,
+          {},
+          {
+            error: 'too_many_attempts',
+            error_description: 'too many invalid user codes, try again in 600 seconds',
+          }
+        )
+    );
+
+    await render(hbs`<OidcDeviceVerification @providerName="test-provider" @userCode="WDJB-MJHT" />`);
+
+    assert.dom('[data-test-device-form]').exists('stays on the code entry form');
+    assert
+      .dom('[data-test-device-error]')
+      .hasText('Too many invalid codes were entered. Wait a few minutes and try again.');
+  });
+
+  test('it asks to log in again when permission is denied', async function (assert) {
+    this.server.get(AUTHORIZE_PATH, () => new Response(403, {}, { errors: ['permission denied'] }));
+    this.onReauthenticate = () => assert.step('reauthenticate');
+
+    await render(hbs`
+      <OidcDeviceVerification
+        @providerName="test-provider"
+        @userCode="WDJB-MJHT"
+        @onReauthenticate={{this.onReauthenticate}}
+      />
+    `);
+
+    assert.verifySteps(['reauthenticate']);
+  });
+});

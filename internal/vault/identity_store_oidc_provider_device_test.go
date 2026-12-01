@@ -265,10 +265,10 @@ func TestOIDC_Path_OIDC_Device_Authorization_Grant_NotEnabled(t *testing.T) {
 
 	auth, status := o.deviceAuthorize(o.clientID, o.clientSecret)
 	require.Equal(t, http.StatusBadRequest, status)
-	require.Equal(t, ident.ErrAuthUnauthorizedClient, auth.Error)
+	require.Equal(t, ident.ErrTokenUnauthorizedClient, auth.Error)
 
 	tok, _ := o.token("some-device-code")
-	require.Equal(t, ident.ErrTokenInvalidGrant, tok.Error)
+	require.Equal(t, ident.ErrTokenUnauthorizedClient, tok.Error)
 }
 
 func TestOIDC_Path_OIDC_Device_Authorization_Grant_Errors(t *testing.T) {

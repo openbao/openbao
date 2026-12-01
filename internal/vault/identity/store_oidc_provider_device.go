@@ -320,6 +320,12 @@ func (i *IdentityStore) deviceVerification(ctx context.Context, req *logical.Req
 	if req.EntityID == "" {
 		return authResponse("", "", ErrAuthAccessDenied, "identity entity must be associated with the request")
 	}
+
+	// Decisions require an update, so they can't be made with GET requests
+	if _, ok := d.Raw["approve"]; ok && req.Operation != logical.UpdateOperation {
+		return authResponse("", "", ErrAuthInvalidRequest, "approve requires an update (POST) request")
+	}
+
 	refundAttempt, wait := i.reserveDeviceVerificationAttempt(ns, req.EntityID)
 	if wait > 0 {
 		return authResponse("", "", ErrAuthTooManyAttempts,

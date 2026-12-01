@@ -650,7 +650,7 @@ func oidcProviderPaths(i *IdentityStore) []*framework.Path {
 				},
 				"approve": {
 					Type:        framework.TypeBool,
-					Description: "Used together with 'user_code'. If true, the device authorization request is approved, if false it is denied. If omitted, the details of the pending request are returned without changing it.",
+					Description: "Used together with 'user_code' in update requests. If true, the device authorization request is approved, if false it is denied. If omitted, the details of the pending request are returned without changing it.",
 				},
 			},
 			Operations: map[logical.Operation]framework.OperationHandler{

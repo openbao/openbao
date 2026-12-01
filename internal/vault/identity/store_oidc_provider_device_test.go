@@ -114,3 +114,15 @@ func TestDevicePendingCounter_Flush(t *testing.T) {
 		devicePendingNamespaceKey(ns.ID):        1,
 	}, pendingCounts(i), "only the flushed namespace is released")
 }
+
+func TestPollsTooFast(t *testing.T) {
+	last := time.Now()
+	interval := 5 * time.Second
+
+	require.False(t, pollsTooFast(time.Time{}, last, interval), "first poll")
+	require.True(t, pollsTooFast(last, last, interval), "immediate poll")
+	require.True(t, pollsTooFast(last, last.Add(3*time.Second), interval), "poll well before the interval")
+	require.False(t, pollsTooFast(last, last.Add(4500*time.Millisecond), interval), "poll shortened by network delay")
+	require.False(t, pollsTooFast(last, last.Add(interval), interval), "poll after the interval")
+	require.True(t, pollsTooFast(last, last.Add(8*time.Second), 10*time.Second), "poll before an increased interval")
+}

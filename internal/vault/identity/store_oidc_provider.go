@@ -58,8 +58,11 @@ const (
 	// Expired device codes are kept for a while to answer polls with expired_token
 	deviceCodeExpiredRetention = time.Minute
 	devicePollInterval         = 5 * time.Second
-	deviceCodeKeyPrefix        = "device_code:"
-	userCodeKeyPrefix          = "user_code:"
+	// devicePollIntervalTolerance allows polls to arrive slightly early because of
+	// network delays.
+	devicePollIntervalTolerance = time.Second
+	deviceCodeKeyPrefix         = "device_code:"
+	userCodeKeyPrefix           = "user_code:"
 
 	// Storage path constants
 	oidcProviderPrefix = "oidc_provider/"

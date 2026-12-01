@@ -485,7 +485,7 @@ func (i *IdentityStore) deviceCodeFlow(ctx context.Context, req *logical.Request
 	case deviceCodePending:
 		// Clients polling too fast must add 5 seconds to their interval.
 		// See https://www.rfc-editor.org/rfc/rfc8628#section-3.5
-		tooFast := !entry.lastPolledAt.IsZero() && now.Sub(entry.lastPolledAt) < entry.interval
+		tooFast := pollsTooFast(entry.lastPolledAt, now, entry.interval)
 		entry.lastPolledAt = now
 		if tooFast {
 			entry.interval += devicePollInterval
@@ -517,6 +517,12 @@ func (i *IdentityStore) deviceCodeFlow(ctx context.Context, req *logical.Request
 func (i *IdentityStore) deleteDeviceCodeEntry(ns *namespace.Namespace, entry *deviceCodeCacheEntry) {
 	_ = i.oidcDeviceCodeCache.Delete(ns, deviceCodeKeyPrefix+entry.deviceCode)
 	_ = i.oidcDeviceCodeCache.Delete(ns, userCodeKeyPrefix+entry.userCode)
+}
+
+// pollsTooFast returns true if a poll at now came too soon after the previous
+// one at last, allowing for devicePollIntervalTolerance.
+func pollsTooFast(last, now time.Time, interval time.Duration) bool {
+	return !last.IsZero() && now.Sub(last) < interval-devicePollIntervalTolerance
 }
 
 // generateUserCode returns a random user code of userCodeLength characters

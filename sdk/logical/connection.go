@@ -19,7 +19,7 @@ type Connection struct {
 	RemotePort int `json:"remote_port"`
 
 	// ConnState is the TLS connection state if applicable.
-	ConnState *tls.ConnectionState `sentinel:""`
+	ConnState *tls.ConnectionState
 
 	// ProxiedCertificate is a certificate verified by a proxy header.
 	ProxiedCertificates    []*x509.Certificate `json:"-"`

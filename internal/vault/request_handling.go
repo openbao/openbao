@@ -568,9 +568,7 @@ func (c *Core) CheckToken(ctx context.Context, req *logical.Request, unauth bool
 		// Create logical.ControlGroup for PolicyResults
 		auth.PolicyResults.ControlGroup = makeLogicalControlGroup(authResults.ACLResults.ControlGroup)
 	}
-	if authResults.SentinelResults != nil && len(authResults.SentinelResults.GrantingPolicies) > 0 {
-		auth.PolicyResults.GrantingPolicies = append(auth.PolicyResults.GrantingPolicies, authResults.SentinelResults.GrantingPolicies...)
-	}
+
 	return auth, acl, te, entity, nil
 }
 

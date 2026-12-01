@@ -71,7 +71,6 @@ type VaultNodeConfig struct {
 	DisablePerformanceStandby      bool          `json:"disable_performance_standby"`
 	DisableSealWrap                bool          `json:"disable_sealwrap"`
 	DisableIndexing                bool          `json:"disable_indexing"`
-	DisableSentinelTrace           bool          `json:"disable_sentinel"`
 	EnableResponseHeaderHostname   bool          `json:"enable_response_header_hostname"`
 	LogRequestsLevel               string        `json:"log_requests_level"`
 	EnableResponseHeaderRaftNodeID bool          `json:"enable_response_header_raft_node_id"`

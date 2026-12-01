@@ -44,12 +44,11 @@ type CheckOpts struct {
 }
 
 type AuthResults struct {
-	ACLResults      *ACLResults
-	SentinelResults *SentinelResults
-	Allowed         bool
-	RootPrivs       bool
-	DeniedError     bool
-	Error           *multierror.Error
+	ACLResults  *ACLResults
+	Allowed     bool
+	RootPrivs   bool
+	DeniedError bool
+	Error       *multierror.Error
 }
 
 type ACLResults struct {
@@ -61,10 +60,6 @@ type ACLResults struct {
 	GrantingPolicies       []logical.PolicyInfo
 	ResponseKeysFilterPath string
 	ControlGroup           *ControlGroup
-}
-
-type SentinelResults struct {
-	GrantingPolicies []logical.PolicyInfo
 }
 
 const limitParameterName = "limit"

@@ -78,7 +78,7 @@ flags](../index.mdx) included on all commands.
   containing public PGP keys OR a comma-separated list of Keybase usernames
   using the format `keybase:<username>`. When supplied, the generated unseal
   keys will be encrypted and base64-encoded in the order specified in this list.
-  The number of entries must match -key-shares, unless -stored-shares are used.
+  The number of entries must match -key-shares.
 
 - `-root-token-pgp-key` `(string: "")` - Path to a file on disk containing a
   binary or base64-encoded public PGP key. This can also be specified as a
@@ -90,33 +90,19 @@ flags](../index.mdx) included on all commands.
   code of 0 means OpenBao is already initialized. An exit code of 1 means an
   error occurred. An exit code of 2 means OpenBao is not initialized.
 
-### Consul options
+### Auto-unseal options
 
-- `-consul-auto` `(bool: false)` - Perform automatic service discovery using
-  Consul in HA mode. When all nodes in an OpenBao HA cluster are registered with
-  Consul, enabling this option will trigger automatic service discovery based on
-  the provided -consul-service value. Ensure the proper Consul environment
-  variables are set (CONSUL_HTTP_ADDR, etc). When only one OpenBao server is
-  discovered, it will be initialized automatically. When more than one OpenBao
-  server is discovered, they will each be output for selection. The default is
-  false.
-
-- `-consul-service` `(string: "openbao")` - Name of the service in Consul under
-  which OpenBao servers are registered.
-
-### HSM and KMS options
+These options are only available with [Auto Unseal](../../concepts/seal.mdx#auto-unseal)
+seals (HSM, KMS and Transit seals).
 
 - `-recovery-pgp-keys` `(string: "...")` - Behaves like `-pgp-keys`, but for the
-  recovery key shares. This is only available with [Auto Unseal](../../concepts/seal.mdx#auto-unseal) seals (HSM, KMS and Transit seals).
+  recovery key shares.
 
 - `-recovery-shares` `(int: 5)` - Number of key shares to split the recovery key
-  into. This is only available with [Auto Unseal](../../concepts/seal.mdx#auto-unseal) seals (HSM, KMS and Transit seals).
+  into.
 
-- `-recovery-threshold` `(int: 3)` - Number of key shares required to
-  reconstruct the recovery key. This is only available with [Auto Unseal](../../concepts/seal.mdx#auto-unseal) seals (HSM, KMS and Transit seals).
-
-- `-stored-shares` `(int: 0)` - Number of unseal keys to store on an HSM. This
-  must be equal to `-key-shares`.
+- `-recovery-threshold` `(int: 3)` - Number of key shares required to reconstruct
+  the recovery key.
 
 **Recovery keys:** Refer to the
  [Seal/Unseal](../../concepts/seal.mdx#recovery-key) documentation to learn more

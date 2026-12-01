@@ -22,7 +22,7 @@ import Component from '@glimmer/component';
 import { action } from '@ember/object';
 import { inject as service } from '@ember/service';
 import { tracked } from '@glimmer/tracking';
-import { waitForPromise } from '@ember/test-waiters';
+import { waitFor } from '@ember/test-waiters';
 
 const ERROR_MESSAGES = {
   invalid_user_code:
@@ -67,7 +67,7 @@ export default class OidcDeviceVerificationComponent extends Component {
     }
 
     try {
-      return await waitForPromise(this.auth.ajax(url, method, options));
+      return await this.auth.ajax(url, method, options);
     } catch (errorResponse) {
       let body = {};
       try {
@@ -90,6 +90,7 @@ export default class OidcDeviceVerificationComponent extends Component {
     }
   }
 
+  @waitFor
   async lookup() {
     this.errorMessage = '';
     this.step = 'loading';
@@ -118,6 +119,7 @@ export default class OidcDeviceVerificationComponent extends Component {
   }
 
   @action
+  @waitFor
   async decide(approve) {
     this.errorMessage = '';
     this.step = 'loading';

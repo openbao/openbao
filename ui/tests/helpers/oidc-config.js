@@ -148,6 +148,8 @@ export const CLIENT_DATA_RESPONSE = {
   client_id: 'whaT7KB0C3iBH1l3rXhd5HPf0n6vXU0s',
   client_secret: 'hvo_secret_nkJSTu2NVYqylXwFbFijsTxJHg4Ic4gqSJw7uOZ4FbSXcObngDkKoVsvyndrf2O8',
   client_type: 'confidential',
+  client_credentials: false,
+  device_code: true,
   id_token_ttl: 0,
   key: 'default',
   redirect_uris: [],

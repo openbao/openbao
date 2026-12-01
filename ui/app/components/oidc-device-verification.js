@@ -14,7 +14,7 @@
  * ```
  * @param {string} providerName - name of the OIDC provider that issued the user code
  * @param {string} [namespace] - namespace of the OIDC provider
- * @param {string} [userCode] - user code from the verification_uri_complete link. If given, the request is looked up right away
+ * @param {string} [userCode] - user code from the verification_uri_complete link, only pre-filled
  * @param {function} onReauthenticate - called when the current token isn't allowed to verify the request
  */
 
@@ -44,14 +44,18 @@ export default class OidcDeviceVerificationComponent extends Component {
 
   constructor() {
     super(...arguments);
+    // Only pre-fill the code, links shouldn't use up verification attempts
     if (this.args.userCode) {
       this.userCode = this.args.userCode;
-      this.lookup();
     }
   }
 
   get endpoint() {
     return `/v1/identity/oidc/provider/${encodeURIComponent(this.args.providerName)}/authorize`;
+  }
+
+  get isPrefilled() {
+    return !!this.args.userCode && this.userCode === this.args.userCode;
   }
 
   get isLoading() {

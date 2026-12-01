@@ -97,6 +97,7 @@ const (
 	ErrAuthInvalidClientID      = "invalid_client_id"
 	ErrAuthInvalidRedirectURI   = "invalid_redirect_uri"
 	ErrAuthMaxAgeReAuthenticate = "max_age_violation"
+	ErrAuthInvalidUserCode      = "invalid_user_code"
 )
 
 type Assignment struct {
@@ -250,6 +251,8 @@ type deviceCodeStatus int
 
 const (
 	deviceCodePending deviceCodeStatus = iota
+	deviceCodeApproved
+	deviceCodeDenied
 )
 
 // deviceCodeCacheEntry is a pending device authorization request. It's stored
@@ -265,6 +268,7 @@ type deviceCodeCacheEntry struct {
 
 	mu       sync.Mutex
 	status   deviceCodeStatus
+	entityID string
 	interval time.Duration
 }
 
@@ -616,6 +620,14 @@ func oidcProviderPaths(i *IdentityStore) []*framework.Path {
 					Type:        framework.TypeString,
 					Description: "The method that was used to derive the code challenge. The following methods are supported: 'S256', 'plain'. Defaults to 'plain'.",
 					Default:     codeChallengeMethodPlain,
+				},
+				"user_code": {
+					Type:        framework.TypeString,
+					Description: "The user code of a pending device authorization request. If provided, the request verifies the device authorization request instead of performing the authorization code flow and all other parameters except 'approve' are ignored.",
+				},
+				"approve": {
+					Type:        framework.TypeBool,
+					Description: "Used together with 'user_code'. If true, the device authorization request is approved, if false it is denied. If omitted, the details of the pending request are returned without changing it.",
 				},
 			},
 			Operations: map[logical.Operation]framework.OperationHandler{
@@ -1866,6 +1878,11 @@ func (i *IdentityStore) keyIDsReferencedByTargetClientIDs(ctx context.Context, s
 }
 
 func (i *IdentityStore) pathOIDCAuthorize(ctx context.Context, req *logical.Request, d *framework.FieldData) (*logical.Response, error) {
+	// Requests with a user code verify a device
+	if _, ok := d.Raw["user_code"]; ok {
+		return i.deviceVerification(ctx, req, d)
+	}
+
 	state := d.Get("state").(string)
 
 	// Validate the client ID

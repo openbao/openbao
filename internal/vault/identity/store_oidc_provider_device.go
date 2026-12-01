@@ -6,8 +6,10 @@ package identity
 import (
 	"context"
 	"crypto/rand"
+	"encoding/json"
 	"fmt"
 	"math/big"
+	"net/http"
 	"net/url"
 	"strings"
 	"time"
@@ -104,6 +106,130 @@ func (i *IdentityStore) pathOIDCDeviceAuthorization(ctx context.Context, req *lo
 		"expires_in":                int64(deviceCodeLifetime.Seconds()),
 		"interval":                  int64(devicePollInterval.Seconds()),
 	}, "", "")
+}
+
+// deviceVerification lets an end-user inspect, approve, or deny a pending
+// device authorization request by its user code.
+// See https://www.rfc-editor.org/rfc/rfc8628#section-3.3
+func (i *IdentityStore) deviceVerification(ctx context.Context, req *logical.Request, d *framework.FieldData) (*logical.Response, error) {
+	ns, err := namespace.FromContext(ctx)
+	if err != nil {
+		return authResponse("", "", ErrAuthServerError, err.Error())
+	}
+
+	userCode := normalizeUserCode(d.Get("user_code").(string))
+	if userCode == "" {
+		return authResponse("", "", ErrAuthInvalidUserCode, "user_code is invalid or expired")
+	}
+
+	entryRaw, ok, err := i.oidcDeviceCodeCache.Get(ns, userCodeKeyPrefix+userCode)
+	if err != nil {
+		return authResponse("", "", ErrAuthServerError, err.Error())
+	}
+	if !ok {
+		return authResponse("", "", ErrAuthInvalidUserCode, "user_code is invalid or expired")
+	}
+	entry, ok := entryRaw.(*deviceCodeCacheEntry)
+	if !ok {
+		return authResponse("", "", ErrAuthServerError, "invalid device code cache entry")
+	}
+
+	// The user code must have been issued by the provider of this request
+	name := d.Get("name").(string)
+	if entry.provider != name {
+		return authResponse("", "", ErrAuthInvalidUserCode, "user_code is invalid or expired")
+	}
+
+	entry.mu.Lock()
+	defer entry.mu.Unlock()
+
+	if entry.status != deviceCodePending || time.Now().After(entry.expiresAt) {
+		return authResponse("", "", ErrAuthInvalidUserCode, "user_code is invalid or expired")
+	}
+
+	provider, err := i.getOIDCProvider(ctx, req.Storage, name)
+	if err != nil {
+		return authResponse("", "", ErrAuthServerError, err.Error())
+	}
+	if provider == nil {
+		return authResponse("", "", ErrAuthInvalidRequest, "provider not found")
+	}
+
+	// Re-validate the client as its configuration may have changed since
+	// the device authorization request was made.
+	client, err := i.clientByID(ctx, req.Storage, entry.clientID)
+	if err != nil {
+		return authResponse("", "", ErrAuthServerError, err.Error())
+	}
+	if client == nil {
+		return authResponse("", "", ErrAuthInvalidClientID, "client with client_id not found")
+	}
+	if !provider.allowedClientID(client.ClientID) {
+		return authResponse("", "", ErrAuthUnauthorizedClient, "client is not authorized to use the provider")
+	}
+	if !client.isFlowAllowed(DeviceCode) {
+		return authResponse("", "", ErrAuthUnauthorizedClient, "client is not authorized to use the device authorization grant")
+	}
+
+	// Validate that there is an identity entity associated with the request
+	if req.EntityID == "" {
+		return authResponse("", "", ErrAuthAccessDenied, "identity entity must be associated with the request")
+	}
+	entity, err := i.MemDBEntityByID(ctx, req.EntityID, false)
+	if err != nil {
+		return authResponse("", "", ErrAuthServerError, err.Error())
+	}
+	if entity == nil {
+		return authResponse("", "", ErrAuthAccessDenied, "identity entity associated with the request not found")
+	}
+
+	// Validate that the entity is a member of the client's assignments
+	isMember, err := i.entityHasAssignment(ctx, req.Storage, entity, client.Assignments)
+	if err != nil {
+		return authResponse("", "", ErrAuthServerError, err.Error())
+	}
+	if !isMember {
+		return authResponse("", "", ErrAuthAccessDenied, "identity entity not authorized by client assignment")
+	}
+
+	approveRaw, decided := d.GetOk("approve")
+	switch {
+	case !decided:
+		// Return the details of the request for the end-user to review
+	case approveRaw.(bool):
+		entry.status = deviceCodeApproved
+		entry.entityID = entity.GetID()
+	default:
+		entry.status = deviceCodeDenied
+	}
+
+	status := "pending"
+	switch entry.status {
+	case deviceCodeApproved:
+		status = "approved"
+	case deviceCodeDenied:
+		status = "denied"
+	}
+
+	body, err := json.Marshal(map[string]any{
+		"client_name": client.Name,
+		"client_id":   client.ClientID,
+		"scopes":      append([]string{openIDScope}, entry.scopes...),
+		"user_code":   formatUserCode(entry.userCode),
+		"expires_in":  int64(time.Until(entry.expiresAt).Seconds()),
+		"status":      status,
+	})
+	if err != nil {
+		return nil, err
+	}
+
+	return &logical.Response{
+		Data: map[string]any{
+			logical.HTTPStatusCode:  http.StatusOK,
+			logical.HTTPRawBody:     body,
+			logical.HTTPContentType: "application/json",
+		},
+	}, nil
 }
 
 // generateUserCode returns a random user code of userCodeLength characters

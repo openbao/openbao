@@ -7,8 +7,10 @@ import (
 	"context"
 	"encoding/base64"
 	"encoding/json"
+	"fmt"
 	"net/http"
 	"strings"
+	"sync"
 	"testing"
 	"time"
 
@@ -491,6 +493,77 @@ func TestOIDC_Path_OIDC_Device_Authorization_Grant_VerificationLimits(t *testing
 			require.Equal(t, http.StatusOK, status)
 			require.Equal(t, "pending", verify.Status)
 		}
+	})
+
+	t.Run("decided user codes don't count", func(t *testing.T) {
+		o := setupOIDCDeviceTest(t, true)
+		o.c.identityStore.DeviceVerificationLimits = ident.DeviceVerificationLimits{
+			MaxFailuresPerEntity: 1,
+			EntityWindow:         time.Hour,
+		}
+
+		auth, _ := o.deviceAuthorize(o.clientID, o.clientSecret)
+		require.Empty(t, auth.Error)
+		verify, _ := o.verify("test-provider", auth.UserCode, boolPtr(true))
+		require.Equal(t, "approved", verify.Status)
+
+		// Submitting the decided code again from a second tab
+		for range 3 {
+			verify, _ = o.verify("test-provider", auth.UserCode, boolPtr(true))
+			require.Equal(t, ident.ErrAuthInvalidUserCode, verify.Error)
+		}
+
+		// Unknown codes still count
+		verify, _ = o.verify("test-provider", unknownCode, nil)
+		require.Equal(t, ident.ErrAuthInvalidUserCode, verify.Error)
+		verify, _ = o.verify("test-provider", unknownCode, nil)
+		require.Equal(t, ident.ErrAuthTooManyAttempts, verify.Error)
+	})
+
+	t.Run("concurrent attempts can't exceed the limit", func(t *testing.T) {
+		o := setupOIDCDeviceTest(t, true)
+		o.c.identityStore.DeviceVerificationLimits = ident.DeviceVerificationLimits{
+			MaxFailuresPerEntity: 3,
+			EntityWindow:         time.Hour,
+		}
+
+		const attempts = 20
+		errs := make(chan string, attempts)
+		var wg sync.WaitGroup
+		for range attempts {
+			wg.Add(1)
+			go func() {
+				defer wg.Done()
+				resp, err := o.c.identityStore.HandleRequest(o.ctx, &logical.Request{
+					Storage:   o.s,
+					Path:      "oidc/provider/test-provider/authorize",
+					Operation: logical.UpdateOperation,
+					EntityID:  o.entityID,
+					Data:      map[string]any{"user_code": unknownCode},
+				})
+				if err != nil || resp == nil {
+					errs <- fmt.Sprintf("request failed: %v", err)
+					return
+				}
+				var out deviceVerifyResponse
+				if err := json.Unmarshal(resp.Data[logical.HTTPRawBody].([]byte), &out); err != nil {
+					errs <- err.Error()
+					return
+				}
+				errs <- out.Error
+			}()
+		}
+		wg.Wait()
+		close(errs)
+
+		counts := map[string]int{}
+		for e := range errs {
+			counts[e]++
+		}
+		require.Equal(t, map[string]int{
+			ident.ErrAuthInvalidUserCode: 3,
+			ident.ErrAuthTooManyAttempts: attempts - 3,
+		}, counts)
 	})
 
 	t.Run("limits are per entity", func(t *testing.T) {

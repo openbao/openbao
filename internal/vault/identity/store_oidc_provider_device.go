@@ -147,41 +147,47 @@ func deviceVerificationNamespaceKey(ns *namespace.Namespace) string {
 	return ns.ID + ":namespace"
 }
 
-// deviceVerificationRetryAfter returns how long the entity has to wait before
-// it may verify user codes again, or 0 if it isn't blocked.
-func (i *IdentityStore) deviceVerificationRetryAfter(ns *namespace.Namespace, entityID string) time.Duration {
+// reserveDeviceVerificationAttempt counts an attempt before its user code is
+// checked, so that concurrent requests can't exceed the limits. It returns how
+// long to wait if a limit is reached, or a function to refund the attempt.
+func (i *IdentityStore) reserveDeviceVerificationAttempt(ns *namespace.Namespace, entityID string) (refund func(), wait time.Duration) {
 	limits := i.DeviceVerificationLimits
-	var wait time.Duration
-	check := func(key string, limit uint32) {
-		if limit == 0 {
-			return
-		}
-		failures, expires, ok := i.oidcDeviceVerificationFailures.GetWithExpire(key)
-		if ok && failures >= limit {
-			wait = max(wait, time.Until(expires))
+	counters := []struct {
+		key    string
+		limit  uint32
+		window time.Duration
+	}{
+		{deviceVerificationEntityKey(ns, entityID), limits.MaxFailuresPerEntity, limits.EntityWindow},
+		{deviceVerificationNamespaceKey(ns), limits.MaxFailuresPerNamespace, limits.NamespaceWindow},
+	}
+
+	cache := i.oidcDeviceVerificationFailures
+	var reserved []string
+	refund = func() {
+		for _, key := range reserved {
+			cache.Modify(key, func(n uint32) uint32 { return n - min(n, 1) })
 		}
 	}
-	check(deviceVerificationEntityKey(ns, entityID), limits.MaxFailuresPerEntity)
-	check(deviceVerificationNamespaceKey(ns), limits.MaxFailuresPerNamespace)
-	return wait
-}
 
-// recordDeviceVerificationFailure counts an invalid user code submitted by the
-// entity against the per-entity and per-namespace limits.
-func (i *IdentityStore) recordDeviceVerificationFailure(ns *namespace.Namespace, entityID string) {
-	limits := i.DeviceVerificationLimits
-	increment := func(key string, limit uint32, window time.Duration) {
-		if limit == 0 {
-			return
+	for _, c := range counters {
+		if c.limit == 0 {
+			continue
 		}
 		// Start a window if there is none; this fails if one is running
-		_ = i.oidcDeviceVerificationFailures.AddWithExpire(key, 0, window)
-		// If the window ended right after it was checked above, the failure
-		// isn't counted, which is the same as it counting for an ended window.
-		i.oidcDeviceVerificationFailures.Modify(key, func(n uint32) uint32 { return n + 1 })
+		_ = cache.AddWithExpire(c.key, 0, c.window)
+		attempts, ok := cache.Modify(c.key, func(n uint32) uint32 { return n + 1 })
+		if !ok {
+			// The window ended right after it was started
+			continue
+		}
+		reserved = append(reserved, c.key)
+		if attempts > c.limit {
+			refund()
+			_, expires, _ := cache.GetWithExpire(c.key)
+			return nil, max(time.Until(expires), time.Second)
+		}
 	}
-	increment(deviceVerificationEntityKey(ns, entityID), limits.MaxFailuresPerEntity, limits.EntityWindow)
-	increment(deviceVerificationNamespaceKey(ns), limits.MaxFailuresPerNamespace, limits.NamespaceWindow)
+	return refund, 0
 }
 
 // flushDeviceVerificationFailures removes the failure counters of a namespace.
@@ -306,22 +312,30 @@ func (i *IdentityStore) deviceVerification(ctx context.Context, req *logical.Req
 	}
 
 	// Validate that there is an identity entity associated with the request.
-	// Failed verifications are limited per entity.
+	// Verification attempts are limited per entity.
 	if req.EntityID == "" {
 		return authResponse("", "", ErrAuthAccessDenied, "identity entity must be associated with the request")
 	}
-	if wait := i.deviceVerificationRetryAfter(ns, req.EntityID); wait > 0 {
+	refundAttempt, wait := i.reserveDeviceVerificationAttempt(ns, req.EntityID)
+	if wait > 0 {
 		return authResponse("", "", ErrAuthTooManyAttempts,
 			fmt.Sprintf("too many invalid user codes, try again in %d seconds", int(math.Ceil(wait.Seconds()))))
 	}
-	invalidUserCode := func() (*logical.Response, error) {
-		i.recordDeviceVerificationFailure(ns, req.EntityID)
+	// Only unknown user codes count as failed attempts
+	isGuess := false
+	defer func() {
+		if !isGuess {
+			refundAttempt()
+		}
+	}()
+	unknownUserCode := func() (*logical.Response, error) {
+		isGuess = true
 		return authResponse("", "", ErrAuthInvalidUserCode, "user_code is invalid or expired")
 	}
 
 	userCode := normalizeUserCode(d.Get("user_code").(string))
 	if userCode == "" {
-		return invalidUserCode()
+		return unknownUserCode()
 	}
 
 	entryRaw, ok, err := i.oidcDeviceCodeCache.Get(ns, userCodeKeyPrefix+userCode)
@@ -329,7 +343,7 @@ func (i *IdentityStore) deviceVerification(ctx context.Context, req *logical.Req
 		return authResponse("", "", ErrAuthServerError, err.Error())
 	}
 	if !ok {
-		return invalidUserCode()
+		return unknownUserCode()
 	}
 	entry, ok := entryRaw.(*deviceCodeCacheEntry)
 	if !ok {
@@ -339,14 +353,14 @@ func (i *IdentityStore) deviceVerification(ctx context.Context, req *logical.Req
 	// The user code must have been issued by the provider of this request
 	name := d.Get("name").(string)
 	if entry.provider != name {
-		return invalidUserCode()
+		return unknownUserCode()
 	}
 
 	entry.mu.Lock()
 	defer entry.mu.Unlock()
 
 	if entry.status != deviceCodePending || time.Now().After(entry.expiresAt) {
-		return invalidUserCode()
+		return authResponse("", "", ErrAuthInvalidUserCode, "user_code is invalid or expired")
 	}
 
 	provider, err := i.getOIDCProvider(ctx, req.Storage, name)

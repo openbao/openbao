@@ -35,8 +35,8 @@ func pathGenerateKey(b *backend) *framework.Path {
 				Type:    framework.TypeString,
 				Default: "rsa",
 				Description: `The type of key to use; defaults to RSA. "rsa"
-"ec", "ed25519", and "mldsa" are the only valid values.`,
-				AllowedValues: []any{"rsa", "ec", "ed25519", "mldsa"},
+"ec", "ed25519", and "ml-dsa" are the only valid values.`,
+				AllowedValues: []any{"rsa", "ec", "ed25519", "ml-dsa"},
 				DisplayAttrs: &framework.DisplayAttributes{
 					Value: "rsa",
 				},

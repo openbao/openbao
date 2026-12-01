@@ -253,7 +253,7 @@ protection use. Defaults to false. See also RFC 5280 Section 4.2.1.12.`,
 			Type:     framework.TypeString,
 			Required: true,
 			Description: `The type of key to use; defaults to RSA. "rsa",
-"ec", "ed25519", "mldsa" and "any" are the only valid values.`,
+"ec", "ed25519", "ml-dsa" and "any" are the only valid values.`,
 		},
 
 		"key_bits": {
@@ -664,8 +664,8 @@ protection use. Defaults to false. See also RFC 5280 Section 4.2.1.12.`,
 				Type:    framework.TypeString,
 				Default: "rsa",
 				Description: `The type of key to use; defaults to RSA. "rsa"
-"ec", "ed25519", "mldsa" and "any" are the only valid values.`,
-				AllowedValues: []any{"rsa", "ec", "ed25519", "mldsa", "any"},
+"ec", "ed25519", "ml-dsa" and "any" are the only valid values.`,
+				AllowedValues: []any{"rsa", "ec", "ed25519", "ml-dsa", "any"},
 			},
 
 			"key_bits": {

@@ -341,9 +341,9 @@ func TestIntegration_CSRGeneration(t *testing.T) {
 		{"ec", false, 521, 0, &ecdsa.PublicKey{}, x509.ECDSAWithSHA512},
 		{"ec", false, 521, 224, &ecdsa.PublicKey{}, x509.ECDSAWithSHA512}, // We ignore signature_bits for ec
 		{"ed25519", false, 0, 0, ed25519.PublicKey{}, x509.PureEd25519},   // We ignore both fields for ed25519
-		{"mldsa", false, 44, 0, &mldsa.PublicKey{}, x509.MLDSA44},
-		{"mldsa", false, 65, 0, &mldsa.PublicKey{}, x509.MLDSA65},
-		{"mldsa", false, 87, 0, &mldsa.PublicKey{}, x509.MLDSA87},
+		{"ml-dsa", false, 44, 0, &mldsa.PublicKey{}, x509.MLDSA44},
+		{"ml-dsa", false, 65, 0, &mldsa.PublicKey{}, x509.MLDSA65},
+		{"ml-dsa", false, 87, 0, &mldsa.PublicKey{}, x509.MLDSA87},
 	}
 	for _, tc := range testCases {
 		keyTypeName := tc.keyType

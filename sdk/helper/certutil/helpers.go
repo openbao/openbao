@@ -41,7 +41,7 @@ const rsaMinimumSecureKeySize = 2048
 var defaultAlgorithmKeyBits = map[string]int{
 	"rsa":   2048,
 	"ec":    256,
-	"mldsa": 44,
+	"ml-dsa": 44,
 }
 
 // Mapping of NIST P-Curve's key length to expected signature bits.
@@ -399,7 +399,7 @@ func generatePrivateKey(keyType string, keyBits int, container ParsedPrivateKeyC
 		if err != nil {
 			return errutil.InternalError{Err: fmt.Sprintf("error marshalling Ed25519 private key: %v", err)}
 		}
-	case "mldsa":
+	case "ml-dsa":
 		privateKeyType = MLDSAPrivateKey
 		var params mldsa.Parameters
 		switch keyBits {
@@ -761,7 +761,7 @@ func ValidateDefaultOrValueKeyTypeLength(keyType string, keyBits int) (int, erro
 // Validates that the length of the hash (in bits) used in the signature
 // calculation is a known, approved value.
 func ValidateSignatureLength(keyType string, hashBits int) error {
-	if keyType == "any" || keyType == "ec" || keyType == "ed25519" || keyType == "ed448" || keyType == "mldsa" {
+	if keyType == "any" || keyType == "ec" || keyType == "ed25519" || keyType == "ed448" || keyType == "ml-dsa" {
 		// ed25519 and ed448 include built-in hashing and is not externally
 		// configurable. There are three modes for each of these schemes:
 		//
@@ -816,7 +816,7 @@ func ValidateKeyTypeLength(keyType string, keyBits int) error {
 			return fmt.Errorf("unsupported bit length for EC key: %d", keyBits)
 		}
 	case "any", "ed25519", "external-key":
-	case "mldsa":
+	case "ml-dsa":
 		switch keyBits {
 		case 44:
 		case 65:

@@ -91,7 +91,7 @@ const (
 	RSAPrivateKey     PrivateKeyType = "rsa"
 	ECPrivateKey      PrivateKeyType = "ec"
 	Ed25519PrivateKey PrivateKeyType = "ed25519"
-	MLDSAPrivateKey   PrivateKeyType = "mldsa"
+	MLDSAPrivateKey   PrivateKeyType = "ml-dsa"
 
 	ExternalPrivateKey PrivateKeyType = "external-key"
 )
@@ -600,7 +600,7 @@ func (c *CSRBundle) ToParsedCSRBundle() (*ParsedCSRBundle, error) {
 				case Ed25519PrivateKey:
 					c.PrivateKeyType = "ed25519"
 				case MLDSAPrivateKey:
-					c.PrivateKeyType = "mldsa"
+					c.PrivateKeyType = "ml-dsa"
 				default:
 					return nil, errutil.UserError{Err: fmt.Sprintf("Unknown private key type in bundle: %s", c.PrivateKeyType)}
 				}

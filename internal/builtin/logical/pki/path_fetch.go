@@ -382,7 +382,7 @@ func (b *backend) pathFetchCertListDetailed(ctx context.Context, req *logical.Re
 			keyBits = 256 // Fixed size for Ed25519
 			keyType = "ed25519"
 		case *mldsa.PublicKey:
-			keyType = "mldsa"
+			keyType = "ml-dsa"
 			label := certutil.GetMLDSAParameterSetLabel(pubKey)
 			if label == -1 {
 				return nil, fmt.Errorf("unknown ML-DSA parameter set: %s", pubKey.Parameters().String())

@@ -699,7 +699,7 @@ func generateCSR(t *testing.T, csrTemplate *x509.CertificateRequest, keyType str
 		}
 	case "ed25519":
 		_, priv, err = ed25519.GenerateKey(rand.Reader)
-	case "mldsa":
+	case "ml-dsa":
 		switch keyBits {
 		case 44:
 			priv, err = mldsa.GenerateKey(mldsa.MLDSA44())
@@ -4984,7 +4984,7 @@ type KeySizeRegression struct {
 
 func (k KeySizeRegression) KeyTypeValues() []string {
 	if k.RoleKeyType == "any" {
-		return []string{"rsa", "ec", "ed25519", "mldsa"}
+		return []string{"rsa", "ec", "ed25519", "ml-dsa"}
 	}
 
 	return []string{k.RoleKeyType}
@@ -5066,13 +5066,13 @@ func TestBackend_Roles_KeySizeRegression(t *testing.T) {
 	testCases := []KeySizeRegression{
 		// RSA with default parameters should fail to issue smaller RSA keys
 		// and any size ECDSA/Ed25519/MLDSA keys.
-		/*  0 */ {"rsa", []int{0, 2048}, []int{0, 256, 384, 512}, false, []string{"rsa", "ec", "ec", "ec", "ec", "ed25519", "mldsa"}, []int{1024, 224, 256, 384, 521, 0, 65}, true},
+		/*  0 */ {"rsa", []int{0, 2048}, []int{0, 256, 384, 512}, false, []string{"rsa", "ec", "ec", "ec", "ec", "ed25519", "ml-dsa"}, []int{1024, 224, 256, 384, 521, 0, 65}, true},
 		// But it should work to issue larger RSA keys.
 		/*  1 */ {"rsa", []int{0, 2048}, []int{0, 256, 384, 512}, false, []string{"rsa", "rsa"}, []int{2048, 3072}, false},
 
 		// EC with default parameters should fail to issue smaller EC keys
 		// and any size RSA/Ed25519/MLDSA keys.
-		/*  2 */ {"ec", []int{0}, []int{0}, false, []string{"rsa", "ec", "ed25519", "mldsa"}, []int{2048, 224, 0, 65}, true},
+		/*  2 */ {"ec", []int{0}, []int{0}, false, []string{"rsa", "ec", "ed25519", "ml-dsa"}, []int{2048, 224, 0, 65}, true},
 		// But it should work to issue larger EC keys. Note that we should be
 		// independent of signature bits as that's computed from the issuer
 		// type (for EC based issuers).
@@ -5082,14 +5082,14 @@ func TestBackend_Roles_KeySizeRegression(t *testing.T) {
 		/*  6 */ {"ec", []int{521}, []int{0, 256, 384, 512}, false, []string{"ec"}, []int{521}, false},
 
 		// Ed25519 should reject RSA, EC, and MLDSA keys.
-		/*  7 */ {"ed25519", []int{0}, []int{0}, false, []string{"rsa", "ec", "ec", "mldsa"}, []int{2048, 256, 521, 65}, true},
+		/*  7 */ {"ed25519", []int{0}, []int{0}, false, []string{"rsa", "ec", "ec", "ml-dsa"}, []int{2048, 256, 521, 65}, true},
 		// But it should work to issue Ed25519 keys.
 		/*  8 */ {"ed25519", []int{0}, []int{0}, false, []string{"ed25519"}, []int{0}, false},
 
 		// Any key type should reject insecure RSA key sizes.
 		/*  9 */ {"any", []int{0}, []int{0, 256, 384, 512}, false, []string{"rsa"}, []int{1024}, true},
 		// But work for everything else.
-		/* 10 */ {"any", []int{0}, []int{0, 256, 384, 512}, false, []string{"rsa", "rsa", "ec", "ec", "ec", "ec", "ed25519", "mldsa", "mldsa"}, []int{2048, 3072, 224, 256, 384, 521, 0, 44, 65}, false},
+		/* 10 */ {"any", []int{0}, []int{0, 256, 384, 512}, false, []string{"rsa", "rsa", "ec", "ec", "ec", "ec", "ed25519", "ml-dsa", "ml-dsa"}, []int{2048, 3072, 224, 256, 384, 521, 0, 44, 65}, false},
 
 		// RSA with larger than default key size should reject smaller ones.
 		/* 11 */ {"rsa", []int{3072}, []int{0, 256, 384, 512}, false, []string{"rsa"}, []int{2048}, true},
@@ -5100,11 +5100,11 @@ func TestBackend_Roles_KeySizeRegression(t *testing.T) {
 		/* 14 */ {"any", []int{0}, []int{0}, true, []string{"ed25519"}, []int{0}, false},
 
 		// ML-DSA should accept same or larger parameters.
-		/* 15 */ {"mldsa", []int{44}, []int{0}, false, []string{"mldsa", "mldsa", "mldsa"}, []int{44, 65, 87}, false},
-		/* 16 */ {"mldsa", []int{0, 65}, []int{0}, false, []string{"mldsa", "mldsa"}, []int{65, 87}, false},
-		/* 17 */ {"mldsa", []int{87}, []int{0}, false, []string{"mldsa"}, []int{87}, false},
+		/* 15 */ {"ml-dsa", []int{44}, []int{0}, false, []string{"ml-dsa", "ml-dsa", "ml-dsa"}, []int{44, 65, 87}, false},
+		/* 16 */ {"ml-dsa", []int{0, 65}, []int{0}, false, []string{"ml-dsa", "ml-dsa"}, []int{65, 87}, false},
+		/* 17 */ {"ml-dsa", []int{87}, []int{0}, false, []string{"ml-dsa"}, []int{87}, false},
 		// ML-DSA 44 should reject RSA, EC, Ed25519
-		/* 18 */ {"mldsa", []int{0}, []int{0}, false, []string{"rsa", "ec", "ed25519"}, []int{2048, 256, 0}, true},
+		/* 18 */ {"ml-dsa", []int{0}, []int{0}, false, []string{"rsa", "ec", "ed25519"}, []int{2048, 256, 0}, true},
 	}
 
 	if len(testCases) != 19 {
@@ -7508,7 +7508,7 @@ func TestPKI_IssueKeyTypeAny(t *testing.T) {
 		"rsa":     {0, 2048, 3072, 4096},
 		"ec":      {0, 256, 384, 521},
 		"ed25519": {0},
-		"mldsa":   {0, 44, 65, 87},
+		"ml-dsa":   {0, 44, 65, 87},
 	}
 
 	resp, err := CBWrite(b, s, "root/generate/internal", map[string]any{

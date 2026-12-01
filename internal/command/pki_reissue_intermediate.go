@@ -266,7 +266,7 @@ func getKeyType(goKeyType string) string {
 	case "Ed25519":
 		return "ed25519"
 	case "ML-DSA":
-		return "mldsa"
+		return "ml-dsa"
 	default:
 		return ""
 	}

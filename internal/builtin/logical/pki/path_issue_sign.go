@@ -60,9 +60,9 @@ ed25519; with mldsa key_type: 44 (default), 65, or 87.`,
 		Type:    framework.TypeString,
 		Default: "",
 		Description: `The type of key to use; defaults to the empty string
-to use whatever is specified by the role. "rsa", "ec", "ed25519", and "mldsa"
+to use whatever is specified by the role. "rsa", "ec", "ed25519", and "ml-dsa"
 are the only valid values outside of the empty string.`,
-		AllowedValues: []any{"", "rsa", "ec", "ed25519", "mldsa"},
+		AllowedValues: []any{"", "rsa", "ec", "ed25519", "ml-dsa"},
 		DisplayAttrs: &framework.DisplayAttributes{
 			Value: "",
 		},
@@ -245,9 +245,9 @@ ed25519; with mldsa key_type: 44 (default), 65, or 87.`,
 		Type:    framework.TypeString,
 		Default: "",
 		Description: `The type of key to use; defaults to the empty string
-to use whatever is specified by the role. "rsa","ec", "ed25519", and "mldsa"
+to use whatever is specified by the role. "rsa","ec", "ed25519", and "ml-dsa"
 are the only valid values outside of the empty string.`,
-		AllowedValues: []any{"", "rsa", "ec", "ed25519", "mldsa"},
+		AllowedValues: []any{"", "rsa", "ec", "ed25519", "ml-dsa"},
 		DisplayAttrs: &framework.DisplayAttributes{
 			Value: "",
 		},

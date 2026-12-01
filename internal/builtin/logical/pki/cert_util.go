@@ -994,7 +994,7 @@ func signCert(b *backend,
 
 		actualKeyType = "ed25519"
 		actualKeyBits = 0
-	case "mldsa":
+	case "ml-dsa":
 		if csr.PublicKeyAlgorithm != x509.MLDSA {
 			return nil, nil, errutil.UserError{Err: fmt.Sprintf(
 				"role requires keys of type %s",
@@ -1007,7 +1007,7 @@ func signCert(b *backend,
 			return nil, nil, errutil.UserError{Err: "could not parse CSR's public key"}
 		}
 
-		actualKeyType = "mldsa"
+		actualKeyType = "ml-dsa"
 		label := certutil.GetMLDSAParameterSetLabel(pubkey)
 		if label == -1 {
 			return nil, nil, errutil.UserError{Err: fmt.Sprintf("Unknown key size for ML-DSA: %v", pubkey.Parameters().String())}
@@ -1050,7 +1050,7 @@ func signCert(b *backend,
 				return nil, nil, errutil.UserError{Err: "could not parse CSR's public key"}
 			}
 
-			actualKeyType = "mldsa"
+			actualKeyType = "ml-dsa"
 			label := certutil.GetMLDSAParameterSetLabel(pubkey)
 			if label == -1 {
 				return nil, nil, errutil.UserError{Err: fmt.Sprintf("Unknown key size for ML-DSA: %v", pubkey.Parameters().String())}
@@ -1088,7 +1088,7 @@ func signCert(b *backend,
 		case "ec":
 			data.role.KeyBits = 224
 		// same reasoning as above for "ec": we allow 44 instead of 65 parameter set
-		case "mldsa":
+		case "ml-dsa":
 			data.role.KeyBits = 44
 		}
 	}
@@ -1115,7 +1115,7 @@ func signCert(b *backend,
 				actualKeyBits,
 			)}
 		}
-	case "ec", "mldsa":
+	case "ec", "ml-dsa":
 		if actualKeyBits < data.role.KeyBits {
 			return nil, nil, errutil.UserError{Err: fmt.Sprintf(
 				"role requires a minimum of a %d-bit key, but CSR's key is %d bits",

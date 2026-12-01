@@ -21,7 +21,7 @@ import (
 var logger = logging.NewVaultLogger(hclog.Trace)
 
 func TestRouter_Mount(t *testing.T) {
-	r := NewRouter(nil)
+	r := NewRouter()
 	_, barr, _ := barrier.MockBarrier(t, logger)
 	view := barrier.NewView(barr, "logical/")
 
@@ -116,7 +116,7 @@ func TestRouter_Mount(t *testing.T) {
 }
 
 func TestRouter_MountCredential(t *testing.T) {
-	r := NewRouter(nil)
+	r := NewRouter()
 	_, barr, _ := barrier.MockBarrier(t, logger)
 	view := barrier.NewView(barr, barrier.CredentialBarrierPrefix)
 
@@ -188,7 +188,7 @@ func TestRouter_MountCredential(t *testing.T) {
 }
 
 func TestRouter_Unmount(t *testing.T) {
-	r := NewRouter(nil)
+	r := NewRouter()
 	_, barr, _ := barrier.MockBarrier(t, logger)
 	view := barrier.NewView(barr, "logical/")
 
@@ -215,7 +215,7 @@ func TestRouter_Unmount(t *testing.T) {
 }
 
 func TestRouter_Remount(t *testing.T) {
-	r := NewRouter(nil)
+	r := NewRouter()
 	_, barr, _ := barrier.MockBarrier(t, logger)
 	view := barrier.NewView(barr, "logical/")
 
@@ -265,7 +265,7 @@ func TestRouter_Remount(t *testing.T) {
 }
 
 func TestRouter_NamespaceNameMount_NoConflict(t *testing.T) {
-	r := NewRouter(nil)
+	r := NewRouter()
 
 	// Create a test namespace "team1/" and add it to the router.
 	nsTeam := &namespace.Namespace{ID: "team1", Path: "team1/"}
@@ -289,7 +289,7 @@ func TestRouter_NamespaceNameMount_NoConflict(t *testing.T) {
 }
 
 func TestRouter_RootPath(t *testing.T) {
-	r := NewRouter(nil)
+	r := NewRouter()
 	_, barr, _ := barrier.MockBarrier(t, logger)
 	view := barrier.NewView(barr, "logical/")
 
@@ -327,7 +327,7 @@ func TestRouter_RootPath(t *testing.T) {
 }
 
 func TestRouter_LoginPath(t *testing.T) {
-	r := NewRouter(nil)
+	r := NewRouter()
 	_, barr, _ := barrier.MockBarrier(t, logger)
 	view := barrier.NewView(barr, "auth/")
 
@@ -435,7 +435,7 @@ func TestRouter_LoginPath(t *testing.T) {
 }
 
 func TestRouter_Taint(t *testing.T) {
-	r := NewRouter(nil)
+	r := NewRouter()
 	_, barr, _ := barrier.MockBarrier(t, logger)
 	view := barrier.NewView(barr, "logical/")
 
@@ -468,7 +468,7 @@ func TestRouter_Taint(t *testing.T) {
 }
 
 func TestRouter_Untaint(t *testing.T) {
-	r := NewRouter(nil)
+	r := NewRouter()
 	_, barr, _ := barrier.MockBarrier(t, logger)
 	view := barrier.NewView(barr, "logical/")
 

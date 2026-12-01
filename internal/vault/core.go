@@ -921,7 +921,6 @@ func CreateCore(conf *CoreConfig) (*Core, error) {
 	}
 
 	coreLogger := conf.Logger.Named("core")
-	routerLogger := coreLogger.Named("router")
 
 	// Setup the core
 	c := &Core{
@@ -933,7 +932,7 @@ func CreateCore(conf *CoreConfig) (*Core, error) {
 		redirectAddr:        conf.RedirectAddr,
 		seal:                conf.Seal,
 		stateLock:           stateLock,
-		router:              routing.NewRouter(routerLogger),
+		router:              routing.NewRouter(),
 		baseLogger:          conf.Logger,
 		logger:              coreLogger,
 		logLevel:            conf.LogLevel,
@@ -986,7 +985,7 @@ func CreateCore(conf *CoreConfig) (*Core, error) {
 	c.shutdownDoneCh.Store(make(chan struct{}))
 	go c.emitStatusMetrics(c.shutdownDoneCh.Load().(chan struct{}))
 
-	c.allLoggers = append(c.allLoggers, c.logger, routerLogger)
+	c.allLoggers = append(c.allLoggers, c.logger)
 
 	c.inFlightReqData = &InFlightRequests{
 		InFlightReqMap:   &sync.Map{},

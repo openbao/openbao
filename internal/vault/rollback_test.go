@@ -27,7 +27,7 @@ func mockRollback(t *testing.T) (*RollbackManager, *be.Noop) {
 
 	backend := new(be.Noop)
 	mounts := new(routing.MountTable)
-	router := routing.NewRouter(logger)
+	router := routing.NewRouter()
 	core, _, _ := TestCoreUnsealed(t)
 
 	_, barr, _ := barrier.MockBarrier(t, logger)

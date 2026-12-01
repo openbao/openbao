@@ -41,8 +41,8 @@
       <div class="control">
         <button
           type="button"
-          class="button is-primary"
-          disabled={{this.isLoading}}
+          class="button is-primary {{if (eq this.pendingDecision true) 'is-loading'}}"
+          disabled={{this.isDeciding}}
           {{on "click" (fn this.decide true)}}
           data-test-device-approve
         >
@@ -52,8 +52,8 @@
       <div class="control">
         <button
           type="button"
-          class="button"
-          disabled={{this.isLoading}}
+          class="button {{if (eq this.pendingDecision false) 'is-loading'}}"
+          disabled={{this.isDeciding}}
           {{on "click" (fn this.decide false)}}
           data-test-device-deny
         >

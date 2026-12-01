@@ -41,6 +41,8 @@ export default class OidcDeviceVerificationComponent extends Component {
   @tracked userCode = '';
   @tracked request = null;
   @tracked errorMessage = '';
+  // The decision being sent: true to approve, false to deny, null if none
+  @tracked pendingDecision = null;
 
   constructor() {
     super(...arguments);
@@ -56,6 +58,10 @@ export default class OidcDeviceVerificationComponent extends Component {
 
   get isPrefilled() {
     return !!this.args.userCode && this.userCode === this.args.userCode;
+  }
+
+  get isDeciding() {
+    return this.pendingDecision !== null;
   }
 
   get isLoading() {
@@ -126,9 +132,16 @@ export default class OidcDeviceVerificationComponent extends Component {
   @action
   @waitFor
   async decide(approve) {
+    if (this.isDeciding) return;
     this.errorMessage = '';
-    this.step = 'loading';
-    const response = await this.send('POST', { user_code: this.request.user_code, approve });
+    // Stay on the confirm step with the buttons disabled
+    this.pendingDecision = approve;
+    let response;
+    try {
+      response = await this.send('POST', { user_code: this.request.user_code, approve });
+    } finally {
+      this.pendingDecision = null;
+    }
     if (response) {
       this.request = response;
       this.step = approve ? 'approved' : 'denied';

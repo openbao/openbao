@@ -34,7 +34,8 @@ export default class VaultClusterOidcDeviceRoute extends Route {
     if (logout) {
       this.auth.deleteCurrentToken();
     }
-    const authQueryParams = { redirect_to: url };
+    // Like the authorization endpoint, show the login page for an OIDC provider
+    const authQueryParams = { redirect_to: url, o: provider_name };
     if (namespace) {
       authQueryParams.namespace = namespace;
     }

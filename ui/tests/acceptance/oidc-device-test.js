@@ -146,6 +146,13 @@ module('Acceptance | oidc device authorization', function (hooks) {
 
     assert.ok(currentURL().startsWith('/vault/auth'), 'redirects to auth when no token');
     assert.ok(currentURL().includes(`redirect_to=${encodeURIComponent(url)}`), 'returns to the device page');
+    assert.dom('[data-test-auth-logo]').exists('shows the login page for an OIDC provider');
+    assert
+      .dom('[data-test-auth-helptext]')
+      .hasText(
+        'Once you log in, you can connect your device. If you require login credentials, contact your administrator.',
+        'explains what happens after logging in'
+      );
 
     await loginAsUser(this.authMethodPath);
     assert.strictEqual(currentURL(), url, 'URL is as expected after login');

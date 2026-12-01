@@ -88,6 +88,10 @@ type IdentityStore struct {
 	// for an ID token during an authorization code flow.
 	oidcAuthCodeCache *oidcCache
 
+	// oidcDeviceCodeCache stores pending device authorization requests by
+	// device code and user code.
+	oidcDeviceCodeCache *oidcCache
+
 	// logger is the server logger copied over from core
 	logger log.Logger
 

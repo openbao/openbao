@@ -1,0 +1,93 @@
+{{#if (eq this.step "approved")}}
+  <h3 class="title is-3" data-test-device-title>Device connected</h3>
+  <div class="box" data-test-device-approved>
+    <p>
+      <strong>{{this.request.client_name}}</strong>
+      can now access your account. You can close this window and return to your device.
+    </p>
+  </div>
+{{else if (eq this.step "denied")}}
+  <h3 class="title is-3" data-test-device-title>Request denied</h3>
+  <div class="box" data-test-device-denied>
+    <p class="has-bottom-margin-s">
+      <strong>{{this.request.client_name}}</strong>
+      won't get access to your account.
+    </p>
+    <button type="button" class="button" {{on "click" this.startOver}} data-test-device-start-over>
+      Enter another code
+    </button>
+  </div>
+{{else if (eq this.step "confirm")}}
+  <h3 class="title is-3" data-test-device-title>Approve device</h3>
+  <div class="box" data-test-device-confirm>
+    <p class="has-bottom-margin-s">
+      <strong data-test-device-client-name>{{this.request.client_name}}</strong>
+      is requesting access to your account with the following scopes:
+    </p>
+    <ul class="has-bottom-margin-s" data-test-device-scopes>
+      {{#each this.request.scopes as |scope|}}
+        <li><code>{{scope}}</code></li>
+      {{/each}}
+    </ul>
+    <p class="has-bottom-margin-s">
+      Make sure the code
+      <code data-test-device-user-code>{{this.request.user_code}}</code>
+      matches the code shown on your device. Only approve requests that you started yourself.
+    </p>
+    {{#if this.errorMessage}}
+      <AlertInline @type="danger" @message={{this.errorMessage}} data-test-device-error />
+    {{/if}}
+    <div class="field is-grouped">
+      <div class="control">
+        <button
+          type="button"
+          class="button is-primary"
+          disabled={{this.isLoading}}
+          {{on "click" (fn this.decide true)}}
+          data-test-device-approve
+        >
+          Approve
+        </button>
+      </div>
+      <div class="control">
+        <button
+          type="button"
+          class="button"
+          disabled={{this.isLoading}}
+          {{on "click" (fn this.decide false)}}
+          data-test-device-deny
+        >
+          Deny
+        </button>
+      </div>
+    </div>
+  </div>
+{{else}}
+  <h3 class="title is-3" data-test-device-title>Connect a device</h3>
+  <form class="box" {{on "submit" this.submitCode}} data-test-device-form>
+    <div class="field">
+      <label for="user-code" class="is-label">Enter the code shown on your device</label>
+      <div class="control">
+        <input
+          id="user-code"
+          name="user_code"
+          class="input"
+          placeholder="XXXX-XXXX"
+          autocomplete="off"
+          autocapitalize="characters"
+          spellcheck="false"
+          value={{this.userCode}}
+          disabled={{this.isLoading}}
+          {{on "input" this.updateUserCode}}
+          data-test-device-user-code-input
+        />
+      </div>
+    </div>
+    {{#if this.errorMessage}}
+      <AlertInline @type="danger" @message={{this.errorMessage}} data-test-device-error />
+    {{/if}}
+    <button type="submit" class="button is-primary" disabled={{this.isLoading}} data-test-device-continue>
+      {{if this.isLoading "Checking..." "Continue"}}
+    </button>
+  </form>
+{{/if}}

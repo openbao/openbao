@@ -64,11 +64,15 @@ module('Integration | Component | oidc/client-form', function (hooks) {
   });
 
   test('it should save new client', async function (assert) {
-    assert.expect(14);
+    assert.expect(19);
 
     this.server.post('/identity/oidc/client/test-app', (schema, req) => {
       assert.ok(true, 'Request made to save client');
-      return JSON.parse(req.requestBody);
+      const body = JSON.parse(req.requestBody);
+      assert.true(body.authorization_code, 'authorization code flow is sent as enabled');
+      assert.false(body.client_credentials, 'client credential flow is sent as disabled');
+      assert.true(body.device_code, 'device authorization flow is sent as enabled');
+      return body;
     });
     this.model = this.store.createRecord('oidc/client');
     this.onSave = () => assert.ok(true, 'onSave callback fires on save success');
@@ -85,7 +89,13 @@ module('Integration | Component | oidc/client-form', function (hooks) {
       .dom('[data-test-oidc-client-title]')
       .hasText('Create application', 'Form title renders correct text');
     assert.dom(SELECTORS.clientSaveButton).hasText('Create', 'Save button has correct text');
-    assert.strictEqual(findAll('[data-test-field]').length, 6, 'renders all attribute fields');
+    assert.strictEqual(findAll('[data-test-field]').length, 9, 'renders all attribute fields');
+    assert
+      .dom('[data-test-input="authorizationCode"]')
+      .isChecked('authorization code flow enabled by default');
+    assert
+      .dom('[data-test-input="deviceCode"]')
+      .isNotChecked('device authorization flow disabled by default');
     assert
       .dom('[data-test-oidc-radio="allow-all"] input')
       .isChecked('Allow all radio button selected by default');
@@ -118,6 +128,7 @@ module('Integration | Component | oidc/client-form', function (hooks) {
     await clickTrigger();
     assert.dom('li.ember-power-select-option').hasText('assignment-1', 'dropdown renders assignments');
     await fillIn('[data-test-input="name"]', 'test-app');
+    await click('[data-test-input="deviceCode"]');
     await click(SELECTORS.clientSaveButton);
   });
 

@@ -206,7 +206,7 @@ In this flow, the client authenticates against the token endpoint using its `cli
 The [device authorization grant](https://www.rfc-editor.org/rfc/rfc8628) lets clients on devices that can't open a browser or have limited input, such as CLIs, TVs, or headless machines, obtain tokens for an end-user. Clients must opt in with the `device_code` parameter. Both `confidential` and `public` clients can use it.
 
 1. The client requests a device code and a short user code from the [device authorization endpoint](../api/secret/identity/oidc-provider.mdx#device-authorization-endpoint).
-1. The client shows the user code to the end-user, who signs in to OpenBao on another device and submits the code to the [authorization endpoint](../api/secret/identity/oidc-provider.mdx#device-authorization-verification) to approve or deny the request. The end-user's entity must be allowed by the client's assignments.
+1. The client shows the user code and the verification URI to the end-user. The end-user opens the URI on another device, signs in to the OpenBao UI, checks the requesting client and scopes, and approves or denies the request. Under the hood, the UI submits the code to the [authorization endpoint](../api/secret/identity/oidc-provider.mdx#device-authorization-verification). The end-user's entity must be allowed by the client's assignments.
 1. Meanwhile, the client polls the token endpoint with the device code. Once the request is approved, it receives an ID token and an access token, just like in the authorization code flow.
 
 Device codes are single-use and expire after 10 minutes. Like authorization codes, pending requests are only held in memory.

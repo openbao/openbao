@@ -330,6 +330,33 @@ func TestOIDC_Path_OIDC_Device_Authorization_Grant_Errors(t *testing.T) {
 		require.Equal(t, ident.ErrAuthUnauthorizedClient, verify.Error)
 	})
 
+	t.Run("decisions require an update request", func(t *testing.T) {
+		auth, _ := o.deviceAuthorize(o.clientID, o.clientSecret)
+		require.Empty(t, auth.Error)
+
+		var verify deviceVerifyResponse
+		status := o.handle(&logical.Request{
+			Storage:   o.s,
+			Path:      "oidc/provider/test-provider/authorize",
+			Operation: logical.ReadOperation,
+			EntityID:  o.entityID,
+			Data:      map[string]any{"user_code": auth.UserCode, "approve": true},
+		}, &verify)
+		require.Equal(t, http.StatusBadRequest, status)
+		require.Equal(t, ident.ErrAuthInvalidRequest, verify.Error)
+
+		// Looking up the request with a read request still works
+		status = o.handle(&logical.Request{
+			Storage:   o.s,
+			Path:      "oidc/provider/test-provider/authorize",
+			Operation: logical.ReadOperation,
+			EntityID:  o.entityID,
+			Data:      map[string]any{"user_code": auth.UserCode},
+		}, &verify)
+		require.Equal(t, http.StatusOK, status)
+		require.Equal(t, "pending", verify.Status, "the request was not decided")
+	})
+
 	t.Run("unknown user_code", func(t *testing.T) {
 		verify, status := o.verify("test-provider", "BBBB-BBBB", nil)
 		require.Equal(t, http.StatusBadRequest, status)

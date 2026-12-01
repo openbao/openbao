@@ -93,6 +93,13 @@ type IdentityStore struct {
 	// device code and user code.
 	oidcDeviceCodeCache *oidcCache
 
+	// oidcDevicePending counts the pending device authorization requests in
+	// oidcDeviceCodeCache per client and per namespace.
+	oidcDevicePending *devicePendingCounter
+
+	// DeviceAuthorizationLimits limits pending device authorization requests.
+	DeviceAuthorizationLimits DeviceAuthorizationLimits
+
 	// oidcDeviceVerificationFailures counts invalid user codes submitted to
 	// the authorization endpoint, per entity and per namespace.
 	oidcDeviceVerificationFailures *zcache.Cache[string, uint32]

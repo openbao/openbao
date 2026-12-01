@@ -4,8 +4,11 @@
 package identity
 
 import (
+	"maps"
 	"testing"
+	"time"
 
+	"github.com/openbao/openbao/v2/internal/helper/namespace"
 	"github.com/stretchr/testify/require"
 )
 
@@ -39,4 +42,75 @@ func TestNormalizeUserCode(t *testing.T) {
 func TestFormatUserCode(t *testing.T) {
 	require.Equal(t, "BCDF-GHJK", formatUserCode("BCDFGHJK"))
 	require.Equal(t, "BCD", formatUserCode("BCD"))
+}
+
+func newTestDeviceStore(t *testing.T, retention, cleanupInterval time.Duration) *IdentityStore {
+	t.Helper()
+	i := &IdentityStore{DeviceAuthorizationLimits: DeviceAuthorizationLimits{MaxPendingPerClient: 2}}
+	i.initDeviceCodeCache(retention, cleanupInterval)
+	return i
+}
+
+// storeTestDeviceCode stores a device authorization request the way the
+// device authorization endpoint does and returns it.
+func storeTestDeviceCode(t *testing.T, i *IdentityStore, ns *namespace.Namespace, clientID, code string) *deviceCodeCacheEntry {
+	t.Helper()
+	require.True(t, i.reserveDeviceCode(ns.ID, clientID))
+	entry := &deviceCodeCacheEntry{namespaceID: ns.ID, clientID: clientID, deviceCode: code, userCode: "U" + code}
+	require.NoError(t, i.oidcDeviceCodeCache.Set(ns, deviceCodeKeyPrefix+entry.deviceCode, entry))
+	require.NoError(t, i.oidcDeviceCodeCache.Set(ns, userCodeKeyPrefix+entry.userCode, entry))
+	return entry
+}
+
+func pendingCounts(i *IdentityStore) map[string]int {
+	i.oidcDevicePending.mu.Lock()
+	defer i.oidcDevicePending.mu.Unlock()
+	return maps.Clone(i.oidcDevicePending.counts)
+}
+
+func TestDevicePendingCounter_Delete(t *testing.T) {
+	i := newTestDeviceStore(t, time.Hour, time.Hour)
+	ns := namespace.RootNamespace
+
+	a := storeTestDeviceCode(t, i, ns, "client", "A")
+	storeTestDeviceCode(t, i, ns, "client", "B")
+	require.False(t, i.reserveDeviceCode(ns.ID, "client"), "client limit reached")
+	require.True(t, i.reserveDeviceCode(ns.ID, "other-client"), "other clients aren't affected")
+	i.releaseDeviceCode(ns.ID, "other-client")
+
+	// Removing both keys of an entry releases its slot exactly once
+	i.deleteDeviceCodeEntry(ns, a)
+	require.Equal(t, map[string]int{
+		devicePendingClientKey(ns.ID, "client"): 1,
+		devicePendingNamespaceKey(ns.ID):        1,
+	}, pendingCounts(i))
+	require.True(t, i.reserveDeviceCode(ns.ID, "client"), "slot is available again")
+}
+
+func TestDevicePendingCounter_Expiry(t *testing.T) {
+	i := newTestDeviceStore(t, 50*time.Millisecond, 10*time.Millisecond)
+	ns := namespace.RootNamespace
+
+	storeTestDeviceCode(t, i, ns, "client", "A")
+	storeTestDeviceCode(t, i, ns, "client", "B")
+	require.False(t, i.reserveDeviceCode(ns.ID, "client"))
+
+	require.Eventually(t, func() bool { return len(pendingCounts(i)) == 0 },
+		time.Second, 10*time.Millisecond, "expired entries release their slots")
+	require.True(t, i.reserveDeviceCode(ns.ID, "client"))
+}
+
+func TestDevicePendingCounter_Flush(t *testing.T) {
+	i := newTestDeviceStore(t, time.Hour, time.Hour)
+	ns := namespace.RootNamespace
+	other := &namespace.Namespace{ID: "other", Path: "other/"}
+
+	storeTestDeviceCode(t, i, ns, "client", "A")
+	storeTestDeviceCode(t, i, other, "client", "B")
+
+	require.NoError(t, i.oidcDeviceCodeCache.Flush(other))
+	require.Equal(t, map[string]int{
+		devicePendingClientKey(ns.ID, "client"): 1,
+		devicePendingNamespaceKey(ns.ID):        1,
+	}, pendingCounts(i), "only the flushed namespace is released")
 }

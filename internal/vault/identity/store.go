@@ -118,9 +118,8 @@ func NewIdentityStore(ctx context.Context, identityStoreConfig *IdentityStoreCon
 
 	iStore.OidcCache = NewOIDCCache(zcache.NoExpiration, zcache.NoExpiration)
 	iStore.oidcAuthCodeCache = NewOIDCCache(5*time.Minute, 5*time.Minute)
-	// Entries are kept beyond their lifetime so that polling clients can be
-	// told that the device code has expired rather than that it is invalid.
-	iStore.oidcDeviceCodeCache = NewOIDCCache(2*deviceCodeLifetime, 5*time.Minute)
+	iStore.initDeviceCodeCache(deviceCodeLifetime+deviceCodeExpiredRetention, time.Minute)
+	iStore.DeviceAuthorizationLimits = DefaultDeviceAuthorizationLimits()
 	iStore.oidcDeviceVerificationFailures = newDeviceVerificationFailureCache()
 	iStore.DeviceVerificationLimits = DefaultDeviceVerificationLimits()
 

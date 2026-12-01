@@ -52,12 +52,14 @@ const (
 	deviceCodeLength = 32
 	// userCodeCharset contains only consonants to avoid ambiguous characters and
 	// words. See RFC 8628 section 6.1.
-	userCodeCharset     = "BCDFGHJKLMNPQRSTVWXZ"
-	userCodeLength      = 8
-	deviceCodeLifetime  = 10 * time.Minute
-	devicePollInterval  = 5 * time.Second
-	deviceCodeKeyPrefix = "device_code:"
-	userCodeKeyPrefix   = "user_code:"
+	userCodeCharset    = "BCDFGHJKLMNPQRSTVWXZ"
+	userCodeLength     = 8
+	deviceCodeLifetime = 10 * time.Minute
+	// Expired device codes are kept for a while to answer polls with expired_token
+	deviceCodeExpiredRetention = time.Minute
+	devicePollInterval         = 5 * time.Second
+	deviceCodeKeyPrefix        = "device_code:"
+	userCodeKeyPrefix          = "user_code:"
 
 	// Storage path constants
 	oidcProviderPrefix = "oidc_provider/"
@@ -90,6 +92,10 @@ const (
 	ErrTokenSlowDown             = "slow_down"
 	ErrTokenAccessDenied         = "access_denied"
 	ErrTokenExpiredToken         = "expired_token"
+
+	// ErrTokenTemporarilyUnavailable is returned by the device authorization
+	// endpoint when too many device authorization requests are pending.
+	ErrTokenTemporarilyUnavailable = "temporarily_unavailable"
 
 	// Error constants used in the UserInfo Endpoint. See details at
 	// https://openid.net/specs/openid-connect-core-1_0.html#UserInfoError
@@ -271,12 +277,13 @@ const (
 // under its device code and its user code; mu guards its mutable fields.
 type deviceCodeCacheEntry struct {
 	// Immutable after creation
-	provider   string
-	clientID   string
-	deviceCode string
-	userCode   string
-	scopes     []string
-	expiresAt  time.Time
+	namespaceID string
+	provider    string
+	clientID    string
+	deviceCode  string
+	userCode    string
+	scopes      []string
+	expiresAt   time.Time
 
 	mu           sync.Mutex
 	status       deviceCodeStatus
@@ -2503,6 +2510,8 @@ func tokenResponse(response map[string]any, errorCode, errorDescription string) 
 			statusCode = http.StatusUnauthorized
 		case ErrTokenServerError:
 			statusCode = http.StatusInternalServerError
+		case ErrTokenTemporarilyUnavailable:
+			statusCode = http.StatusTooManyRequests
 		default:
 			statusCode = http.StatusBadRequest
 		}

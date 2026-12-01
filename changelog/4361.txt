@@ -1,0 +1,3 @@
+```release-note:improvement
+audit: The response entry for a request the node forwards now has `forwarding: true` instead of the forward error.
+```

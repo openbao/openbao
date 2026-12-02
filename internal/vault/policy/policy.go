@@ -18,10 +18,10 @@ import (
 	"github.com/mitchellh/copystructure"
 	"github.com/openbao/openbao/sdk/v2/helper/hclutil"
 	"github.com/openbao/openbao/sdk/v2/helper/identitytpl"
+	"github.com/openbao/openbao/sdk/v2/helper/template"
 	"github.com/openbao/openbao/sdk/v2/logical"
 	"github.com/openbao/openbao/v2/internal/helper/identity"
 	"github.com/openbao/openbao/v2/internal/helper/namespace"
-	"github.com/openbao/openbao/v2/internal/helper/template"
 )
 
 const (
@@ -370,6 +370,17 @@ func ParseACLPolicyWithTemplating(ns *namespace.Namespace, rules string, perform
 	return &p, nil
 }
 
+func UseTemplateForFiltering(t template.StringTemplate, path, key string) (string, error) {
+	return t.Generate(map[string]any{
+		"key":  key,
+		"path": path,
+	})
+}
+
+func CompileTemplatePathForFiltering(tmpl string) (template.StringTemplate, error) {
+	return template.NewTemplate(template.Template(tmpl))
+}
+
 func parsePaths(result *Policy, list *ast.ObjectList, performTemplating bool, blockedSubstitutions []string, entity *identity.Entity, groups []*identity.Group) error {
 	paths := make([]*PathRules, 0, len(list.Items))
 	for _, item := range list.Items {
@@ -685,7 +696,7 @@ func parsePath(result *Policy, key string, item *ast.ObjectItem, performTemplati
 			return nil, errors.New("list_scan_response_keys_filter_path needs to be used on a path with the list capability")
 		}
 
-		tmpl, err := template.CompileTemplatePathForFiltering(pc.Permissions.ResponseKeysFilterPath)
+		tmpl, err := CompileTemplatePathForFiltering(pc.Permissions.ResponseKeysFilterPath)
 		if err != nil {
 			return nil, fmt.Errorf("unable to compile template for list_scan_response_keys_filter_path: %w", err)
 		}
@@ -701,12 +712,12 @@ func parsePath(result *Policy, key string, item *ast.ObjectItem, performTemplati
 			return nil, fmt.Errorf("failed to generate random string to validate policy: %w", err)
 		}
 
-		checkPathOne, err := template.UseTemplateForFiltering(tmpl, pc.Path, keyOne)
+		checkPathOne, err := UseTemplateForFiltering(tmpl, pc.Path, keyOne)
 		if err != nil {
 			return nil, fmt.Errorf("failed to validate list_scan_response_keys_filter_path: %w", err)
 		}
 
-		checkPathTwo, err := template.UseTemplateForFiltering(tmpl, pc.Path, keyTwo)
+		checkPathTwo, err := UseTemplateForFiltering(tmpl, pc.Path, keyTwo)
 		if err != nil {
 			return nil, fmt.Errorf("failed to validate list_scan_response_keys_filter_path: %w", err)
 		}

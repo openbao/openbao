@@ -165,16 +165,17 @@ module('Integration | Component | page/pki-configuration-edit', function (hooks)
     await fillIn(SELECTORS.urlFieldInput('ocspServers'), 'ocsp.com');
 
     // confirm default toggle state and text
+    const intl = this.owner.lookup('service:intl');
     this.crl.eachAttribute((name, { options }) => {
       if (['expiry', 'ocspExpiry'].includes(name)) {
         assert.dom(SELECTORS.crlToggleInput(name)).isChecked(`${name} defaults to toggled on`);
-        assert.dom(SELECTORS.crlFieldLabel(name)).hasTextContaining(options.label);
-        assert.dom(SELECTORS.crlFieldLabel(name)).hasTextContaining(options.helperTextEnabled);
+        assert.dom(SELECTORS.crlFieldLabel(name)).hasTextContaining(intl.t(options.labelKey));
+        assert.dom(SELECTORS.crlFieldLabel(name)).hasTextContaining(intl.t(options.helperTextEnabledKey));
       }
       if (['autoRebuildGracePeriod', 'deltaRebuildInterval'].includes(name)) {
         assert.dom(SELECTORS.crlToggleInput(name)).isNotChecked(`${name} defaults off`);
-        assert.dom(SELECTORS.crlFieldLabel(name)).hasTextContaining(options.labelDisabled);
-        assert.dom(SELECTORS.crlFieldLabel(name)).hasTextContaining(options.helperTextDisabled);
+        assert.dom(SELECTORS.crlFieldLabel(name)).hasTextContaining(intl.t(options.labelDisabledKey));
+        assert.dom(SELECTORS.crlFieldLabel(name)).hasTextContaining(intl.t(options.helperTextDisabledKey));
       }
     });
 

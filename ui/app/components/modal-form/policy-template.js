@@ -26,12 +26,13 @@ import { tracked } from '@glimmer/tracking';
 
 export default class PolicyTemplate extends Component {
   @service store;
+  @service intl;
 
   @tracked policy = null; // model record passed to policy-form
   @tracked showExamplePolicy = false;
 
   get policyOptions() {
-    return [{ label: 'ACL Policy', value: 'acl', isDisabled: false }];
+    return [{ label: this.intl.t('policies.aclPolicy'), value: 'acl', isDisabled: false }];
   }
 
   // formatting here is purposeful so that whitespace renders correctly in JsonEditor

@@ -14,6 +14,7 @@ const NS_PROVIDER = 'vault.cluster.oidc-provider-ns';
 export default class VaultClusterOidcProviderRoute extends Route {
   @service auth;
   @service router;
+  @service intl;
 
   get win() {
     return this.window || window;
@@ -148,23 +149,22 @@ export default class VaultClusterOidcProviderRoute extends Route {
       } else if (code === 'invalid_redirect_uri') {
         return {
           error: {
-            title: 'Redirect URI mismatch',
-            message:
-              'The provided redirect_uri is not in the list of allowed redirect URIs. Please make sure you are sending a valid redirect URI from your application.',
+            title: this.intl.t('oidc.errors.redirectUriMismatchTitle'),
+            message: this.intl.t('oidc.errors.redirectUriMismatchMessage'),
           },
         };
       } else if (code === 'invalid_client_id') {
         return {
           error: {
-            title: 'Invalid client ID',
-            message: 'Your client ID is invalid. Please update your configuration and try again.',
+            title: this.intl.t('oidc.errors.invalidClientIdTitle'),
+            message: this.intl.t('oidc.errors.invalidClientIdMessage'),
           },
         };
       } else if (resp?.errors?.includes('namespace not found')) {
         return {
           error: {
-            title: 'Namespace not found',
-            message: 'Unable to find the requested namespace. Please verify the URL and try again.',
+            title: this.intl.t('oidc.errors.namespaceNotFoundTitle'),
+            message: this.intl.t('oidc.errors.namespaceNotFoundMessage'),
           },
         };
       } else {

@@ -1,14 +1,14 @@
 <BasicDropdown @class="popup-menu" @horizontalPosition="auto-right" @verticalPosition="below" as |D|>
   <D.Trigger data-test-calendar-widget-trigger class={{concat "toolbar-link" (if D.isOpen " is-active")}} @htmlTag="button">
-    {{date-format this.startDate "MMM yyyy"}}
+    {{this.startLabel}}
     -
-    {{date-format this.endDate "MMM yyyy"}}
+    {{this.endLabel}}
     <Chevron @direction="down" @isButton={{true}} />
   </D.Trigger>
   <D.Content @defaultClass={{concat "popup-menu-content calendar-content" (if this.showCalendar " calendar-open")}}>
     <nav class="box menu">
       <div class="calendar-title is-subtitle-gray">
-        DATE OPTIONS
+        {{t "common.calendar.dateOptions"}}
       </div>
       <ul class="menu-list">
         <li class="action">
@@ -19,7 +19,7 @@
             name="currentMonth"
             {{on "click" (fn this.handleDateShortcut D.actions)}}
           >
-            Current month
+            {{t "common.calendar.currentMonth"}}
           </button>
         </li>
         <li class="action">
@@ -30,7 +30,7 @@
             name="reset"
             {{on "click" (fn this.handleDateShortcut D.actions)}}
           >
-            Current billing period
+            {{t "common.calendar.currentBillingPeriod"}}
           </button>
         </li>
         <li class="action">
@@ -42,7 +42,7 @@
           >
             <div class="level is-mobile">
               <span class="level-left">
-                Custom end month
+                {{t "common.calendar.customEndMonth"}}
               </span>
               <Chevron class="has-text-grey-light level-right" />
             </div>

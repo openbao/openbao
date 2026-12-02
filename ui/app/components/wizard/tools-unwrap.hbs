@@ -1,13 +1,12 @@
-{{! template-lint-disable quotes }}
-<WizardContent @headerText="Tools" @glyph="tour">
+<WizardContent @headerText={{t "tools.title"}} @glyph="tour">
   <WizardSection
-    @headerText="Unwrapping your data"
-    @docText="API: Unwrap Data"
+    @headerText={{t "tools.wizard.unwrapHeader"}}
+    @docText={{t "tools.wizard.docUnwrap"}}
     @docPath="/api/system/wrapping-unwrap.html"
-    @instructions='Paste your token into the input and click "Unwrap Data".'
+    @instructions={{t "tools.wizard.unwrapInstructions"}}
   >
     <p>
-      We saved this step for the end because unwrapping the token will revoke it, so we can only do this once.
+      {{t "tools.wizard.unwrapBody"}}
     </p>
   </WizardSection>
 </WizardContent>

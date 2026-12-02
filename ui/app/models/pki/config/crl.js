@@ -21,49 +21,49 @@ export default class PkiConfigCrlModel extends Model {
 
   @attr('boolean') autoRebuild;
   @attr('string', {
-    label: 'Auto-rebuild on',
-    labelDisabled: 'Auto-rebuild off',
+    labelKey: 'pki.fields.autoRebuildOn',
+    labelDisabledKey: 'pki.labelsDisabled.autoRebuildOff',
     mapToBoolean: 'autoRebuild',
     isOppositeValue: false,
     editType: 'ttl',
-    helperTextEnabled: 'OpenBao will rebuild the CRL in the below grace period before expiration',
-    helperTextDisabled: 'OpenBao will not automatically rebuild the CRL',
+    helperTextEnabledKey: 'pki.helperText.autoRebuildGracePeriodEnabled',
+    helperTextDisabledKey: 'pki.helperText.autoRebuildGracePeriodDisabled',
   })
   autoRebuildGracePeriod;
 
   @attr('boolean') enableDelta;
   @attr('string', {
-    label: 'Delta CRL building on',
-    labelDisabled: 'Delta CRL building off',
+    labelKey: 'pki.fields.deltaCrlBuildingOn',
+    labelDisabledKey: 'pki.labelsDisabled.deltaCrlBuildingOff',
     mapToBoolean: 'enableDelta',
     isOppositeValue: false,
     editType: 'ttl',
-    helperTextEnabled: 'OpenBao will rebuild the delta CRL at the interval below:',
-    helperTextDisabled: 'OpenBao will not rebuild the delta CRL at an interval',
+    helperTextEnabledKey: 'pki.helperText.deltaRebuildIntervalEnabled',
+    helperTextDisabledKey: 'pki.helperText.deltaRebuildIntervalDisabled',
   })
   deltaRebuildInterval;
 
   @attr('boolean') disable;
   @attr('string', {
-    label: 'Expiry',
-    labelDisabled: 'No expiry',
+    labelKey: 'pki.fields.expiry',
+    labelDisabledKey: 'pki.labelsDisabled.noExpiry',
     mapToBoolean: 'disable',
     isOppositeValue: true,
     editType: 'ttl',
-    helperTextDisabled: 'The CRL will not be built.',
-    helperTextEnabled: 'The CRL will expire after:',
+    helperTextDisabledKey: 'pki.helperText.expiryDisabled',
+    helperTextEnabledKey: 'pki.helperText.expiryEnabled',
   })
   expiry;
 
   @attr('boolean') ocspDisable;
   @attr('string', {
-    label: 'OCSP responder APIs enabled',
-    labelDisabled: 'OCSP responder APIs disabled',
+    labelKey: 'pki.fields.ocspResponderApisEnabled',
+    labelDisabledKey: 'pki.labelsDisabled.ocspResponderApisDisabled',
     mapToBoolean: 'ocspDisable',
     isOppositeValue: true,
     editType: 'ttl',
-    helperTextEnabled: "Requests about a certificate's status will be valid for:",
-    helperTextDisabled: 'Requests cannot be made to check if an individual certificate is valid.',
+    helperTextEnabledKey: 'pki.helperText.ocspExpiryEnabled',
+    helperTextDisabledKey: 'pki.helperText.ocspExpiryDisabled',
   })
   ocspExpiry;
 

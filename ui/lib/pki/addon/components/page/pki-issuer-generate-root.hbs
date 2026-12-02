@@ -14,17 +14,13 @@
 {{/if}}
 {{#if @model.privateKey}}
   <div class="has-top-margin-m">
-    <AlertBanner
-      @title="Next steps"
-      @type="warning"
-      @message="The private_key is only available once. Make sure you copy and save it now."
-    />
+    <AlertBanner @title={{t "common.nextSteps"}} @type="warning" @message={{t "pki.alerts.privateKeyOnce"}} />
   </div>
 {{/if}}
 <PkiGenerateRoot
   @model={{@model}}
   @onCancel={{transition-to "vault.cluster.secrets.backend.pki.issuers.index"}}
   @onComplete={{transition-to "vault.cluster.secrets.backend.pki.issuers.index"}}
-  @onSave={{fn (mut this.title) "View generated root"}}
+  @onSave={{fn (mut this.title) (t "pki.titles.viewGeneratedRoot")}}
   @adapterOptions={{hash actionType="generate-root" useIssuer=@model.canGenerateIssuerRoot}}
 />

@@ -6,7 +6,7 @@
           /
         </span>
         <LinkTo @route="vault.cluster.access.methods">
-          methods
+          {{t "access.authMethods.methodsBreadcrumb"}}
         </LinkTo>
       </li>
     </KeyValueHeader>
@@ -20,9 +20,8 @@
 
 {{#if (not (includes this.model.type (supported-managed-auth-backends)))}}
   <div class="has-text-grey has-top-bottom-margin" data-test-doc-link>
-    The OpenBao UI only supports configuration for this authentication method. For management, the
-    <DocLink @path="/api-docs">API or CLI</DocLink>
-    should be used.
+    {{t "access.authMethods.uiOnlySupport"}}
+    <DocLink @path="/api-docs">{{t "access.authMethods.apiOrCli"}}</DocLink>{{t "access.authMethods.uiOnlySupportSuffix"}}
   </div>
 {{/if}}
 
@@ -32,7 +31,7 @@
   <Toolbar>
     <ToolbarActions>
       <ToolbarLink @route="vault.cluster.settings.auth.configure" @model={{this.model.id}} data-test-configure-link="true">
-        Configure
+        {{t "access.configure"}}
       </ToolbarLink>
     </ToolbarActions>
   </Toolbar>

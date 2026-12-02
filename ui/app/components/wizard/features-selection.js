@@ -59,8 +59,8 @@ export default Component.extend({
     return [
       {
         key: 'secrets',
-        name: 'Secrets',
-        steps: ['Enabling a Secrets Engine', 'Adding a secret'],
+        nameKey: 'secrets.wizard.featureName',
+        stepKeys: ['secrets.wizard.stepEnable', 'secrets.wizard.stepAddSecret'],
         selected: false,
         show: true,
         disabled: false,
@@ -70,8 +70,8 @@ export default Component.extend({
       },
       {
         key: 'authentication',
-        name: 'Authentication',
-        steps: ['Enabling an Auth Method', 'Managing your Auth Method'],
+        nameKey: 'auth.wizard.featureName',
+        stepKeys: ['auth.wizard.stepEnable', 'auth.wizard.stepManage'],
         selected: false,
         show: true,
         disabled: false,
@@ -82,12 +82,12 @@ export default Component.extend({
       },
       {
         key: 'policies',
-        name: 'Policies',
-        steps: [
-          'Choosing a policy type',
-          'Creating a policy',
-          'Deleting your policy',
-          'Other types of policies',
+        nameKey: 'policies.wizard.featureName',
+        stepKeys: [
+          'policies.wizard.stepChooseType',
+          'policies.wizard.stepCreate',
+          'policies.wizard.stepDelete',
+          'policies.wizard.stepOther',
         ],
         selected: false,
         show: true,
@@ -98,8 +98,13 @@ export default Component.extend({
       },
       {
         key: 'tools',
-        name: 'Tools',
-        steps: ['Wrapping data', 'Lookup wrapped data', 'Rewrapping your data', 'Unwrapping your data'],
+        nameKey: 'tools.wizard.featureName',
+        stepKeys: [
+          'tools.wizard.stepWrap',
+          'tools.wizard.stepLookup',
+          'tools.wizard.stepRewrap',
+          'tools.wizard.stepUnwrap',
+        ],
         selected: false,
         show: true,
         disabled: false,

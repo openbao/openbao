@@ -26,6 +26,7 @@ import transitionToSafe from 'vault/utils/transition-to-safe';
 export default AuthConfigComponent.extend({
   flashMessages: service(),
   router: service(),
+  intl: service(),
 
   saveModel: task(
     waitFor(function* () {
@@ -55,7 +56,7 @@ export default AuthConfigComponent.extend({
         return;
       }
       transitionToSafe(this.router, 'vault.cluster.access.methods');
-      this.flashMessages.success('The configuration was saved successfully.');
+      this.flashMessages.success(this.intl.t('auth.configurationSaved'));
     })
   ),
 });

@@ -2,13 +2,13 @@
   {{#if this.key.canRotate}}
     <ConfirmAction
       @buttonClasses="toolbar-link"
-      @confirmTitle="Rotate this key?"
-      @confirmMessage="After rotation, all key actions will default to using the newest version of the key."
-      @confirmButtonText="Rotate"
+      @confirmTitle={{t "engines.transitUi.rotateKeyTitle"}}
+      @confirmMessage={{t "engines.transitUi.rotateKeyMessage"}}
+      @confirmButtonText={{t "engines.transitUi.rotateAction"}}
       @onConfirmAction={{action "doSubmit"}}
       data-test-transit-key-rotate="true"
     >
-      Rotate encryption key
+      {{t "engines.transitUi.rotateKey"}}
     </ConfirmAction>
   {{/if}}
 {{else}}

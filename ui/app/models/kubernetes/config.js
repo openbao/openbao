@@ -4,6 +4,7 @@
  */
 
 import Model, { attr } from '@ember-data/model';
+import { inject as service } from '@ember/service';
 import { withFormFields } from 'vault/decorators/model-form-fields';
 import { withModelValidations } from 'vault/decorators/model-validations';
 
@@ -11,29 +12,29 @@ const validations = {
   kubernetesHost: [
     {
       validator: (model) => (model.disableLocalCaJwt && !model.kubernetesHost ? false : true),
-      message: 'Kubernetes host is required',
+      message: (model) => model.intl.t('engines.kubernetesUi.hostRequired'),
     },
   ],
 };
 @withModelValidations(validations)
 @withFormFields(['kubernetesHost', 'serviceAccountJwt', 'kubernetesCaCert'])
 export default class KubernetesConfigModel extends Model {
+  @service intl;
+
   @attr('string') backend; // dynamic path of secret -- set on response from value passed to queryRecord
   @attr('string', {
-    label: 'Kubernetes host',
-    subText: 'Kubernetes API URL to connect to.',
+    labelKey: 'engines.kubernetesHost',
+    subTextKey: 'engines.kubernetesUi.hostSubText',
   })
   kubernetesHost;
   @attr('string', {
-    label: 'Service account JWT',
-    subText:
-      'The JSON web token of the service account used by the secret engine to manage Kubernetes roles. Defaults to the local pod’s JWT if found.',
+    labelKey: 'engines.kubernetesUi.serviceAccountJwt',
+    subTextKey: 'engines.kubernetesUi.serviceAccountJwtSubText',
   })
   serviceAccountJwt;
   @attr('string', {
-    label: 'Kubernetes CA Certificate',
-    subText:
-      'PEM-encoded CA certificate to use by the secret engine to verify the Kubernetes API server certificate. Defaults to the local pod’s CA if found.',
+    labelKey: 'engines.kubernetesUi.caCertificate',
+    subTextKey: 'engines.kubernetesUi.caCertificateSubText',
     editType: 'textarea',
   })
   kubernetesCaCert;

@@ -1,6 +1,6 @@
 <form {{action (perform this.saveModel) on="submit"}}>
   <div class="box is-sideless is-fullwidth is-marginless">
-    <NamespaceReminder @mode="save" @noun="Auth Method" />
+    <NamespaceReminder @mode="save" @noun={{t "access.authConfig.methodLabel"}} />
     <MessageError @model={{this.model}} />
     {{#if this.model.attrs}}
       {{#each this.model.attrs as |attr|}}
@@ -17,7 +17,7 @@
       class="button is-primary {{if this.saveModel.isRunning 'loading'}}"
       disabled={{this.saveModel.isRunning}}
     >
-      Save
+      {{t "common.save"}}
     </button>
   </div>
 </form>

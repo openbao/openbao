@@ -27,6 +27,7 @@
  */
 
 import Component from '@glimmer/component';
+import { inject as service } from '@ember/service';
 import { typeOf } from '@ember/utils';
 import { tracked } from '@glimmer/tracking';
 import { action } from '@ember/object';
@@ -41,6 +42,8 @@ import {
   largestUnitFromSeconds,
 } from 'core/utils/duration-utils';
 export default class TtlPickerComponent extends Component {
+  @service intl;
+
   @tracked enableTTL = false;
   @tracked recalculateSeconds = false;
   @tracked time = ''; // if defaultValue is NOT set, then do not display a defaultValue.
@@ -55,7 +58,7 @@ export default class TtlPickerComponent extends Component {
     if (this.args.label && this.args.labelDisabled) {
       return this.enableTTL ? this.args.label : this.args.labelDisabled;
     }
-    return this.args.label || 'Time to live (TTL)';
+    return this.args.label || this.intl.t('common.ttl');
   }
   get helperText() {
     return this.enableTTL || this.args.hideToggle
@@ -105,10 +108,10 @@ export default class TtlPickerComponent extends Component {
   }
   get unitOptions() {
     return [
-      { label: 'seconds', value: 's' },
-      { label: 'minutes', value: 'm' },
-      { label: 'hours', value: 'h' },
-      { label: 'days', value: 'd' },
+      { label: this.intl.t('common.units.seconds'), value: 's' },
+      { label: this.intl.t('common.units.minutes'), value: 'm' },
+      { label: this.intl.t('common.units.hours'), value: 'h' },
+      { label: this.intl.t('common.units.days'), value: 'd' },
     ];
   }
 
@@ -143,10 +146,10 @@ export default class TtlPickerComponent extends Component {
     this.errorMessage = '';
     const parsedTime = parseInt(newTime, 10);
     if (!newTime) {
-      this.errorMessage = 'This field is required';
+      this.errorMessage = this.intl.t('common.ttlFieldRequired');
       return;
     } else if (Number.isNaN(parsedTime)) {
-      this.errorMessage = 'Value must be a number';
+      this.errorMessage = this.intl.t('common.ttlMustBeNumber');
       return;
     }
     this.time = parsedTime;

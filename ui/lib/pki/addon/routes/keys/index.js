@@ -7,10 +7,10 @@ import Route from '@ember/routing/route';
 import { inject as service } from '@ember/service';
 import { withConfig } from 'pki/decorators/check-config';
 import { hash } from 'rsvp';
-import { PKI_DEFAULT_EMPTY_STATE_MSG } from 'pki/routes/overview';
 
 @withConfig()
 export default class PkiKeysIndexRoute extends Route {
+  @service intl;
   @service secretMountPath;
   @service store;
 
@@ -31,14 +31,14 @@ export default class PkiKeysIndexRoute extends Route {
   setupController(controller, resolvedModel) {
     super.setupController(controller, resolvedModel);
     controller.breadcrumbs = [
-      { label: 'secrets', route: 'secrets', linkExternal: true },
+      { label: this.intl.t('secrets.tabLabel'), route: 'secrets', linkExternal: true },
       {
         label: this.secretMountPath.currentPath,
         route: 'overview',
         models: [this.secretMountPath.currentPath],
       },
-      { label: 'keys', route: 'keys.index', models: [this.secretMountPath.currentPath] },
+      { label: this.intl.t('pki.keys'), route: 'keys.index', models: [this.secretMountPath.currentPath] },
     ];
-    controller.notConfiguredMessage = PKI_DEFAULT_EMPTY_STATE_MSG;
+    controller.notConfiguredMessage = this.intl.t('pki.notConfiguredMessage');
   }
 }

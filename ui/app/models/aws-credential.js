@@ -4,27 +4,29 @@
  */
 
 import Model, { attr } from '@ember-data/model';
+import { inject as service } from '@ember/service';
 import { computed } from '@ember/object';
 import { expandAttributeMeta } from 'vault/utils/field-to-attrs';
+import { translateModelFields } from 'vault/utils/translate-model-fields';
 const CREDENTIAL_TYPES = [
   {
     value: 'iam_user',
-    displayName: 'IAM User',
+    displayNameKey: 'engines.awsUi.iamUser',
   },
   {
     value: 'assumed_role',
-    displayName: 'Assumed Role',
+    displayNameKey: 'engines.awsUi.assumedRole',
   },
   {
     value: 'federation_token',
-    displayName: 'Federation Token',
+    displayNameKey: 'engines.awsUi.federationToken',
   },
 ];
 
 const DISPLAY_FIELDS = ['accessKey', 'secretKey', 'securityToken', 'leaseId', 'renewable', 'leaseDuration'];
 export default Model.extend({
-  helpText:
-    'For OpenBao roles of credential type iam_user, there are no inputs, just submit the form. Choose a type to change the input options.',
+  intl: service(),
+  helpTextKey: 'engines.awsUi.helpText',
   role: attr('object', {
     readOnly: true,
   }),
@@ -36,18 +38,16 @@ export default Model.extend({
   }),
 
   roleArn: attr('string', {
-    label: 'Role ARN',
-    helpText:
-      'The ARN of the role to assume if credential_type on the OpenBao role is assumed_role. Optional if the role has a single role ARN; required otherwise.',
+    labelKey: 'engines.awsUi.roleArn',
+    helpTextKey: 'engines.awsUi.roleArnHelp',
   }),
 
   ttl: attr({
     editType: 'ttl',
     defaultValue: '3600s',
     setDefault: true,
-    label: 'TTL',
-    helpText:
-      'Specifies the TTL for the use of the STS token. Valid only when credential_type is assumed_role or federation_token.',
+    labelKey: 'engines.awsUi.ttl',
+    helpTextKey: 'engines.awsUi.ttlHelp',
   }),
   leaseId: attr('string'),
   renewable: attr('boolean'),
@@ -64,9 +64,9 @@ export default Model.extend({
       federation_token: ['credentialType', 'ttl'],
     };
     if (this.accessKey || this.securityToken) {
-      return expandAttributeMeta(this, DISPLAY_FIELDS.slice(0));
+      return translateModelFields(expandAttributeMeta(this, DISPLAY_FIELDS.slice(0)), this.intl);
     }
-    return expandAttributeMeta(this, fieldsForType[type].slice(0));
+    return translateModelFields(expandAttributeMeta(this, fieldsForType[type].slice(0)), this.intl);
   }),
 
   toCreds: computed('accessKey', 'secretKey', 'securityToken', 'leaseId', function () {

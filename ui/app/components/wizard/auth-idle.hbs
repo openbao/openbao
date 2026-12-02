@@ -1,12 +1,11 @@
 {{! template-lint-disable quotes }}
 <WizardSection
-  @headerText="Enabling an Auth Method"
-  @docText="Docs: Authentication Methods"
+  @headerText={{t "auth.wizard.idleHeader"}}
+  @docText={{t "auth.wizard.docs"}}
   @docPath="/docs/auth/index.html"
-  @instructions='Choose an Authentication Method and click "Next" to get started.'
+  @instructions={{t "auth.wizard.idleInstructions"}}
 >
   <p>
-    Controlling who can see your secrets is important. Let's set up a an Authentication Method for you and your team to use.
-    Don't worry, you can add more methods later.
+    {{t "auth.wizard.idleBody"}}
   </p>
 </WizardSection>

@@ -9,6 +9,7 @@ import { withConfirmLeave } from 'core/decorators/confirm-leave';
 
 @withConfirmLeave()
 export default class PkiIssuersGenerateRootRoute extends Route {
+  @service intl;
   @service secretMountPath;
   @service store;
 
@@ -19,13 +20,13 @@ export default class PkiIssuersGenerateRootRoute extends Route {
   setupController(controller, resolvedModel) {
     super.setupController(controller, resolvedModel);
     controller.breadcrumbs = [
-      { label: 'secrets', route: 'secrets', linkExternal: true },
+      { label: this.intl.t('secrets.tabLabel'), route: 'secrets', linkExternal: true },
       {
         label: this.secretMountPath.currentPath,
         route: 'overview',
         models: [this.secretMountPath.currentPath],
       },
-      { label: 'generate root' },
+      { label: this.intl.t('pki.breadcrumbs.generateRoot') },
     ];
   }
 }

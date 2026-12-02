@@ -4,12 +4,12 @@
       <li class="action">
         <ConfirmAction
           @buttonClasses="link is-destroy"
-          @confirmTitle="Remove metadata?"
-          @confirmMessage="This data may be used outside of OpenBao."
-          @confirmButtonText="Remove"
+          @confirmTitle={{t "identity.removeMetadata"}}
+          @confirmMessage={{t "identity.popups.removeMetadataMessage"}}
+          @confirmButtonText={{t "common.remove"}}
           @onConfirmAction={{action "performTransaction" this.model this.key}}
         >
-          Remove
+          {{t "common.remove"}}
         </ConfirmAction>
       </li>
     </ul>

@@ -31,7 +31,7 @@ export default Component.extend(DEFAULTS, {
   store: service(),
   formText: null,
   fetchOnInit: false,
-  buttonText: 'Submit',
+  buttonText: null,
   thresholdPath: 'required',
   generateAction: false,
   layout,

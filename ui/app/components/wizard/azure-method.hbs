@@ -1,10 +1,10 @@
 <WizardSection
-  @headerText="Azure"
+  @headerText={{t "auth.wizard.headers.azure"}}
   @headerIcon="azure-color"
-  @docText="Docs: Azure Authentication"
+  @docText={{t "engines.wizard.docs" name=(t "auth.wizard.docsName.azure")}}
   @docPath="/docs/auth/azure.html"
 >
   <p>
-    The Azure Auth Method allows authentication against OpenBao using Azure Active Directory credentials.
+    {{t "auth.wizard.descriptions.azure"}}
   </p>
 </WizardSection>

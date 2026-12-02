@@ -31,6 +31,7 @@ export default Service.extend({
   attrs: null,
   dynamicApiPath: '',
   store: service(),
+  intl: service(),
   ajax(url, options = {}) {
     const appAdapter = getOwner(this).lookup(`adapter:application`);
     const { data } = options;
@@ -334,13 +335,13 @@ export default Service.extend({
                         validator: (model) => {
                           return !!(model[key] || model[otherKey]);
                         },
-                        message: `Either ${v.name} or ${otherKey} value must be provided.`,
+                        message: this.intl.t('common.pathHelp.eitherOr', { first: v.name, second: otherKey }),
                       },
                       {
                         validator: (model) => {
                           return !(model[key] && model[otherKey]);
                         },
-                        message: `Only one of password or password hash may be provided.`,
+                        message: this.intl.t('common.pathHelp.onlyOne'),
                       },
                     ];
                   } else {

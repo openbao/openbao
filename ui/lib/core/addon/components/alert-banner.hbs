@@ -5,7 +5,7 @@
     </div>
     <div class="column">
       <div class="message-title">
-        {{or @title this.alertType.text}}
+        {{or @title (if this.alertType.type (t (concat "common.messageTypes." this.alertType.type)) this.alertType.text)}}
         {{#if @showLoading}}
           <Icon class="loading" aria-hidden="true" @name="loading" />
         {{/if}}

@@ -16,10 +16,12 @@ export default IdentityModel.extend({
   }),
   entity: belongsTo('identity/entity', { readOnly: true, async: false, inverse: 'aliases' }),
 
-  name: attr('string'),
+  name: attr('string', {
+    labelKey: 'common.name',
+  }),
   canonicalId: attr('string'),
   mountAccessor: attr('string', {
-    label: 'Auth Backend',
+    labelKey: 'identity.fields.authBackend',
     editType: 'mountAccessor',
   }),
   metadata: attr({

@@ -1,10 +1,10 @@
-<Hds::SideNav::Portal @ariaLabel="Cluster Navigation Links" data-test-sidebar-nav-panel="Cluster" as |Nav|>
+<Hds::SideNav::Portal @ariaLabel={{t "navigation.clusterLinks"}} data-test-sidebar-nav-panel="Cluster" as |Nav|>
   <Nav.Title data-test-sidebar-nav-heading="OpenBao">OpenBao</Nav.Title>
 
   <Nav.Link
     @route="vault.cluster.secrets"
     @current-when="vault.cluster.secrets vault.cluster.settings.mount-secret-backend vault.cluster.settings.configure-secret-backend"
-    @text="Secrets engines"
+    @text={{t "navigation.secretsEngines"}}
     data-test-sidebar-nav-link="Secrets engines"
   />
   {{#if (has-permission "access")}}
@@ -12,7 +12,7 @@
       @route={{get (route-params-for "access") "route"}}
       @models={{get (route-params-for "access") "models"}}
       @current-when="vault.cluster.access vault.cluster.settings.auth"
-      @text="Access"
+      @text={{t "navigation.access"}}
       @hasSubItems={{true}}
       data-test-sidebar-nav-link="Access"
     />
@@ -21,7 +21,7 @@
     <Nav.Link
       @route="vault.cluster.policies"
       @models={{get (route-params-for "policies") "models"}}
-      @text="Policies"
+      @text={{t "navigation.policies"}}
       @hasSubItems={{true}}
       data-test-sidebar-nav-link="Policies"
     />
@@ -30,20 +30,20 @@
     <Nav.Link
       @route="vault.cluster.tools.tool"
       @models={{get (route-params-for "tools") "models"}}
-      @text="Tools"
+      @text={{t "navigation.tools"}}
       @hasSubItems={{true}}
       data-test-sidebar-nav-link="Tools"
     />
   {{/if}}
 
   {{#if (and this.namespace.inRootNamespace (has-permission "status" routeParams=(array "raft" "seal")))}}
-    <Nav.Title data-test-sidebar-nav-heading="Monitoring">Monitoring</Nav.Title>
+    <Nav.Title data-test-sidebar-nav-heading="Monitoring">{{t "common.monitoring"}}</Nav.Title>
   {{/if}}
   {{#if (and this.cluster.usingRaft this.namespace.inRootNamespace (has-permission "status" routeParams="raft"))}}
     <Nav.Link
       @route="vault.cluster.storage"
       @model={{this.cluster.name}}
-      @text="Raft Storage"
+      @text={{t "navigation.raftStorage"}}
       data-test-sidebar-nav-link="Raft Storage"
     />
   {{/if}}
@@ -51,7 +51,7 @@
     <Nav.Link
       @route="vault.cluster.settings.seal"
       @model={{this.cluster.name}}
-      @text="Seal OpenBao"
+      @text={{t "navigation.sealOpenBao"}}
       data-test-sidebar-nav-link="Seal OpenBao"
     />
   {{/if}}

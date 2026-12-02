@@ -4,32 +4,31 @@
   </p.top>
   <p.levelLeft>
     <h1 class="title is-3" data-test-pki-issuer-page-title>
-      Cross-sign issuers
+      {{t "pki.titles.crossSignIssuers"}}
     </h1>
   </p.levelLeft>
 </PageHeader>
 
 <div class="is-flex-row has-top-margin-s box is-fullwidth has-only-top-shadow">
   <div class="has-right-margin-m" data-test-pki-cross-sign-steps>
-    <h2 class="title is-5">Cross-signing</h2>
+    <h2 class="title is-5">{{t "pki.crossSign.heading"}}</h2>
     <p class="has-text-grey">
-      Cross-signing will ensure that a chain of trust leads back to both your old root and the new one. This completes the
-      process of root rotation.
+      {{t "pki.crossSign.intro"}}
     </p>
-    <h2 class="title is-5 has-top-padding-m">How cross-signing will work</h2>
+    <h2 class="title is-5 has-top-padding-m">{{t "pki.crossSign.how"}}</h2>
     <p class="has-text-grey">
       <ol class="has-left-margin-m has-bottom-margin-s">
-        <li>You identify which intermediates need to be cross-signed.</li>
-        <li>The new CSR for your intermediate(s) will be generated.</li>
-        <li>The CSR is signed with the root <strong>{{this.model.issuerRef}}</strong>.</li>
-        <li>Your new intermediate(s) are imported into any existing mount(s).</li>
+        <li>{{t "pki.crossSign.step1"}}</li>
+        <li>{{t "pki.crossSign.step2"}}</li>
+        <li>{{t "pki.crossSign.step3" issuerRef=this.model.issuerRef}}</li>
+        <li>{{t "pki.crossSign.step4"}}</li>
       </ol>
-      Then, you can begin re-issuing leaf certs and phase out the old root.
+      {{t "pki.crossSign.reenroll"}}
     </p>
   </div>
 
   <div class="has-left-margin-m">
-    <img data-test-pki-cross-sign-img src={{img-path "~/pki-cross-sign.png"}} alt="cross signing issuers diagram" />
+    <img data-test-pki-cross-sign-img src={{img-path "~/pki-cross-sign.png"}} alt={{t "pki.crossSign.diagramAlt"}} />
   </div>
 </div>
 

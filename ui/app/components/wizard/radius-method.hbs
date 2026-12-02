@@ -1,11 +1,10 @@
 <WizardSection
-  @headerText="RADIUS"
+  @headerText={{t "auth.wizard.headers.radius"}}
   @headerIcon="user"
-  @docText="Docs: RADIUS Authentication"
+  @docText={{t "engines.wizard.docs" name=(t "auth.wizard.docsName.radius")}}
   @docPath="/docs/auth/radius.html"
 >
   <p>
-    The RADIUS Auth Method allows users to authenticate with OpenBao using an existing RADIUS server that accepts the PAP
-    authentication scheme.
+    {{t "auth.wizard.descriptions.radius"}}
   </p>
 </WizardSection>

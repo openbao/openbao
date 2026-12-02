@@ -6,6 +6,7 @@
 import Model, { attr } from '@ember-data/model';
 import { tracked } from '@glimmer/tracking';
 import { expandAttributeMeta } from 'vault/utils/field-to-attrs';
+import { translateModelFields } from 'vault/utils/translate-model-fields';
 import { withModelValidations } from 'vault/decorators/model-validations';
 import lazyCapabilities, { apiPath } from 'vault/macros/lazy-capabilities';
 import { inject as service } from '@ember/service';
@@ -20,12 +21,24 @@ const OPTIONAL_CRED_PROPS = ['session_token', 'endpoint'];
 
 // since we have dynamic credential attributes based on provider we need a dynamic presence validator
 // add validators for all cred props and return true for value if not associated with selected provider
+const REQUIRED_FIELD_KEYS = {
+  client_id: 'clientId',
+  client_secret: 'clientSecret',
+  tenant_id: 'tenantId',
+  access_key: 'accessKey',
+  secret_key: 'secretKey',
+  service_account_file: 'serviceAccountFile',
+};
+
 const credValidators = Object.keys(CRED_PROPS).reduce((obj, providerKey) => {
   CRED_PROPS[providerKey].forEach((prop) => {
     if (!OPTIONAL_CRED_PROPS.includes(prop)) {
       obj[`credentials.${prop}`] = [
         {
-          message: `${prop} is required`,
+          message: (model) =>
+            model.intl.t('engines.keymgmtUi.credentialRequired', {
+              field: model.intl.t(`engines.keymgmtUi.credentialFields.${REQUIRED_FIELD_KEYS[prop]}`),
+            }),
           validator(model) {
             return model.credentialProps.includes(prop) ? model.credentials[prop] : true;
           },
@@ -37,33 +50,39 @@ const credValidators = Object.keys(CRED_PROPS).reduce((obj, providerKey) => {
 }, {});
 
 const validations = {
-  name: [{ type: 'presence', message: 'Provider name is required' }],
-  keyCollection: [{ type: 'presence', message: 'Key Vault instance name' }],
+  name: [{ type: 'presence', message: (model) => model.intl.t('engines.keymgmtUi.providerNameRequired') }],
+  keyCollection: [
+    { type: 'presence', message: (model) => model.intl.t('engines.keymgmtUi.keyVaultNameRequired') },
+  ],
   ...credValidators,
 };
 
 @withModelValidations(validations)
 export default class KeymgmtProviderModel extends Model {
   @service store;
+  @service intl;
   @attr('string') backend;
   @attr('string', {
-    label: 'Provider name',
-    subText:
-      'This is the name of the provider that will be displayed in OpenBao. This cannot be edited later.',
+    labelKey: 'engines.keymgmtUi.providerName',
+    subTextKey: 'engines.keymgmtUi.providerNameSubText',
   })
   name;
 
   @attr('string', {
-    label: 'Type',
-    subText: 'Choose the provider type.',
-    possibleValues: ['azurekeyvault', 'awskms', 'gcpckms'],
+    labelKey: 'engines.keymgmtUi.providerType',
+    subTextKey: 'engines.keymgmtUi.providerTypeSubText',
+    possibleValues: [
+      { value: 'azurekeyvault', displayNameKey: 'engines.keymgmtUi.typeAzureKeyVault' },
+      { value: 'awskms', displayNameKey: 'engines.keymgmtUi.typeAwsKms' },
+      { value: 'gcpckms', displayNameKey: 'engines.keymgmtUi.typeGcpKms' },
+    ],
     noDefault: true,
   })
   provider;
 
   @attr('string', {
-    label: 'Key Vault instance name',
-    subText: 'The name of a Key Vault instance must be supplied. This cannot be edited later.',
+    labelKey: 'engines.keymgmtUi.keyVaultInstanceName',
+    subTextKey: 'engines.keymgmtUi.keyVaultInstanceNameSubText',
   })
   keyCollection;
 
@@ -82,21 +101,26 @@ export default class KeymgmtProviderModel extends Model {
   }
   get typeName() {
     return {
-      azurekeyvault: 'Azure Key Vault',
-      awskms: 'AWS Key Management Service',
-      gcpckms: 'Google Cloud Key Management Service',
+      azurekeyvault: this.intl.t('engines.keymgmtUi.typeAzureKeyVault'),
+      awskms: this.intl.t('engines.keymgmtUi.typeAwsKms'),
+      gcpckms: this.intl.t('engines.keymgmtUi.typeGcpKms'),
     }[this.provider];
   }
   get showFields() {
-    const attrs = expandAttributeMeta(this, ['name', 'keyCollection']);
-    attrs.splice(1, 0, { hasBlock: true, label: 'Type', value: this.typeName, icon: this.icon });
+    const attrs = translateModelFields(expandAttributeMeta(this, ['name', 'keyCollection']), this.intl);
+    attrs.splice(1, 0, {
+      hasBlock: true,
+      label: this.intl.t('engines.keymgmtUi.providerType'),
+      value: this.typeName,
+      icon: this.icon,
+    });
     const l = this.keys.length;
     const value = l
-      ? `${l} ${l > 1 ? 'keys' : 'key'}`
+      ? this.intl.t('engines.keymgmtUi.keysCount', { count: l })
       : this.canListKeys
-        ? 'None'
-        : 'You do not have permission to list keys';
-    attrs.push({ hasBlock: true, isLink: l, label: 'Keys', value });
+        ? this.intl.t('common.none')
+        : this.intl.t('engines.keymgmtUi.noPermissionListKeys');
+    attrs.push({ hasBlock: true, isLink: l, label: this.intl.t('engines.keymgmtUi.keysTab'), value });
     return attrs;
   }
   get credentialProps() {
@@ -107,9 +131,15 @@ export default class KeymgmtProviderModel extends Model {
     const [creds, fields] = this.credentialProps.reduce(
       ([creds, fields], prop) => {
         creds[prop] = null;
-        const field = { name: `credentials.${prop}`, type: 'string', options: { label: prop } };
+        const field = {
+          name: `credentials.${prop}`,
+          type: 'string',
+          options: {
+            label: this.intl.t(`engines.keymgmtUi.credentialFields.${REQUIRED_FIELD_KEYS[prop]}`),
+          },
+        };
         if (prop === 'service_account_file') {
-          field.options.subText = 'The path to a Google service account key file, not the file itself.';
+          field.options.subText = this.intl.t('engines.keymgmtUi.serviceAccountFileSubText');
         }
         fields.push(field);
         return [creds, fields];
@@ -120,7 +150,7 @@ export default class KeymgmtProviderModel extends Model {
     return fields;
   }
   get createFields() {
-    return expandAttributeMeta(this, ['provider', 'name', 'keyCollection']);
+    return translateModelFields(expandAttributeMeta(this, ['provider', 'name', 'keyCollection']), this.intl);
   }
 
   async fetchKeys(page) {

@@ -1,7 +1,7 @@
 <PageHeader as |p|>
   <p.levelLeft>
     <h1 class="title is-3">
-      Multi-factor Authentication
+      {{t "mfa.titleFull"}}
     </h1>
   </p.levelLeft>
 </PageHeader>
@@ -11,7 +11,7 @@
 <Toolbar>
   <ToolbarActions>
     <ToolbarLink @route="vault.cluster.access.mfa.methods.create" @type="add" data-test-mfa-method-create>
-      New MFA method
+      {{t "mfa.method.new"}}
     </ToolbarLink>
   </ToolbarActions>
 </Toolbar>
@@ -21,5 +21,5 @@
     <Mfa::MethodListItem @model={{item}} />
   {{/each}}
 {{else}}
-  <EmptyState @title="No methods found." @message="Add a new one to get started." />
+  <EmptyState @title={{t "mfa.noMethods"}} @message={{t "mfa.emptyMessage"}} />
 {{/if}}

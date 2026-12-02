@@ -8,6 +8,7 @@ import { helper as buildHelper } from '@ember/component/helper';
 const MOUNTABLE_SECRET_ENGINES = [
   {
     displayName: 'Databases',
+    displayNameKey: 'engines.database',
     type: 'database',
     category: 'infra',
   },
@@ -18,6 +19,7 @@ const MOUNTABLE_SECRET_ENGINES = [
   },
   {
     displayName: 'PKI Certificates',
+    displayNameKey: 'engines.pkiCertificates',
     type: 'pki',
     engineRoute: 'pki.overview',
     category: 'generic',

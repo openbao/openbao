@@ -46,7 +46,7 @@
                         @route="certificates.certificate.details"
                         @models={{array (current-mount-path) pkiCertificate.id}}
                       >
-                        Details
+                        {{t "common.details"}}
                       </LinkTo>
                     </li>
                     {{! ARG TODO ask Ivana if we wnat revoke or maybe download action here? }}
@@ -59,21 +59,21 @@
       </LinkedBlock>
     {{/each}}
   {{else}}
-    <EmptyState @title="No certificates yet">
+    <EmptyState @title={{t "pki.noCertificates"}}>
       <div>
-        <p>When created, certificates will be listed here. Select a role to start generating certificates.</p>
+        <p>{{t "pki.empty.certificates"}}</p>
         <div class="has-top-margin-m">
           <LinkTo @route="roles.index" @model={{(current-mount-path)}}>
-            View roles
+            {{t "pki.viewRoles"}}
           </LinkTo>
         </div>
       </div>
     </EmptyState>
   {{/if}}
 {{else}}
-  <EmptyState @title="PKI not configured" @message={{this.notConfiguredMessage}}>
+  <EmptyState @title={{t "pki.notConfigured"}} @message={{this.notConfiguredMessage}}>
     <LinkTo @route="configuration.create" @model={{(current-mount-path)}}>
-      Configure PKI
+      {{t "pki.configure"}}
     </LinkTo>
   </EmptyState>
 {{/if}}

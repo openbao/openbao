@@ -4,35 +4,40 @@
  */
 
 import Model, { attr } from '@ember-data/model';
+import { inject as service } from '@ember/service';
 import lazyCapabilities, { apiPath } from 'vault/macros/lazy-capabilities';
 import { expandAttributeMeta } from 'vault/utils/field-to-attrs';
 import { withModelValidations } from 'vault/decorators/model-validations';
 
 const validations = {
   name: [
-    { type: 'presence', message: 'Name is required.' },
+    {
+      type: 'presence',
+      message: (model) => model.intl.t('oidc.validation.nameRequired'),
+    },
     {
       type: 'containsWhiteSpace',
-      message: 'Name cannot contain whitespace.',
+      message: (model) => model.intl.t('oidc.validation.nameNoWhitespace'),
     },
   ],
 };
 
 @withModelValidations(validations)
 export default class OidcProviderModel extends Model {
-  @attr('string', { editDisabled: true }) name;
+  @service intl;
+
+  @attr('string', { labelKey: 'oidc.fields.name', editDisabled: true }) name;
   @attr('string', {
-    subText:
-      'The scheme, host, and optional port for your issuer. This will be used to build the URL that validates ID tokens.',
-    placeholderText: 'e.g. https://example.com:8200',
+    subTextKey: 'oidc.fields.issuerSubText',
+    placeholderTextKey: 'oidc.fields.issuerPlaceholder',
     docLink: '/api-docs/secret/identity/oidc-provider#create-or-update-a-provider',
-    helpText: `Optional. This defaults to a URL with Vault's api_addr`,
+    helpTextKey: 'oidc.fields.issuerHelp',
   })
   issuer;
 
   @attr('array', {
-    label: 'Supported scopes',
-    subText: 'Scopes define information about a user and the OIDC service. Optional.',
+    labelKey: 'oidc.fields.supportedScopes',
+    subTextKey: 'oidc.fields.supportedScopesSubText',
     editType: 'searchSelect',
     models: ['oidc/scope'],
     fallbackComponent: 'string-list',
@@ -40,7 +45,7 @@ export default class OidcProviderModel extends Model {
   })
   scopesSupported;
 
-  @attr('array', { label: 'Allowed applications' }) allowedClientIds; // no editType because does not use form-field component
+  @attr('array', { labelKey: 'oidc.fields.allowedApplications' }) allowedClientIds; // no editType because does not use form-field component
 
   // TODO refactor when field-to-attrs is refactored as decorator
   _attributeMeta = null; // cache initial result of expandAttributeMeta in getter and return
@@ -54,7 +59,29 @@ export default class OidcProviderModel extends Model {
         'clientCredentials',
       ]);
     }
-    return this._attributeMeta;
+    return this.translateFields(this._attributeMeta);
+  }
+
+  translateFields(fields) {
+    return fields.map((attr) => {
+      const { labelKey, subTextKey, helpTextKey, placeholderTextKey, helperTextKey } = attr.options || {};
+      if (!labelKey && !subTextKey && !helpTextKey && !placeholderTextKey && !helperTextKey) {
+        return attr;
+      }
+      return {
+        ...attr,
+        options: {
+          ...attr.options,
+          label: labelKey ? this.intl.t(labelKey) : attr.options.label,
+          subText: subTextKey ? this.intl.t(subTextKey) : attr.options.subText,
+          helpText: helpTextKey ? this.intl.t(helpTextKey) : attr.options.helpText,
+          placeholderText: placeholderTextKey
+            ? this.intl.t(placeholderTextKey)
+            : attr.options.placeholderText,
+          helperTextEnabled: helperTextKey ? this.intl.t(helperTextKey) : attr.options.helperTextEnabled,
+        },
+      };
+    });
   }
 
   @lazyCapabilities(apiPath`identity/oidc/provider/${'name'}`, 'name') providerPath;

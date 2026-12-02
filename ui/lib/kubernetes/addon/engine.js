@@ -16,7 +16,7 @@ export default class KubernetesEngine extends Engine {
   modulePrefix = modulePrefix;
   Resolver = Resolver;
   dependencies = {
-    services: ['host-router', 'store', 'secret-mount-path', 'flash-messages'],
+    services: ['host-router', 'store', 'secret-mount-path', 'flash-messages', 'intl'],
     externalRoutes: ['secrets'],
   };
 }

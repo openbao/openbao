@@ -1,13 +1,11 @@
-<WizardContent @headerText="Authentication" @glyph="tour">
+<WizardContent @headerText={{t "common.wizard.authHeader"}} @glyph="tour">
   <WizardSection
-    @headerText="Authenticate to OpenBao"
-    @docText="Learn: Initialization"
+    @headerText={{t "common.wizard.initLoginHeader"}}
+    @docText={{t "common.wizard.learnInitialization"}}
     @docPath="/docs/concepts/tokens.html"
   >
     <p>
-      OpenBao is unsealed, but we still need to authenticate using the Initial Root Token that was generated. We recommend
-      setting up an Authentication Method such as Username & Password for regular use, and only using a root token for
-      initial setup or for emergencies.
+      {{t "common.wizard.initLoginBody"}}
     </p>
   </WizardSection>
 </WizardContent>

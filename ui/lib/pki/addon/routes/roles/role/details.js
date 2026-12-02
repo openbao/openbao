@@ -7,6 +7,7 @@ import Route from '@ember/routing/route';
 import { inject as service } from '@ember/service';
 
 export default class RolesRoleDetailsRoute extends Route {
+  @service intl;
   @service store;
   @service secretMountPath;
 
@@ -22,13 +23,13 @@ export default class RolesRoleDetailsRoute extends Route {
     super.setupController(controller, resolvedModel);
     const { id } = resolvedModel;
     controller.breadcrumbs = [
-      { label: 'secrets', route: 'secrets', linkExternal: true },
+      { label: this.intl.t('secrets.tabLabel'), route: 'secrets', linkExternal: true },
       {
         label: this.secretMountPath.currentPath,
         route: 'overview',
         models: [this.secretMountPath.currentPath],
       },
-      { label: 'roles', route: 'roles.index', models: [this.secretMountPath.currentPath] },
+      { label: this.intl.t('pki.roles'), route: 'roles.index', models: [this.secretMountPath.currentPath] },
       { label: id },
     ];
   }

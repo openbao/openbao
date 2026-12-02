@@ -1,10 +1,10 @@
 <WizardSection
-  @headerText="Databases"
+  @headerText={{t "engines.database"}}
   @headerIcon="database"
-  @docText="Docs: Database Secrets"
+  @docText={{t "engines.wizard.docs" name=(t "engines.wizard.docsName.database")}}
   @docPath="/docs/secrets/databases/index.html"
 >
   <p>
-    The database Secrets Engine generates database credentials dynamically based on configured roles.
+    {{t "engines.wizard.database"}}
   </p>
 </WizardSection>

@@ -1,12 +1,12 @@
 {{#if this.showHeader}}
   <PageHeader as |p|>
     <p.top>
-      <nav class="breadcrumb" aria-label="breadcrumbs">
+      <nav class="breadcrumb" aria-label={{t "common.breadcrumbsAria"}}>
         <ul>
           <li>
             <span class="sep">&#x0002f;</span>
             <LinkTo @route="vault.cluster.access.oidc.keys" data-test-breadcrumb-link="oidc-keys">
-              Keys
+              {{t "oidc.page.tabs.keys"}}
             </LinkTo>
           </li>
         </ul>
@@ -20,13 +20,13 @@
   </PageHeader>
 
   <div class="tabs-container box is-sideless is-fullwidth is-paddingless is-marginless">
-    <nav class="tabs" aria-label="tabs">
+    <nav class="tabs" aria-label={{t "common.tabsAria"}}>
       <ul>
         <LinkTo data-test-oidc-key-details @route="vault.cluster.access.oidc.keys.key.details" @model={{this.model}}>
-          Details
+          {{t "oidc.details"}}
         </LinkTo>
         <LinkTo data-test-oidc-key-clients @route="vault.cluster.access.oidc.keys.key.clients" @model={{this.model}}>
-          Applications
+          {{t "oidc.page.tabs.applications"}}
         </LinkTo>
       </ul>
     </nav>

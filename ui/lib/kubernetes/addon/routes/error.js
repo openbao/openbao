@@ -8,11 +8,16 @@ import { inject as service } from '@ember/service';
 
 export default class KubernetesErrorRoute extends Route {
   @service secretMountPath;
+  @service intl;
 
   setupController(controller) {
     super.setupController(...arguments);
     controller.breadcrumbs = [
-      { label: 'secrets', route: 'secrets', linkExternal: true },
+      {
+        label: this.intl.t('engines.kubernetesUi.breadcrumbs.secrets'),
+        route: 'secrets',
+        linkExternal: true,
+      },
       {
         label: this.secretMountPath.currentPath,
         route: 'overview',

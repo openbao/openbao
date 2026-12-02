@@ -11,7 +11,7 @@
 <Toolbar>
   <ToolbarActions>
     <ToolbarLink @route="issuers.import" data-test-generate-issuer="import" @model={{(current-mount-path)}}>
-      Import
+      {{t "pki.actions.import"}}
     </ToolbarLink>
     <BasicDropdown @class="popup-menu" @horizontalPosition="auto-right" @verticalPosition="below" as |D|>
       <D.Trigger
@@ -19,11 +19,11 @@
         @htmlTag="button"
         data-test-issuer-generate-dropdown
       >
-        Generate
+        {{t "pki.actions.generate"}}
         <Chevron @direction="down" @isButton={{true}} />
       </D.Trigger>
       <D.Content @defaultClass="popup-menu-content">
-        <nav class="box menu" aria-label="generate options">
+        <nav class="box menu" aria-label={{t "pki.aria.generateOptions"}}>
           <ul class="menu-list">
             <li class="action">
               <LinkTo
@@ -32,7 +32,7 @@
                 data-test-generate-issuer="root"
                 @model={{(current-mount-path)}}
               >
-                Root
+                {{t "pki.rootCertificate"}}
               </LinkTo>
             </li>
             <li class="action">
@@ -42,7 +42,7 @@
                 data-test-generate-issuer="intermediate"
                 @model={{(current-mount-path)}}
               >
-                Intermediate CSR
+                {{t "pki.intermediateCsr"}}
               </LinkTo>
             </li>
           </ul>
@@ -55,9 +55,9 @@
 {{#if this.model.issuersModel.length}}
   <Page::PkiIssuerList @issuers={{this.model.issuersModel}} @mountPoint={{this.mountPoint}} />
 {{else}}
-  <EmptyState @title="PKI not configured" @message={{this.notConfiguredMessage}}>
+  <EmptyState @title={{t "pki.notConfigured"}} @message={{this.notConfiguredMessage}}>
     <LinkTo @route="configuration.create" @model={{(current-mount-path)}}>
-      Configure PKI
+      {{t "pki.configure"}}
     </LinkTo>
   </EmptyState>
 {{/if}}

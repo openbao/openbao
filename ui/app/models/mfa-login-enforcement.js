@@ -12,8 +12,18 @@ import { isPresent } from '@ember/utils';
 import { inject as service } from '@ember/service';
 
 const validations = {
-  name: [{ type: 'presence', message: 'Name is required' }],
-  mfa_methods: [{ type: 'presence', message: 'At least one MFA method is required' }],
+  name: [
+    {
+      type: 'presence',
+      message: (model) => model.intl.t('mfa.enforcement.validation.nameRequired'),
+    },
+  ],
+  mfa_methods: [
+    {
+      type: 'presence',
+      message: (model) => model.intl.t('mfa.enforcement.validation.methodsRequired'),
+    },
+  ],
   targets: [
     {
       validator(model) {
@@ -27,8 +37,7 @@ const validations = {
           isPresent(groupIds)
         );
       },
-      message:
-        "At least one target is required. If you've selected one, click 'Add' to make sure it's added to this enforcement.",
+      message: (model) => model.intl.t('mfa.enforcement.validation.targetsRequired'),
     },
   ],
 };
@@ -36,6 +45,7 @@ const validations = {
 @withModelValidations(validations)
 export default class MfaLoginEnforcementModel extends Model {
   @service store;
+  @service intl;
   @attr('string') name;
   @hasMany('mfa-method', { async: true, inverse: null }) mfa_methods;
   @attr('string') namespace_id;
@@ -86,7 +96,7 @@ export default class MfaLoginEnforcementModel extends Model {
         key: 'auth_method_types',
         icon,
         title: type,
-        subTitle: `All ${type} mounts (${mountCount})`,
+        subTitle: this.intl.t('mfa.enforcement.allMounts', { type, count: mountCount }),
       });
     });
 

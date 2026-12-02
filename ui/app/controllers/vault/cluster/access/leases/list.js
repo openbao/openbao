@@ -15,12 +15,13 @@ export default Controller.extend({
   flashMessages: service(),
   store: service(),
   router: service(),
+  intl: service(),
   clusterController: controller('vault.cluster'),
 
-  backendCrumb: computed('clusterController.model.name', function () {
+  backendCrumb: computed('clusterController.model.name', 'intl.locale', function () {
     return {
-      label: 'leases',
-      text: 'leases',
+      label: this.intl.t('identity.leases.breadcrumb'),
+      text: this.intl.t('identity.leases.breadcrumb'),
       path: 'vault.cluster.access.leases.list-root',
       model: this.clusterController.model.name,
     };
@@ -66,17 +67,17 @@ export default Controller.extend({
     return { id: sharedPrefix };
   }),
 
-  emptyTitle: computed('baseKey.id', 'filter', 'filterIsFolder', function () {
+  emptyTitle: computed('baseKey.id', 'filter', 'filterIsFolder', 'intl.locale', function () {
     const id = this.baseKey.id;
     const filter = this.filter;
     if (id === '') {
-      return 'There are currently no leases.';
+      return this.intl.t('identity.leases.emptyRoot');
     }
     if (this.filterIsFolder) {
       if (filter === id) {
-        return `There are no leases under &quot;${filter}&quot;.`;
+        return this.intl.t('identity.leases.emptyUnder', { filter });
       } else {
-        return `We couldn't find a prefix matching &quot;${filter}&quot;.`;
+        return this.intl.t('identity.leases.noPrefixMatch', { filter });
       }
     }
     return '';
@@ -103,14 +104,12 @@ export default Controller.extend({
       fn.call(adapter, prefix)
         .then(() => {
           return transitionToSafe(this.router, 'vault.cluster.access.leases.list-root').then(() => {
-            this.flashMessages.success(`All of the leases under ${prefix} will be revoked.`);
+            this.flashMessages.success(this.intl.t('identity.leases.revoked', { prefix }));
           });
         })
         .catch((e) => {
           const errString = e.errors.join('.');
-          this.flashMessages.danger(
-            `There was an error attempting to revoke the prefix: ${prefix}. ${errString}.`
-          );
+          this.flashMessages.danger(this.intl.t('identity.leases.revokeError', { prefix, error: errString }));
         });
     },
   },

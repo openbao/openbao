@@ -1,8 +1,8 @@
 <div class="field">
   <TtlPicker
-    @label="Wrap response"
-    @helperTextDisabled="Will not wrap response"
-    @helperTextEnabled="Will wrap response with a lease of"
+    @label={{t "common.wrapResponse"}}
+    @helperTextDisabled={{t "common.willNotWrap"}}
+    @helperTextEnabled={{t "common.willWrapWith"}}
     @initialEnabled={{true}}
     @initialValue="30m"
     @onChange={{this.changedValue}}

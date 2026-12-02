@@ -1,11 +1,11 @@
 <PageHeader as |p|>
   <p.top>
-    <nav class="breadcrumb" aria-label="breadcrumb">
+    <nav class="breadcrumb" aria-label={{t "common.breadcrumbsAria"}}>
       <ul>
         <li>
           <span class="sep">&#x0002f;</span>
           <LinkTo @route="vault.cluster.access.mfa.enforcements.index">
-            Enforcements
+            {{t "mfa.nav.enforcements"}}
           </LinkTo>
         </li>
       </ul>
@@ -19,21 +19,21 @@
   </p.levelLeft>
 </PageHeader>
 <div class="tabs-container box is-sideless is-fullwidth is-paddingless is-marginless">
-  <nav class="tabs" aria-label="Enforcement tabs">
+  <nav class="tabs" aria-label={{t "mfa.enforcement.tabsAria"}}>
     <ul>
       <LinkTo
         @route="vault.cluster.access.mfa.enforcements.enforcement"
         @query={{hash tab="targets"}}
         data-test-tab="targets"
       >
-        Targets
+        {{t "mfa.enforcement.targetsTab"}}
       </LinkTo>
       <LinkTo
         @route="vault.cluster.access.mfa.enforcements.enforcement"
         @query={{hash tab="methods"}}
         data-test-tab="methods"
       >
-        Methods
+        {{t "mfa.nav.methods"}}
       </LinkTo>
     </ul>
   </nav>
@@ -46,7 +46,7 @@
       type="button"
       data-test-enforcement-delete
     >
-      Delete
+      {{t "common.delete"}}
     </button>
     <div class="toolbar-separator"></div>
     <ToolbarLink
@@ -54,7 +54,7 @@
       @model={{this.model.id}}
       data-test-enforcement-edit
     >
-      Edit enforcement
+      {{t "mfa.enforcement.editTitle"}}
     </ToolbarLink>
   </ToolbarActions>
 </Toolbar>
@@ -86,11 +86,11 @@
             <div class="level-right is-flex is-paddingless is-marginless">
               <div class="level-item">
                 <PopupMenu>
-                  <nav class="menu" aria-label="Enforcement target more menu">
+                  <nav class="menu" aria-label={{t "mfa.enforcement.targetMenuAria"}}>
                     <ul class="menu-list">
                       <li>
                         <LinkTo @route={{target.link}} @models={{target.linkModels}} data-test-target-link={{target.title}}>
-                          Details
+                          {{t "common.details"}}
                         </LinkTo>
                       </li>
                     </ul>
@@ -103,10 +103,7 @@
       </LinkedBlock>
     {{/each}}
   {{else}}
-    <EmptyState
-      @title="No target exists for this enforcement"
-      @message="A target might have been deleted after the enforcement was created."
-    />
+    <EmptyState @title={{t "mfa.enforcement.emptyTargetsTitle"}} @message={{t "mfa.enforcement.emptyTargetsMessage"}} />
   {{/if}}
 {{else if (eq this.tab "methods")}}
   {{#each this.model.mfa_methods as |method|}}
@@ -115,20 +112,20 @@
 {{/if}}
 
 <ConfirmationModal
-  @title="Delete enforcement?"
+  @title={{t "mfa.deleteEnforcement"}}
   @confirmText={{this.model.name}}
-  @toConfirmMsg="deleting the transformation."
-  @buttonText="Delete"
+  @toConfirmMsg={{t "mfa.enforcement.deleteConfirmSuffix"}}
+  @buttonText={{t "common.delete"}}
   @isActive={{this.showDeleteConfirmation}}
   @onClose={{action (mut this.showDeleteConfirmation) false}}
   @onConfirm={{this.delete}}
 >
   <p class="has-bottom-margin-m">
-    Deleting the
+    {{t "mfa.enforcement.deleteBodyBefore"}}
     <strong>{{this.model.name}}</strong>
-    enforcement will mean that the MFA method that depends on it will no longer enforce multi-factor authentication.
+    {{t "mfa.enforcement.deleteBodyAfter"}}
     <br /><br />
-    Deleting this enforcement cannot be undone; it will have to be recreated.
+    {{t "mfa.enforcement.deleteBodyWarning"}}
   </p>
   <MessageError @model={{this.model}} @errorMessage={{this.deleteError}} />
 </ConfirmationModal>

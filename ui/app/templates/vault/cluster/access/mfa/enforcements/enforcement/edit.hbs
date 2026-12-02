@@ -1,4 +1,4 @@
-<Mfa::MfaLoginEnforcementHeader @heading="Update enforcement" />
+<Mfa::MfaLoginEnforcementHeader @heading={{t "mfa.enforcement.updateTitle"}} />
 <Mfa::MfaLoginEnforcementForm
   @model={{this.model}}
   @onSave={{transition-to "vault.cluster.access.mfa.enforcements.enforcement" this.model.name}}

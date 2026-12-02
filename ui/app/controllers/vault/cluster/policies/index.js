@@ -9,6 +9,7 @@ import Controller from '@ember/controller';
 
 export default Controller.extend({
   flashMessages: service(),
+  intl: service(),
 
   queryParams: {
     page: 'page',
@@ -61,12 +62,16 @@ export default Controller.extend({
         .then(() => {
           // this will clear the dataset cache on the store
           this.send('reload');
-          flash.success(`${policyType.toUpperCase()} policy "${name}" was successfully deleted.`);
+          flash.success(this.intl.t('policies.deleted', { type: policyType.toUpperCase(), name }));
         })
         .catch((e) => {
           const errors = e.errors ? e.errors.join('') : e.message;
           flash.danger(
-            `There was an error deleting the ${policyType.toUpperCase()} policy "${name}": ${errors}.`
+            this.intl.t('policies.deleteError', {
+              type: policyType.toUpperCase(),
+              name,
+              error: errors,
+            })
           );
         });
     },

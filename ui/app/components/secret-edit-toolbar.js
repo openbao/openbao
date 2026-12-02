@@ -48,6 +48,7 @@ import { tracked } from '@glimmer/tracking';
 export default class SecretEditToolbar extends Component {
   @service store;
   @service flashMessages;
+  @service intl;
 
   @tracked wrappedData = null;
   @tracked isWrapping = false;
@@ -63,13 +64,13 @@ export default class SecretEditToolbar extends Component {
 
   @action
   handleCopyError() {
-    this.flashMessages.danger('Could Not Copy Wrapped Data');
+    this.flashMessages.danger(this.intl.t('tools.wrappedDataCopyError'));
     this.send('clearWrappedData');
   }
 
   @action
   handleCopySuccess() {
-    this.flashMessages.success('Copied Wrapped Data!');
+    this.flashMessages.success(this.intl.t('tools.consoleCopied'));
     this.send('clearWrappedData');
   }
 
@@ -82,10 +83,10 @@ export default class SecretEditToolbar extends Component {
         .queryRecord(this.args.modelForData.id, { wrapTTL: 1800 })
         .then((resp) => {
           this.wrappedData = resp.wrap_info.token;
-          this.flashMessages.success('Secret Successfully Wrapped!');
+          this.flashMessages.success(this.intl.t('tools.secretWrapped'));
         })
         .catch(() => {
-          this.flashMessages.danger('Could Not Wrap Secret');
+          this.flashMessages.danger(this.intl.t('secrets.wrapError'));
         })
         .finally(() => {
           this.isWrapping = false;
@@ -100,10 +101,10 @@ export default class SecretEditToolbar extends Component {
         })
         .then((resp) => {
           this.wrappedData = resp.wrap_info.token;
-          this.flashMessages.success('Secret Successfully Wrapped!');
+          this.flashMessages.success(this.intl.t('tools.secretWrapped'));
         })
         .catch(() => {
-          this.flashMessages.danger('Could Not Wrap Secret');
+          this.flashMessages.danger(this.intl.t('secrets.wrapError'));
         })
         .finally(() => {
           this.isWrapping = false;

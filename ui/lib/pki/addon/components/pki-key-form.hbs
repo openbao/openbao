@@ -1,7 +1,7 @@
 <form {{on "submit" (perform this.save)}}>
   <div class="box is-sideless is-fullwidth is-marginless">
     <MessageError @errorMessage={{this.errorBanner}} class="has-top-margin-s" />
-    <NamespaceReminder @mode={{if @model.isNew "generate" "update"}} @noun="PKI key" />
+    <NamespaceReminder @mode={{if @model.isNew "generate" "edit"}} @noun={{t "pki.nouns.pkiKey"}} />
     {{#if @model.isNew}}
       {{#each @model.formFieldGroups as |fieldGroup|}}
         {{#each-in fieldGroup as |group fields|}}
@@ -37,7 +37,7 @@
       disabled={{this.save.isRunning}}
       data-test-pki-key-save
     >
-      {{if @model.isNew "Generate key" "Edit key"}}
+      {{if @model.isNew (t "pki.titles.generateKey") (t "pki.titles.editKey")}}
     </button>
     <button
       type="button"
@@ -46,7 +46,7 @@
       {{on "click" @onCancel}}
       data-test-pki-key-cancel
     >
-      Cancel
+      {{t "common.cancel"}}
     </button>
     {{#if this.invalidFormAlert}}
       <div class="control">

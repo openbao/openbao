@@ -13,14 +13,14 @@
     </D.Trigger>
     <D.Content @defaultClass="namespace-picker-content">
       <div class="is-mobile level-left">
-        <h5 class="list-header">Current namespace</h5>
+        <h5 class="list-header">{{t "common.currentNamespace"}}</h5>
       </div>
       <div class="namespace-header-bar level is-mobile">
         <div class="level-left">
           <header>
             <div class="level is-mobile namespace-link">
               <span class="level-left" data-test-current-namespace>
-                {{if this.namespacePath (concat this.namespacePath "/") "root"}}
+                {{if this.namespacePath (concat this.namespacePath "/") (t "common.rootNamespaceLabel")}}
               </span>
             </div>
           </header>
@@ -39,7 +39,7 @@
               <Chevron @direction="left" @class="has-text-grey" />
             </NamespaceLink>
           {{/unless}}
-          <h5 class="list-header">Namespaces</h5>
+          <h5 class="list-header">{{t "access.namespaces"}}</h5>
         </div>
         {{#if (includes "" this.lastMenuLeaves)}}
           {{! leaf is '' which is the root namespace, and then we need to iterate the root leaves }}
@@ -73,7 +73,7 @@
             <div class="level">
               <span class="level-left">
                 <LinkTo @route="vault.cluster.access.namespaces" class="is-block namespace-link namespace-manage-link">
-                  Manage Namespaces
+                  {{t "common.manageNamespaces"}}
                 </LinkTo>
               </span>
               <span class="level-right">
@@ -81,7 +81,7 @@
                   type="button"
                   class="button is-ghost icon has-right-margin-m"
                   data-test-refresh-namespaces
-                  title="Reload"
+                  title={{t "common.reload"}}
                   onclick={{action "refreshNamespaceList"}}
                 >
                   <Icon @name="reload" class="has-text-grey" />

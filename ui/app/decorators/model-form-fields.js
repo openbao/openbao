@@ -5,6 +5,7 @@
 
 import { getOwner } from '@ember/owner';
 import fieldToAttrs, { expandAttributeMeta } from 'vault/utils/field-to-attrs';
+import { translateModelFields, translateModelFieldGroups } from 'vault/utils/translate-model-fields';
 import Model from '@ember-data/model';
 
 /**
@@ -29,16 +30,31 @@ export function withFormFields(propertyNames, groupPropertyNames) {
       constructor() {
         super(...arguments);
         if (propertyNames) {
-          this.formFields = expandAttributeMeta(this, propertyNames);
+          this._formFields = expandAttributeMeta(this, propertyNames);
         }
         if (groupPropertyNames) {
-          this.formFieldGroups = fieldToAttrs(this, groupPropertyNames);
+          this._formFieldGroups = fieldToAttrs(this, groupPropertyNames);
         }
 
         const schemas = getOwner(this).lookup('service:store').getSchemaDefinitionService();
         const attrs = schemas.attributesDefinitionFor({ type: this.constructor.modelName });
-        const allFields = Object.keys(attrs);
-        this.allFields = expandAttributeMeta(this, allFields);
+        this._allFields = expandAttributeMeta(this, Object.keys(attrs));
+      }
+
+      get _intl() {
+        return getOwner(this).lookup('service:intl');
+      }
+
+      get formFields() {
+        return translateModelFields(this._formFields, this._intl);
+      }
+
+      get formFieldGroups() {
+        return translateModelFieldGroups(this._formFieldGroups, this._intl);
+      }
+
+      get allFields() {
+        return translateModelFields(this._allFields, this._intl);
       }
     };
   };

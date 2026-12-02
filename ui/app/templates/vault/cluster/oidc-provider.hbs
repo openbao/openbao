@@ -15,8 +15,8 @@
         />
       {{else if this.model.redirectUrl}}
         <VaultLogoSpinner />
-        <p>If you are not automatically redirected,
-          <a href={{this.model.redirectUrl}} data-test-oidc-redirect>click here to go back to app.</a></p>
+        <p>{{t "oidc.redirectNotice"}}
+          <a href={{this.model.redirectUrl}} data-test-oidc-redirect>{{t "oidc.redirectClickHere"}}</a></p>
       {{else}}
         <VaultLogoSpinner />
       {{/if}}

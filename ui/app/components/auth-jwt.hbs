@@ -3,11 +3,11 @@
   {{on "submit" (fn (if this.isOIDC (action "startOIDCAuth") @onSubmit) (hash role=this.roleName jwt=this.jwt))}}
 >
   <div class="field">
-    <label for="role" class="is-label">Role</label>
+    <label for="role" class="is-label">{{t "auth.role"}}</label>
     <div class="control">
       <input
         value={{@roleName}}
-        placeholder="Default"
+        placeholder={{t "auth.defaultRole"}}
         oninput={{perform this.fetchRole value="target.value"}}
         autocomplete="off"
         spellcheck="false"
@@ -18,16 +18,11 @@
         data-test-role
       />
     </div>
-    <AlertInline
-      @sizeSmall={{true}}
-      @paddingTop={{true}}
-      @type="info"
-      @message="Leave blank to sign in with the default role if one is configured"
-    />
+    <AlertInline @sizeSmall={{true}} @paddingTop={{true}} @type="info" @message={{t "auth.defaultRoleHint"}} />
   </div>
   {{#unless this.isOIDC}}
     <div class="field">
-      <label for="token" class="is-label">JWT Token</label>
+      <label for="token" class="is-label">{{t "auth.jwtToken"}}</label>
       <div class="control">
         <Input
           @type="password"
@@ -55,11 +50,11 @@
       {{#if this.role.providerButtonComponent}}
         {{component this.role.providerButtonComponent}}
       {{else}}
-        Sign in with
-        {{or this.role.providerName "OIDC Provider"}}
+        {{t "auth.signInWith"}}
+        {{or this.role.providerName (t "auth.oidcProvider")}}
       {{/if}}
     {{else}}
-      Sign In
+      {{t "auth.signIn"}}
     {{/if}}
   </button>
 </form>

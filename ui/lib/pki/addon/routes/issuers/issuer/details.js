@@ -9,6 +9,7 @@ import { verifyCertificates } from 'vault/utils/parse-pki-cert';
 import { hash } from 'rsvp';
 
 export default class PkiIssuerDetailsRoute extends Route {
+  @service intl;
   @service store;
   @service secretMountPath;
 
@@ -25,13 +26,17 @@ export default class PkiIssuerDetailsRoute extends Route {
   setupController(controller, resolvedModel) {
     super.setupController(controller, resolvedModel);
     controller.breadcrumbs = [
-      { label: 'secrets', route: 'secrets', linkExternal: true },
+      { label: this.intl.t('secrets.tabLabel'), route: 'secrets', linkExternal: true },
       {
         label: this.secretMountPath.currentPath,
         route: 'overview',
         models: [this.secretMountPath.currentPath],
       },
-      { label: 'issuers', route: 'issuers.index', models: [this.secretMountPath.currentPath] },
+      {
+        label: this.intl.t('pki.issuers'),
+        route: 'issuers.index',
+        models: [this.secretMountPath.currentPath],
+      },
       { label: resolvedModel.issuer.id },
     ];
   }

@@ -27,6 +27,7 @@ import transitionToSafe from 'vault/utils/transition-to-safe';
  */
 
 export default class SecretEditMetadata extends Component {
+  @service intl;
   @service router;
   @service store;
 
@@ -58,7 +59,7 @@ export default class SecretEditMetadata extends Component {
         const regex = /^[^\\]+$/g; // looking for a backward slash
         if (!value.match(regex)) {
           state[name] = {
-            errors: ['Custom values cannot contain a backward slash.'],
+            errors: [this.intl.t('secrets.customMetadataBackslash')],
             isValid: false,
           };
         }

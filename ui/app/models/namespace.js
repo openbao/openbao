@@ -4,13 +4,16 @@
  */
 
 import Model, { attr } from '@ember-data/model';
+import { inject as service } from '@ember/service';
 import { withExpandedAttributes } from 'vault/decorators/model-expanded-attributes';
 
 @withExpandedAttributes()
 export default class NamespaceModel extends Model {
+  @service intl;
+
   @attr('string', {
     validationAttr: 'pathIsValid',
-    invalidMessage: 'You have entered and invalid path please only include letters, numbers, -, ., and _.',
+    labelKey: 'identity.namespaces.path',
   })
   path;
 
@@ -19,6 +22,15 @@ export default class NamespaceModel extends Model {
   }
 
   get fields() {
-    return ['path'].map((f) => this.allByKey[f]);
+    const field = this.allByKey['path'];
+    return [
+      {
+        ...field,
+        options: {
+          ...(field.options || {}),
+          invalidMessage: this.intl.t('identity.namespaces.pathInvalid'),
+        },
+      },
+    ];
   }
 }

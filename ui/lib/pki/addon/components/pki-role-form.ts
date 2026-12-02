@@ -11,6 +11,7 @@ import { action } from '@ember/object';
 import errorMessage from 'vault/utils/error-message';
 import type Store from '@ember-data/store';
 import type FlashMessageService from 'vault/services/flash-messages';
+import type IntlService from 'ember-intl/services/intl';
 import type SecretMountPathService from 'vault/services/secret-mount-path';
 import type PkiRoleModel from 'vault/models/pki/role';
 import type PkiIssuerModel from 'vault/models/pki/issuer';
@@ -41,6 +42,7 @@ interface Args {
 export default class PkiRoleForm extends Component<Args> {
   @service declare readonly store: Store;
   @service declare readonly flashMessages: FlashMessageService;
+  @service declare readonly intl: IntlService;
   @service declare readonly secretMountPath: SecretMountPathService;
 
   @tracked errorBanner = '';
@@ -70,12 +72,14 @@ export default class PkiRoleForm extends Component<Args> {
       if (isValid) {
         const { isNew, name } = this.args.role;
         yield this.args.role.save();
-        this.flashMessages.success(`Successfully ${isNew ? 'created' : 'updated'} the role ${name}.`);
+        this.flashMessages.success(
+          this.intl.t(isNew ? 'pki.messages.roleCreated' : 'pki.messages.roleUpdated', { name })
+        );
         this.args.onSave();
       }
     } catch (error) {
       this.errorBanner = errorMessage(error);
-      this.invalidFormAlert = 'There was an error submitting this form.';
+      this.invalidFormAlert = this.intl.t('pki.errors.submitForm');
     }
   }
 

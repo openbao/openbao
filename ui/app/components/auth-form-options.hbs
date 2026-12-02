@@ -4,7 +4,7 @@
     {{#if this.isOpen}}
       <div class="field">
         <label for="custom-path" class="is-label">
-          Mount path
+          {{t "access.mount.mountPath"}}
         </label>
         <div class="control">
           <input
@@ -17,12 +17,7 @@
             data-test-auth-form-mount-path
           />
         </div>
-        <AlertInline
-          @sizeSmall={{true}}
-          @paddingTop={{true}}
-          @type="info"
-          @message="If this backend was mounted using a non-default path, enter it here."
-        />
+        <AlertInline @sizeSmall={{true}} @paddingTop={{true}} @type="info" @message={{t "access.mount.mountPathHelp"}} />
       </div>
     {{/if}}
   </div>

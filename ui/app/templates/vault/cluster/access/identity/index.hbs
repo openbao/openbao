@@ -23,7 +23,7 @@
         </div>
         <div class="column is-3 is-hidden-mobile">
           {{#if item.aliases.length}}
-            {{pluralize item.aliases.length "alias"}}
+            {{t "identity.aliasCount" count=item.aliases.length}}
           {{/if}}
         </div>
         <div class="column has-text-right">
@@ -33,13 +33,13 @@
                 <ul class="menu-list">
                   <li class="action">
                     <LinkTo @route="vault.cluster.access.identity.show" @models={{array item.id "details"}}>
-                      Details
+                      {{t "common.details"}}
                     </LinkTo>
                   </li>
                   {{#if (or item.isReloading item.updatePath.isPending item.aliasPath.isPending)}}
                     <li class="action">
                       <button disabled type="button" class="link button is-loading is-transparent">
-                        loading
+                        {{t "common.loadingLower"}}
                       </button>
                     </li>
                   {{else}}
@@ -49,28 +49,28 @@
                           @route="vault.cluster.access.identity.aliases.add"
                           @models={{array (pluralize this.identityType) item.id}}
                         >
-                          Create alias
+                          {{t "identity.createAlias"}}
                         </LinkTo>
                       </li>
                     {{/if}}
                     {{#if item.canEdit}}
                       <li class="action">
                         <LinkTo @route="vault.cluster.access.identity.edit" @model={{item.id}}>
-                          Edit
+                          {{t "common.edit"}}
                         </LinkTo>
                       </li>
                       <li class="action">
                         {{#if item.disabled}}
                           <button type="button" {{action "toggleDisabled" item}} class="link">
-                            Enable
+                            {{t "identity.enable"}}
                           </button>
                         {{else if (eq this.identityType "entity")}}
                           <c.Message
                             @id="{{item.id}}-disable"
-                            @triggerText="Disable"
-                            @message="Associated tokens will not be revoked, but cannot be used"
-                            @title="Disable this?"
-                            @confirmButtonText="Disable"
+                            @triggerText={{t "identity.disable"}}
+                            @message={{t "identity.disableMessage"}}
+                            @title={{t "identity.disableTitle"}}
+                            @confirmButtonText={{t "identity.disable"}}
                             @onConfirm={{action "toggleDisabled" item}}
                             data-test-engine-disable="true"
                           />
@@ -100,14 +100,15 @@
   {{/if}}
 {{else}}
   <EmptyState
-    @title="No {{pluralize this.identityType}} yet"
-    @message="A list of {{pluralize
-      this.identityType
-    }} in this namespace will be listed here. Create your first {{this.identityType}} to get started."
+    @title={{t "identity.empty.listTitle" items=(t (concat "identity.types." this.identityType ".pluralLower"))}}
+    @message={{t
+      "identity.empty.listMessage"
+      items=(t (concat "identity.types." this.identityType ".pluralLower"))
+      type=(t (concat "identity.types." this.identityType ".accusative"))
+    }}
   >
     <LinkTo @route="vault.cluster.access.identity.create" @model={{pluralize this.identityType}} class="link">
-      Create
-      {{this.identityType}}
+      {{t "identity.createTitle" type=(t (concat "identity.types." this.identityType ".accusative"))}}
     </LinkTo>
     {{! TODO Add a link to a tutorial for 'auth-methods/identity' }}
   </EmptyState>

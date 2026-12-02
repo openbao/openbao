@@ -17,9 +17,9 @@
             {{@attr.options.subText}}
             {{#if @attr.options.docLink}}
               <DocLink @path={{@attr.options.docLink}}>
-                See our documentation
+                {{t "common.seeDocumentation"}}
               </DocLink>
-              for help.
+              {{t "common.forHelp"}}
             {{/if}}
           </p>
         {{/if}}
@@ -32,7 +32,7 @@
           @checked={{this.showTestValue}}
           @onChange={{this.toggleTestValue}}
         >
-          <span class="has-text-grey">Validation</span>
+          <span class="has-text-grey">{{t "common.validation"}}</span>
         </Toggle>
       </div>
     </div>
@@ -68,21 +68,14 @@
     {{#if this.testValue}}
       <div data-test-regex-validation-message>
         {{#if (not @value)}}
-          <AlertInline
-            @type="warning"
-            @message={{concat
-              "A pattern has not been entered. Enter a pattern to check this "
-              (lowercase this.testInputLabel)
-              " against it."
-            }}
-          />
+          <AlertInline @type="warning" @message={{t "common.regexPatternMissing" label=(lowercase this.testInputLabel)}} />
         {{else if this.regexError}}
-          <AlertInline @type="danger" @message="This test string does not match the pattern regex." />
+          <AlertInline @type="danger" @message={{t "common.regexMismatch"}} />
         {{else}}
           <div class="message-inline">
             <Icon @name="check-circle-fill" class="has-text-success" />
             <p data-test-inline-success-message>
-              This test string matches the pattern regex.
+              {{t "common.regexMatch"}}
             </p>
           </div>
         {{/if}}
@@ -92,7 +85,7 @@
 {{/if}}
 {{#if @showGroups}}
   <div class="has-top-margin-l">
-    <label class="is-label">Groups</label>
+    <label class="is-label">{{t "common.groups"}}</label>
     {{! check with design but should likely show a placeholder if testValue is blank }}
     {{#if (and @value this.testValue (not this.regexError))}}
       <div class="regex-group">
@@ -107,7 +100,7 @@
       </div>
     {{else}}
       <p class="sub-text" data-test-regex-validator-groups-placeholder>
-        Enter pattern and test string to show groupings.
+        {{t "common.regexHint"}}
       </p>
     {{/if}}
   </div>

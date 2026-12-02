@@ -3,9 +3,12 @@
  * SPDX-License-Identifier: MPL-2.0
  */
 
+import { inject as service } from '@ember/service';
 import ShowRoute from './show';
 
 export default ShowRoute.extend({
+  intl: service(),
+
   actions: {
     willTransition(transition) {
       const model = this.currentModel;
@@ -13,11 +16,7 @@ export default ShowRoute.extend({
         return true;
       }
       if (model.hasDirtyAttributes) {
-        if (
-          window.confirm(
-            'You have unsaved changes. Navigating away will discard these changes. Are you sure you want to discard your changes?'
-          )
-        ) {
+        if (window.confirm(this.intl.t('common.unsavedChanges'))) {
           return true;
         } else {
           transition.abort();

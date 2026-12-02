@@ -1,11 +1,10 @@
 <WizardSection
-  @headerText="TLS Certificates"
+  @headerText={{t "auth.wizard.headers.cert"}}
   @headerIcon="certificate"
-  @docText="Docs: TLS Certificates Authentication"
+  @docText={{t "engines.wizard.docs" name=(t "auth.wizard.docsName.cert")}}
   @docPath="/docs/auth/cert.html"
 >
   <p>
-    The TLS Certificates Auth Method allows authentication using SSL/TLS client certificates which are either signed by a CA
-    or self-signed. CA certificates are associated with a role.
+    {{t "auth.wizard.descriptions.cert"}}
   </p>
 </WizardSection>

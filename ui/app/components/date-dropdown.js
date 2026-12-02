@@ -6,7 +6,8 @@
 import Component from '@glimmer/component';
 import { action } from '@ember/object';
 import { tracked } from '@glimmer/tracking';
-import { ARRAY_OF_MONTHS } from 'core/utils/date-formatters';
+import { inject as service } from '@ember/service';
+import { getMonthNames } from 'core/utils/date-formatters';
 import timestamp from 'core/utils/timestamp';
 /**
  * @module DateDropdown
@@ -24,10 +25,11 @@ import timestamp from 'core/utils/timestamp';
  * @param {function} [validateDate] - parent function to validate date selection, receives date object and returns an error message that's passed to the inline alert
  */
 export default class DateDropdown extends Component {
+  @service intl;
+
   currentDate = timestamp.now();
   currentYear = this.currentDate.getFullYear(); // integer of year
   currentMonthIdx = this.currentDate.getMonth(); // integer of month, 0 indexed
-  dropdownMonths = ARRAY_OF_MONTHS.map((m, i) => ({ name: m, index: i }));
   dropdownYears = Array.from({ length: 5 }, (item, i) => this.currentYear - i);
 
   @tracked maxMonthIdx = 11; // disables months with index greater than this number, initially all months are selectable
@@ -35,6 +37,10 @@ export default class DateDropdown extends Component {
   @tracked selectedMonth = null;
   @tracked selectedYear = null;
   @tracked invalidDate = null;
+
+  get dropdownMonths() {
+    return getMonthNames(this.intl.primaryLocale).map((m, i) => ({ name: m, index: i }));
+  }
 
   @action
   selectMonth(month, dropdown) {

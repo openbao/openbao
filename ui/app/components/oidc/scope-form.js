@@ -26,6 +26,7 @@ import { inject as service } from '@ember/service';
 
 export default class OidcScopeFormComponent extends Component {
   @service flashMessages;
+  @service intl;
   @tracked errorBanner;
   @tracked invalidFormAlert;
   @tracked modelValidations;
@@ -49,13 +50,19 @@ export default class OidcScopeFormComponent extends Component {
       if (isValid) {
         const { isNew, name } = this.args.model;
         yield this.args.model.save();
-        this.flashMessages.success(`Successfully ${isNew ? 'created' : 'updated'} the scope ${name}.`);
+        this.flashMessages.success(
+          this.intl.t('oidc.saveSuccess', {
+            action: this.intl.t(`oidc.actions.scope.${isNew ? 'created' : 'updated'}`),
+            entity: this.intl.t('oidc.entities.scope'),
+            name,
+          })
+        );
         this.args.onSave();
       }
     } catch (error) {
       const message = error.errors ? error.errors.join('. ') : error.message;
       this.errorBanner = message;
-      this.invalidFormAlert = 'There was an error submitting this form.';
+      this.invalidFormAlert = this.intl.t('oidc.messages.submitError');
     }
   }
   @action

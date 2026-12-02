@@ -4,6 +4,7 @@
  */
 
 import Component from '@glimmer/component';
+import { inject as service } from '@ember/service';
 
 /**
  * @module InfoTable
@@ -23,7 +24,9 @@ import Component from '@glimmer/component';
  */
 
 export default class InfoTable extends Component {
+  @service intl;
+
   get title() {
-    return this.args.title || 'Info Table';
+    return this.args.title || this.intl.t('common.infoTable');
   }
 }

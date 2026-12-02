@@ -11,6 +11,7 @@ import commonPrefix from 'core/utils/common-prefix';
 
 export default Controller.extend({
   flashMessages: service(),
+  intl: service(),
   queryParams: {
     page: 'page',
     pageFilter: 'pageFilter',
@@ -62,35 +63,43 @@ export default Controller.extend({
     },
 
     delete(model) {
-      const type = model.identityType;
+      const type = this.intl.t(`identity.types.${model.identityType}.singularLower`);
       const id = model.id;
       return model
         .destroyRecord()
         .then(() => {
           this.send('reload');
-          this.flashMessages.success(`Successfully deleted ${type}: ${id}`);
+          this.flashMessages.success(this.intl.t('identity.deleted', { type, id }));
         })
         .catch((e) => {
           this.flashMessages.success(
-            `There was a problem deleting ${type}: ${id} - ${e.errors.join(' ') || e.message}`
+            this.intl.t('identity.messages.deleteError', {
+              type,
+              id,
+              error: e.errors.join(' ') || e.message,
+            })
           );
         });
     },
 
     toggleDisabled(model) {
-      const action = model.disabled ? ['enabled', 'enabling'] : ['disabled', 'disabling'];
-      const type = model.identityType;
+      const isEnabling = model.disabled;
       const id = model.id;
       model.toggleProperty('disabled');
 
       model
         .save()
         .then(() => {
-          this.flashMessages.success(`Successfully ${action[0]} ${type}: ${id}`);
+          this.flashMessages.success(
+            this.intl.t(isEnabling ? 'identity.entityEnabled' : 'identity.entityDisabled', { id })
+          );
         })
         .catch((e) => {
           this.flashMessages.success(
-            `There was a problem ${action[1]} ${type}: ${id} - ${e.errors.join(' ') || e.message}`
+            this.intl.t(isEnabling ? 'identity.entityEnableError' : 'identity.entityDisableError', {
+              id,
+              error: e.errors.join(' ') || e.message,
+            })
           );
         });
     },

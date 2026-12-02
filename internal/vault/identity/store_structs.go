@@ -101,7 +101,7 @@ type IdentityStore struct {
 	DeviceAuthorizationLimits DeviceAuthorizationLimits
 
 	// oidcDeviceVerificationFailures counts invalid user codes submitted to
-	// the authorization endpoint, per entity and per namespace.
+	// the authorization endpoint per entity.
 	oidcDeviceVerificationFailures *zcache.Cache[string, uint32]
 
 	// DeviceVerificationLimits limits invalid user code submissions.

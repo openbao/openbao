@@ -56,7 +56,8 @@ start with the logical UUID and end with a version number, for example:
 `12345678-abcd-abcd-abef-123456789012-v1`.
 Thus, from the namespace record, we get a mapping logical UUID -> 
 physical UUID.  In addition, we should add a field "stagingStatus" which 
-contains status information like "locked", "failed", "completed" or "retired".
+can be empty or contains one of the following status information:
+"locked", "failed", "completed" or "retired".
 For reading the namespace record, the parent namespace must be unsealed, which is
 considered as prerequisite for namespace replacement operations.
 

@@ -11,7 +11,6 @@ import (
 
 	log "github.com/hashicorp/go-hclog"
 	metrics "github.com/hashicorp/go-metrics/compat"
-	"github.com/openbao/openbao/v2/internal/helper/timeutil"
 )
 
 // GaugeLabelValues is one gauge in a set sharing a single key, that
@@ -61,7 +60,7 @@ type GaugeCollectionProcess struct {
 	maxGaugeCardinality int
 
 	// time source
-	clock timeutil.Clock
+	clock Clock
 }
 
 // NewGaugeCollectionProcess creates a new collection process for the callback
@@ -86,7 +85,7 @@ func NewGaugeCollectionProcess(
 		gaugeInterval,
 		maxGaugeCardinality,
 		logger,
-		timeutil.DefaultClock{},
+		DefaultClock{},
 	)
 }
 
@@ -109,7 +108,7 @@ func (m *ClusterMetricSink) NewGaugeCollectionProcess(
 		m.GaugeInterval,
 		m.MaxGaugeCardinality,
 		logger,
-		timeutil.DefaultClock{},
+		DefaultClock{},
 	)
 }
 
@@ -122,7 +121,7 @@ func newGaugeCollectionProcessWithClock(
 	gaugeInterval time.Duration,
 	maxGaugeCardinality int,
 	logger log.Logger,
-	clock timeutil.Clock,
+	clock Clock,
 ) (*GaugeCollectionProcess, error) {
 	process := &GaugeCollectionProcess{
 		stop:                make(chan struct{}, 1),

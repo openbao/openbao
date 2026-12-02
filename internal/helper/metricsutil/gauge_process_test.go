@@ -15,7 +15,6 @@ import (
 
 	log "github.com/hashicorp/go-hclog"
 	metrics "github.com/hashicorp/go-metrics/compat"
-	"github.com/openbao/openbao/v2/internal/helper/timeutil"
 	"github.com/stretchr/testify/require"
 )
 
@@ -26,10 +25,10 @@ import (
 type SimulatedTime struct {
 	now           time.Time
 	tickerBarrier chan *SimulatedTicker
-	timeutil.DefaultClock
+	DefaultClock
 }
 
-var _ timeutil.Clock = &SimulatedTime{}
+var _ Clock = &SimulatedTime{}
 
 type SimulatedTicker struct {
 	ticker   *time.Ticker
@@ -119,7 +118,7 @@ func TestGauge_Creation(t *testing.T) {
 	)
 	require.NoError(t, err)
 
-	if _, ok := p.clock.(timeutil.DefaultClock); !ok {
+	if _, ok := p.clock.(DefaultClock); !ok {
 		t.Error("Default clock not installed.")
 	}
 

@@ -215,11 +215,10 @@ func TestSystemBackend_mounts(t *testing.T) {
 	// copy what's given
 	exp := map[string]any{
 		"secret/": map[string]any{
-			"type":                    "kv",
-			"external_entropy_access": false,
-			"description":             "key/value secret storage",
-			"accessor":                resp.Data["secret/"].(map[string]any)["accessor"],
-			"uuid":                    resp.Data["secret/"].(map[string]any)["uuid"],
+			"type":        "kv",
+			"description": "key/value secret storage",
+			"accessor":    resp.Data["secret/"].(map[string]any)["accessor"],
+			"uuid":        resp.Data["secret/"].(map[string]any)["uuid"],
 			"config": map[string]any{
 				"default_lease_ttl": resp.Data["secret/"].(map[string]any)["config"].(map[string]any)["default_lease_ttl"].(int64),
 				"max_lease_ttl":     resp.Data["secret/"].(map[string]any)["config"].(map[string]any)["max_lease_ttl"].(int64),
@@ -236,11 +235,10 @@ func TestSystemBackend_mounts(t *testing.T) {
 			"deprecation_status":     "supported",
 		},
 		"sys/": map[string]any{
-			"type":                    "system",
-			"external_entropy_access": false,
-			"description":             "system endpoints used for control, policy and debugging",
-			"accessor":                resp.Data["sys/"].(map[string]any)["accessor"],
-			"uuid":                    resp.Data["sys/"].(map[string]any)["uuid"],
+			"type":        "system",
+			"description": "system endpoints used for control, policy and debugging",
+			"accessor":    resp.Data["sys/"].(map[string]any)["accessor"],
+			"uuid":        resp.Data["sys/"].(map[string]any)["uuid"],
 			"config": map[string]any{
 				"default_lease_ttl":           resp.Data["sys/"].(map[string]any)["config"].(map[string]any)["default_lease_ttl"].(int64),
 				"max_lease_ttl":               resp.Data["sys/"].(map[string]any)["config"].(map[string]any)["max_lease_ttl"].(int64),
@@ -255,11 +253,10 @@ func TestSystemBackend_mounts(t *testing.T) {
 			"running_sha256":         "",
 		},
 		"cubbyhole/": map[string]any{
-			"description":             "per-token private secret storage",
-			"type":                    "cubbyhole",
-			"external_entropy_access": false,
-			"accessor":                resp.Data["cubbyhole/"].(map[string]any)["accessor"],
-			"uuid":                    resp.Data["cubbyhole/"].(map[string]any)["uuid"],
+			"description": "per-token private secret storage",
+			"type":        "cubbyhole",
+			"accessor":    resp.Data["cubbyhole/"].(map[string]any)["accessor"],
+			"uuid":        resp.Data["cubbyhole/"].(map[string]any)["uuid"],
 			"config": map[string]any{
 				"default_lease_ttl": resp.Data["cubbyhole/"].(map[string]any)["config"].(map[string]any)["default_lease_ttl"].(int64),
 				"max_lease_ttl":     resp.Data["cubbyhole/"].(map[string]any)["config"].(map[string]any)["max_lease_ttl"].(int64),
@@ -273,11 +270,10 @@ func TestSystemBackend_mounts(t *testing.T) {
 			"running_sha256":         "",
 		},
 		"identity/": map[string]any{
-			"description":             "identity store",
-			"type":                    "identity",
-			"external_entropy_access": false,
-			"accessor":                resp.Data["identity/"].(map[string]any)["accessor"],
-			"uuid":                    resp.Data["identity/"].(map[string]any)["uuid"],
+			"description": "identity store",
+			"type":        "identity",
+			"accessor":    resp.Data["identity/"].(map[string]any)["accessor"],
+			"uuid":        resp.Data["identity/"].(map[string]any)["uuid"],
 			"config": map[string]any{
 				"default_lease_ttl":           resp.Data["identity/"].(map[string]any)["config"].(map[string]any)["default_lease_ttl"].(int64),
 				"max_lease_ttl":               resp.Data["identity/"].(map[string]any)["config"].(map[string]any)["max_lease_ttl"].(int64),
@@ -348,11 +344,10 @@ func TestSystemBackend_mount(t *testing.T) {
 	// copy what's given
 	exp := map[string]any{
 		"secret/": map[string]any{
-			"type":                    "kv",
-			"external_entropy_access": false,
-			"description":             "key/value secret storage",
-			"accessor":                resp.Data["secret/"].(map[string]any)["accessor"],
-			"uuid":                    resp.Data["secret/"].(map[string]any)["uuid"],
+			"type":        "kv",
+			"description": "key/value secret storage",
+			"accessor":    resp.Data["secret/"].(map[string]any)["accessor"],
+			"uuid":        resp.Data["secret/"].(map[string]any)["uuid"],
 			"config": map[string]any{
 				"default_lease_ttl": resp.Data["secret/"].(map[string]any)["config"].(map[string]any)["default_lease_ttl"].(int64),
 				"max_lease_ttl":     resp.Data["secret/"].(map[string]any)["config"].(map[string]any)["max_lease_ttl"].(int64),
@@ -369,11 +364,10 @@ func TestSystemBackend_mount(t *testing.T) {
 			"deprecation_status":     "supported",
 		},
 		"sys/": map[string]any{
-			"type":                    "system",
-			"external_entropy_access": false,
-			"description":             "system endpoints used for control, policy and debugging",
-			"accessor":                resp.Data["sys/"].(map[string]any)["accessor"],
-			"uuid":                    resp.Data["sys/"].(map[string]any)["uuid"],
+			"type":        "system",
+			"description": "system endpoints used for control, policy and debugging",
+			"accessor":    resp.Data["sys/"].(map[string]any)["accessor"],
+			"uuid":        resp.Data["sys/"].(map[string]any)["uuid"],
 			"config": map[string]any{
 				"default_lease_ttl":           resp.Data["sys/"].(map[string]any)["config"].(map[string]any)["default_lease_ttl"].(int64),
 				"max_lease_ttl":               resp.Data["sys/"].(map[string]any)["config"].(map[string]any)["max_lease_ttl"].(int64),
@@ -388,11 +382,10 @@ func TestSystemBackend_mount(t *testing.T) {
 			"running_sha256":         "",
 		},
 		"cubbyhole/": map[string]any{
-			"description":             "per-token private secret storage",
-			"type":                    "cubbyhole",
-			"external_entropy_access": false,
-			"accessor":                resp.Data["cubbyhole/"].(map[string]any)["accessor"],
-			"uuid":                    resp.Data["cubbyhole/"].(map[string]any)["uuid"],
+			"description": "per-token private secret storage",
+			"type":        "cubbyhole",
+			"accessor":    resp.Data["cubbyhole/"].(map[string]any)["accessor"],
+			"uuid":        resp.Data["cubbyhole/"].(map[string]any)["uuid"],
 			"config": map[string]any{
 				"default_lease_ttl": resp.Data["cubbyhole/"].(map[string]any)["config"].(map[string]any)["default_lease_ttl"].(int64),
 				"max_lease_ttl":     resp.Data["cubbyhole/"].(map[string]any)["config"].(map[string]any)["max_lease_ttl"].(int64),
@@ -406,11 +399,10 @@ func TestSystemBackend_mount(t *testing.T) {
 			"running_sha256":         "",
 		},
 		"identity/": map[string]any{
-			"description":             "identity store",
-			"type":                    "identity",
-			"external_entropy_access": false,
-			"accessor":                resp.Data["identity/"].(map[string]any)["accessor"],
-			"uuid":                    resp.Data["identity/"].(map[string]any)["uuid"],
+			"description": "identity store",
+			"type":        "identity",
+			"accessor":    resp.Data["identity/"].(map[string]any)["accessor"],
+			"uuid":        resp.Data["identity/"].(map[string]any)["uuid"],
 			"config": map[string]any{
 				"default_lease_ttl":           resp.Data["identity/"].(map[string]any)["config"].(map[string]any)["default_lease_ttl"].(int64),
 				"max_lease_ttl":               resp.Data["identity/"].(map[string]any)["config"].(map[string]any)["max_lease_ttl"].(int64),
@@ -425,11 +417,10 @@ func TestSystemBackend_mount(t *testing.T) {
 			"running_sha256":         "",
 		},
 		"prod/secret/": map[string]any{
-			"description":             "",
-			"type":                    "kv",
-			"external_entropy_access": false,
-			"accessor":                resp.Data["prod/secret/"].(map[string]any)["accessor"],
-			"uuid":                    resp.Data["prod/secret/"].(map[string]any)["uuid"],
+			"description": "",
+			"type":        "kv",
+			"accessor":    resp.Data["prod/secret/"].(map[string]any)["accessor"],
+			"uuid":        resp.Data["prod/secret/"].(map[string]any)["uuid"],
 			"config": map[string]any{
 				"default_lease_ttl": int64(2100),
 				"max_lease_ttl":     int64(2700),
@@ -1854,11 +1845,10 @@ func TestSystemBackend_authTable(t *testing.T) {
 
 	exp := map[string]any{
 		"token/": map[string]any{
-			"type":                    "token",
-			"external_entropy_access": false,
-			"description":             "token based credentials",
-			"accessor":                resp.Data["token/"].(map[string]any)["accessor"],
-			"uuid":                    resp.Data["token/"].(map[string]any)["uuid"],
+			"type":        "token",
+			"description": "token based credentials",
+			"accessor":    resp.Data["token/"].(map[string]any)["accessor"],
+			"uuid":        resp.Data["token/"].(map[string]any)["uuid"],
 			"config": map[string]any{
 				"default_lease_ttl":    int64(0),
 				"max_lease_ttl":        int64(0),
@@ -1935,11 +1925,10 @@ func TestSystemBackend_enableAuth(t *testing.T) {
 
 	exp := map[string]any{
 		"foo/": map[string]any{
-			"type":                    "noop",
-			"external_entropy_access": false,
-			"description":             "",
-			"accessor":                resp.Data["foo/"].(map[string]any)["accessor"],
-			"uuid":                    resp.Data["foo/"].(map[string]any)["uuid"],
+			"type":        "noop",
+			"description": "",
+			"accessor":    resp.Data["foo/"].(map[string]any)["accessor"],
+			"uuid":        resp.Data["foo/"].(map[string]any)["uuid"],
 			"config": map[string]any{
 				"default_lease_ttl":    int64(2100),
 				"max_lease_ttl":        int64(2700),
@@ -1955,11 +1944,10 @@ func TestSystemBackend_enableAuth(t *testing.T) {
 			"running_sha256":         "",
 		},
 		"token/": map[string]any{
-			"type":                    "token",
-			"external_entropy_access": false,
-			"description":             "token based credentials",
-			"accessor":                resp.Data["token/"].(map[string]any)["accessor"],
-			"uuid":                    resp.Data["token/"].(map[string]any)["uuid"],
+			"type":        "token",
+			"description": "token based credentials",
+			"accessor":    resp.Data["token/"].(map[string]any)["accessor"],
+			"uuid":        resp.Data["token/"].(map[string]any)["uuid"],
 			"config": map[string]any{
 				"default_lease_ttl":    int64(0),
 				"max_lease_ttl":        int64(0),
@@ -3935,11 +3923,10 @@ func TestSystemBackend_InternalUIMounts(t *testing.T) {
 	exp = map[string]any{
 		"secret": map[string]any{
 			"secret/": map[string]any{
-				"type":                    "kv",
-				"external_entropy_access": false,
-				"description":             "key/value secret storage",
-				"accessor":                resp.Data["secret"].(map[string]any)["secret/"].(map[string]any)["accessor"],
-				"uuid":                    resp.Data["secret"].(map[string]any)["secret/"].(map[string]any)["uuid"],
+				"type":        "kv",
+				"description": "key/value secret storage",
+				"accessor":    resp.Data["secret"].(map[string]any)["secret/"].(map[string]any)["accessor"],
+				"uuid":        resp.Data["secret"].(map[string]any)["secret/"].(map[string]any)["uuid"],
 				"config": map[string]any{
 					"default_lease_ttl": resp.Data["secret"].(map[string]any)["secret/"].(map[string]any)["config"].(map[string]any)["default_lease_ttl"].(int64),
 					"max_lease_ttl":     resp.Data["secret"].(map[string]any)["secret/"].(map[string]any)["config"].(map[string]any)["max_lease_ttl"].(int64),
@@ -3956,11 +3943,10 @@ func TestSystemBackend_InternalUIMounts(t *testing.T) {
 				"deprecation_status":     "supported",
 			},
 			"sys/": map[string]any{
-				"type":                    "system",
-				"external_entropy_access": false,
-				"description":             "system endpoints used for control, policy and debugging",
-				"accessor":                resp.Data["secret"].(map[string]any)["sys/"].(map[string]any)["accessor"],
-				"uuid":                    resp.Data["secret"].(map[string]any)["sys/"].(map[string]any)["uuid"],
+				"type":        "system",
+				"description": "system endpoints used for control, policy and debugging",
+				"accessor":    resp.Data["secret"].(map[string]any)["sys/"].(map[string]any)["accessor"],
+				"uuid":        resp.Data["secret"].(map[string]any)["sys/"].(map[string]any)["uuid"],
 				"config": map[string]any{
 					"default_lease_ttl":           resp.Data["secret"].(map[string]any)["sys/"].(map[string]any)["config"].(map[string]any)["default_lease_ttl"].(int64),
 					"max_lease_ttl":               resp.Data["secret"].(map[string]any)["sys/"].(map[string]any)["config"].(map[string]any)["max_lease_ttl"].(int64),
@@ -3975,11 +3961,10 @@ func TestSystemBackend_InternalUIMounts(t *testing.T) {
 				"running_sha256":         "",
 			},
 			"cubbyhole/": map[string]any{
-				"description":             "per-token private secret storage",
-				"type":                    "cubbyhole",
-				"external_entropy_access": false,
-				"accessor":                resp.Data["secret"].(map[string]any)["cubbyhole/"].(map[string]any)["accessor"],
-				"uuid":                    resp.Data["secret"].(map[string]any)["cubbyhole/"].(map[string]any)["uuid"],
+				"description": "per-token private secret storage",
+				"type":        "cubbyhole",
+				"accessor":    resp.Data["secret"].(map[string]any)["cubbyhole/"].(map[string]any)["accessor"],
+				"uuid":        resp.Data["secret"].(map[string]any)["cubbyhole/"].(map[string]any)["uuid"],
 				"config": map[string]any{
 					"default_lease_ttl": resp.Data["secret"].(map[string]any)["cubbyhole/"].(map[string]any)["config"].(map[string]any)["default_lease_ttl"].(int64),
 					"max_lease_ttl":     resp.Data["secret"].(map[string]any)["cubbyhole/"].(map[string]any)["config"].(map[string]any)["max_lease_ttl"].(int64),
@@ -3993,11 +3978,10 @@ func TestSystemBackend_InternalUIMounts(t *testing.T) {
 				"running_sha256":         "",
 			},
 			"identity/": map[string]any{
-				"description":             "identity store",
-				"type":                    "identity",
-				"external_entropy_access": false,
-				"accessor":                resp.Data["secret"].(map[string]any)["identity/"].(map[string]any)["accessor"],
-				"uuid":                    resp.Data["secret"].(map[string]any)["identity/"].(map[string]any)["uuid"],
+				"description": "identity store",
+				"type":        "identity",
+				"accessor":    resp.Data["secret"].(map[string]any)["identity/"].(map[string]any)["accessor"],
+				"uuid":        resp.Data["secret"].(map[string]any)["identity/"].(map[string]any)["uuid"],
 				"config": map[string]any{
 					"default_lease_ttl":           resp.Data["secret"].(map[string]any)["identity/"].(map[string]any)["config"].(map[string]any)["default_lease_ttl"].(int64),
 					"max_lease_ttl":               resp.Data["secret"].(map[string]any)["identity/"].(map[string]any)["config"].(map[string]any)["max_lease_ttl"].(int64),
@@ -4022,16 +4006,15 @@ func TestSystemBackend_InternalUIMounts(t *testing.T) {
 					"token_type":           "default-service",
 					"case_sensitive_alias": true,
 				},
-				"type":                    "token",
-				"external_entropy_access": false,
-				"description":             "token based credentials",
-				"accessor":                resp.Data["auth"].(map[string]any)["token/"].(map[string]any)["accessor"],
-				"uuid":                    resp.Data["auth"].(map[string]any)["token/"].(map[string]any)["uuid"],
-				"local":                   false,
-				"seal_wrap":               false,
-				"plugin_version":          "",
-				"running_plugin_version":  versions.GetBuiltinVersion(consts.PluginTypeCredential, "token"),
-				"running_sha256":          "",
+				"type":                   "token",
+				"description":            "token based credentials",
+				"accessor":               resp.Data["auth"].(map[string]any)["token/"].(map[string]any)["accessor"],
+				"uuid":                   resp.Data["auth"].(map[string]any)["token/"].(map[string]any)["uuid"],
+				"local":                  false,
+				"seal_wrap":              false,
+				"plugin_version":         "",
+				"running_plugin_version": versions.GetBuiltinVersion(consts.PluginTypeCredential, "token"),
+				"running_sha256":         "",
 			},
 		},
 	}

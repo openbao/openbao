@@ -16,20 +16,19 @@ import (
 
 // MountEntry is used to represent a mount table entry
 type MountEntry struct {
-	Table                 string            `json:"table"`                             // The table it belongs to
-	Path                  string            `json:"path"`                              // Mount Path
-	Type                  string            `json:"type"`                              // Logical backend Type. NB: This is the plugin name, e.g. my-vault-plugin, NOT plugin type (e.g. auth).
-	Description           string            `json:"description"`                       // User-provided description
-	UUID                  string            `json:"uuid"`                              // Barrier view UUID
-	BackendAwareUUID      string            `json:"backend_aware_uuid"`                // UUID that can be used by the backend as a helper when a consistent value is needed outside of storage.
-	Accessor              string            `json:"accessor"`                          // Unique but more human-friendly ID. Does not change, not used for any sensitive things (like as a salt, which the UUID sometimes is).
-	Config                MountConfig       `json:"config"`                            // Configuration related to this mount (but not backend-derived)
-	Options               map[string]string `json:"options"`                           // Backend options
-	Local                 bool              `json:"local"`                             // Local mounts are not replicated or affected by replication
-	SealWrap              bool              `json:"seal_wrap"`                         // Whether to wrap CSPs
-	ExternalEntropyAccess bool              `json:"external_entropy_access,omitempty"` // Whether to allow external entropy source access
-	Tainted               bool              `json:"tainted,omitempty"`                 // Set as a Write-Ahead flag for unmount/remount
-	NamespaceID           string            `json:"namespace_id"`
+	Table            string            `json:"table"`              // The table it belongs to
+	Path             string            `json:"path"`               // Mount Path
+	Type             string            `json:"type"`               // Logical backend Type. NB: This is the plugin name, e.g. my-vault-plugin, NOT plugin type (e.g. auth).
+	Description      string            `json:"description"`        // User-provided description
+	UUID             string            `json:"uuid"`               // Barrier view UUID
+	BackendAwareUUID string            `json:"backend_aware_uuid"` // UUID that can be used by the backend as a helper when a consistent value is needed outside of storage.
+	Accessor         string            `json:"accessor"`           // Unique but more human-friendly ID. Does not change, not used for any sensitive things (like as a salt, which the UUID sometimes is).
+	Config           MountConfig       `json:"config"`             // Configuration related to this mount (but not backend-derived)
+	Options          map[string]string `json:"options"`            // Backend options
+	Local            bool              `json:"local"`              // Local mounts are not replicated or affected by replication
+	SealWrap         bool              `json:"seal_wrap"`          // Whether to wrap CSPs
+	Tainted          bool              `json:"tainted,omitempty"`  // Set as a Write-Ahead flag for unmount/remount
+	NamespaceID      string            `json:"namespace_id"`
 
 	// Namespace contains the populated Namespace.
 	Namespace *namespace.Namespace `json:"-"`

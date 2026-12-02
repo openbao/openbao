@@ -635,26 +635,6 @@ func TestOIDC_Path_OIDC_Device_Authorization_Grant_VerificationLimits(t *testing
 		require.Equal(t, ident.ErrAuthInvalidUserCode, verify.Error, "other entities are not blocked")
 	})
 
-	t.Run("namespace limit caps failures across entities", func(t *testing.T) {
-		o := setupOIDCDeviceTest(t, true)
-		o.c.identityStore.DeviceVerificationLimits = ident.DeviceVerificationLimits{
-			MaxFailuresPerEntity:    100,
-			EntityWindow:            time.Hour,
-			MaxFailuresPerNamespace: 2,
-			NamespaceWindow:         time.Hour,
-		}
-		otherEntityID := o.createEntity("other-entity")
-
-		o.verify("test-provider", unknownCode, nil)
-		o.verifyAs(otherEntityID, "test-provider", unknownCode, nil)
-
-		verify, status := o.verify("test-provider", unknownCode, nil)
-		require.Equal(t, http.StatusTooManyRequests, status)
-		require.Equal(t, ident.ErrAuthTooManyAttempts, verify.Error)
-		verify, _ = o.verifyAs(otherEntityID, "test-provider", unknownCode, nil)
-		require.Equal(t, ident.ErrAuthTooManyAttempts, verify.Error)
-	})
-
 	t.Run("limits of 0 are disabled", func(t *testing.T) {
 		o := setupOIDCDeviceTest(t, true)
 		o.c.identityStore.DeviceVerificationLimits = ident.DeviceVerificationLimits{}

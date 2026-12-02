@@ -109,28 +109,20 @@ func (i *IdentityStore) releaseDeviceCode(namespaceID, clientID string) {
 // DeviceVerificationLimits limits how many invalid user codes may be submitted
 // to the authorization endpoint, so that pending device authorization requests
 // can't be found by guessing user codes. See RFC 8628 section 5.1.
-// A limit of 0 disables it.
+// A limit or window of 0 disables it.
 type DeviceVerificationLimits struct {
 	// MaxFailuresPerEntity is the number of invalid user codes a single
 	// entity may submit within EntityWindow.
 	MaxFailuresPerEntity uint32
 	EntityWindow         time.Duration
-
-	// MaxFailuresPerNamespace caps the invalid user codes submitted by all
-	// entities of a namespace within NamespaceWindow. It limits attackers
-	// that control many entities.
-	MaxFailuresPerNamespace uint32
-	NamespaceWindow         time.Duration
 }
 
 // DefaultDeviceVerificationLimits returns the default limits. The per-entity
 // limit matches the defaults of the user lockout for failed logins.
 func DefaultDeviceVerificationLimits() DeviceVerificationLimits {
 	return DeviceVerificationLimits{
-		MaxFailuresPerEntity:    5,
-		EntityWindow:            15 * time.Minute,
-		MaxFailuresPerNamespace: 100,
-		NamespaceWindow:         time.Minute,
+		MaxFailuresPerEntity: 5,
+		EntityWindow:         15 * time.Minute,
 	}
 }
 
@@ -143,49 +135,32 @@ func deviceVerificationEntityKey(ns *namespace.Namespace, entityID string) strin
 	return ns.ID + ":entity:" + entityID
 }
 
-func deviceVerificationNamespaceKey(ns *namespace.Namespace) string {
-	return ns.ID + ":namespace"
-}
-
 // reserveDeviceVerificationAttempt counts an attempt before its user code is
-// checked, so that concurrent requests can't exceed the limits. It returns how
-// long to wait if a limit is reached, or a function to refund the attempt.
+// checked, so that concurrent requests can't exceed the limit. It returns how
+// long to wait if the limit is reached, or a function to refund the attempt.
 func (i *IdentityStore) reserveDeviceVerificationAttempt(ns *namespace.Namespace, entityID string) (refund func(), wait time.Duration) {
 	limits := i.DeviceVerificationLimits
-	counters := []struct {
-		key    string
-		limit  uint32
-		window time.Duration
-	}{
-		{deviceVerificationEntityKey(ns, entityID), limits.MaxFailuresPerEntity, limits.EntityWindow},
-		{deviceVerificationNamespaceKey(ns), limits.MaxFailuresPerNamespace, limits.NamespaceWindow},
+	if limits.MaxFailuresPerEntity == 0 || limits.EntityWindow <= 0 {
+		return func() {}, 0
 	}
 
 	cache := i.oidcDeviceVerificationFailures
-	var reserved []string
-	refund = func() {
-		for _, key := range reserved {
-			cache.Modify(key, func(n uint32) uint32 { return n - min(n, 1) })
-		}
-	}
+	key := deviceVerificationEntityKey(ns, entityID)
 
-	for _, c := range counters {
-		if c.limit == 0 {
-			continue
-		}
-		// Start a window if there is none; this fails if one is running
-		_ = cache.AddWithExpire(c.key, 0, c.window)
-		attempts, ok := cache.Modify(c.key, func(n uint32) uint32 { return n + 1 })
-		if !ok {
-			// The window ended right after it was started
-			continue
-		}
-		reserved = append(reserved, c.key)
-		if attempts > c.limit {
-			refund()
-			_, expires, _ := cache.GetWithExpire(c.key)
-			return nil, max(time.Until(expires), time.Second)
-		}
+	// Start a window if there is none; this fails if one is running
+	_ = cache.AddWithExpire(key, 0, limits.EntityWindow)
+	attempts, ok := cache.Modify(key, func(n uint32) uint32 { return n + 1 })
+	if !ok {
+		// The window ended right after it was started
+		return func() {}, 0
+	}
+	refund = func() {
+		cache.Modify(key, func(n uint32) uint32 { return n - min(n, 1) })
+	}
+	if attempts > limits.MaxFailuresPerEntity {
+		refund()
+		_, expires, _ := cache.GetWithExpire(key)
+		return nil, max(time.Until(expires), time.Second)
 	}
 	return refund, 0
 }

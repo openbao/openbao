@@ -44,26 +44,26 @@ const (
 	badListenerIdleTimeout       = `http_idle_timeout = "78gophers"`
 
 	inmemHCL = `
-backend "inmem_ha" {
+storage "inmem_ha" {
   advertise_addr       = "http://127.0.0.1:8200"
 }
 `
 	inmemNoHaHCL = `
-backend "inmem" {}
+storage "inmem" {}
 `
 
 	haInmemHCL = `
-ha_backend "inmem_ha" {
+ha_storage "inmem_ha" {
   redirect_addr        = "http://127.0.0.1:8200"
 }
 `
 
 	badHAInmemHCL = `
-ha_backend "inmem" {}
+ha_storage "inmem" {}
 `
 
 	reloadHCL = `
-backend "inmem" {}
+storage "inmem" {}
 listener "tcp" {
   address       = "127.0.0.1:8203"
   tls_cert_file = "TMPDIR/reload_cert.pem"

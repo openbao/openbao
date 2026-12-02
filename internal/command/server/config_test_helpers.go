@@ -137,7 +137,7 @@ func testLoadConfigFile_topLevel(t *testing.T) {
 		},
 
 		Storage: &Storage{
-			Type:         "consul",
+			Type:         "raft",
 			RedirectAddr: "top_level_api_addr",
 			ClusterAddr:  "top_level_cluster_addr",
 			Config: map[string]string{
@@ -146,7 +146,7 @@ func testLoadConfigFile_topLevel(t *testing.T) {
 		},
 
 		HAStorage: &Storage{
-			Type:         "consul",
+			Type:         "raft",
 			RedirectAddr: "top_level_api_addr",
 			ClusterAddr:  "top_level_cluster_addr",
 			Config: map[string]string{
@@ -156,7 +156,7 @@ func testLoadConfigFile_topLevel(t *testing.T) {
 		},
 
 		ServiceRegistration: &ServiceRegistration{
-			Type: "consul",
+			Type: "kubernetes",
 			Config: map[string]string{
 				"foo": "bar",
 			},
@@ -184,7 +184,6 @@ func testLoadConfigFile_topLevel(t *testing.T) {
 		DisableSSCTokens:   &disableSSCTs,
 		PluginAutoRegister: true,
 	}
-	addExpectedEntConfig(expected, []string{})
 
 	config.Prune()
 	if diff := deep.Equal(config, expected); diff != nil {
@@ -246,14 +245,14 @@ func testLoadConfigFile_json2(t *testing.T) {
 		},
 
 		Storage: &Storage{
-			Type: "consul",
+			Type: "raft",
 			Config: map[string]string{
 				"foo": "bar",
 			},
 		},
 
 		HAStorage: &Storage{
-			Type: "consul",
+			Type: "raft",
 			Config: map[string]string{
 				"bar": "baz",
 			},
@@ -261,7 +260,7 @@ func testLoadConfigFile_json2(t *testing.T) {
 		},
 
 		ServiceRegistration: &ServiceRegistration{
-			Type: "consul",
+			Type: "kubernetes",
 			Config: map[string]string{
 				"foo": "bar",
 			},
@@ -281,7 +280,6 @@ func testLoadConfigFile_json2(t *testing.T) {
 		DisableSSCTokens:   &disableSSCTs,
 		PluginAutoRegister: true,
 	}
-	addExpectedEntConfig(expected, []string{"http"})
 
 	config.Prune()
 	if diff := deep.Equal(config, expected); diff != nil {
@@ -388,7 +386,7 @@ func testLoadConfigFile(t *testing.T) {
 		},
 
 		Storage: &Storage{
-			Type:         "consul",
+			Type:         "raft",
 			RedirectAddr: "foo",
 			Config: map[string]string{
 				"foo": "bar",
@@ -396,7 +394,7 @@ func testLoadConfigFile(t *testing.T) {
 		},
 
 		HAStorage: &Storage{
-			Type:         "consul",
+			Type:         "raft",
 			RedirectAddr: "snafu",
 			Config: map[string]string{
 				"bar": "baz",
@@ -405,7 +403,7 @@ func testLoadConfigFile(t *testing.T) {
 		},
 
 		ServiceRegistration: &ServiceRegistration{
-			Type: "consul",
+			Type: "kubernetes",
 			Config: map[string]string{
 				"foo": "bar",
 			},
@@ -440,8 +438,6 @@ func testLoadConfigFile(t *testing.T) {
 		DisableSSCTokens:   &disableSSCTs,
 		PluginAutoRegister: true,
 	}
-
-	addExpectedEntConfig(expected, []string{})
 
 	config.Prune()
 	if diff := deep.Equal(config, expected); diff != nil {
@@ -480,10 +476,6 @@ func testUnknownFieldValidation(t *testing.T) {
 
 	for _, er1 := range errors {
 		found := false
-		if strings.Contains(er1.String(), "sentinel") {
-			// This happens on OSS, and is fine
-			continue
-		}
 		for _, ex := range expected {
 			// TODO: Only test the string, pos may change
 			if ex.Problem == er1.Problem && reflect.DeepEqual(ex.Position, er1.Position) {
@@ -589,7 +581,7 @@ func testLoadConfigFile_json(t *testing.T) {
 		},
 
 		Storage: &Storage{
-			Type: "consul",
+			Type: "raft",
 			Config: map[string]string{
 				"foo": "bar",
 			},
@@ -597,7 +589,7 @@ func testLoadConfigFile_json(t *testing.T) {
 		},
 
 		ServiceRegistration: &ServiceRegistration{
-			Type: "consul",
+			Type: "kubernetes",
 			Config: map[string]string{
 				"foo": "bar",
 			},
@@ -619,8 +611,6 @@ func testLoadConfigFile_json(t *testing.T) {
 		DisableSSCTokens:     &disableSSCTs,
 		PluginAutoRegister:   true,
 	}
-
-	addExpectedEntConfig(expected, []string{})
 
 	config.Prune()
 	if diff := deep.Equal(config, expected); diff != nil {
@@ -668,7 +658,7 @@ func testLoadConfigDir(t *testing.T) {
 		ClusterAddr: "https://127.0.0.1:444",
 
 		Storage: &Storage{
-			Type: "consul",
+			Type: "raft",
 			Config: map[string]string{
 				"foo": "bar",
 			},
@@ -684,8 +674,6 @@ func testLoadConfigDir(t *testing.T) {
 		MaxLeaseTTL:     10 * time.Hour,
 		DefaultLeaseTTL: 10 * time.Hour,
 	}
-
-	addExpectedEntConfig(expected, []string{"http"})
 
 	config.Prune()
 	if diff := deep.Equal(config, expected); diff != nil {
@@ -718,7 +706,6 @@ func testConfig_Sanitized(t *testing.T) {
 		"disable_sealwrap":                    true,
 		"raw_storage_endpoint":                true,
 		"introspection_endpoint":              false,
-		"disable_sentinel_trace":              true,
 		"detect_deadlocks":                    "",
 		"enable_ui":                           true,
 		"enable_response_header_hostname":     false,
@@ -728,7 +715,10 @@ func testConfig_Sanitized(t *testing.T) {
 			"cluster_addr":       "top_level_cluster_addr",
 			"disable_clustering": true,
 			"redirect_addr":      "top_level_api_addr",
-			"type":               "consul",
+			"type":               "raft",
+			"raft": map[string]any{
+				"max_entry_size": "1000",
+			},
 		},
 		"listeners": []any{
 			map[string]any{
@@ -753,10 +743,13 @@ func testConfig_Sanitized(t *testing.T) {
 			"cluster_addr":       "top_level_cluster_addr",
 			"disable_clustering": false,
 			"redirect_addr":      "top_level_api_addr",
-			"type":               "consul",
+			"type":               "raft",
+			"raft": map[string]any{
+				"max_entry_size": "1000",
+			},
 		},
 		"service_registration": map[string]any{
-			"type": "consul",
+			"type": "kubernetes",
 		},
 		"telemetry": map[string]any{
 			"usage_gauge_period":                     5 * time.Minute,
@@ -798,8 +791,6 @@ func testConfig_Sanitized(t *testing.T) {
 		"unsafe_relative_paths":           false,
 		"disable_ssct_tokens":             new(true),
 	}
-
-	addExpectedEntSanitizedConfig(expected, []string{"http"})
 
 	config.Prune()
 	if diff := deep.Equal(sanitizedConfig, expected); len(diff) > 0 {
@@ -996,13 +987,13 @@ EOF
 
 func testParseStorageTemplate(t *testing.T) {
 	config, err := ParseConfig(`
-storage "consul" {
+storage "raft" {
 
 	disable_registration = false
 	path = "tmp/"
 
 }
-ha_storage "consul" {
+ha_storage "raft" {
 	tls_skip_verify = true
 	scheme = "http"
 	max_parallel = 128
@@ -1017,14 +1008,14 @@ ha_storage "consul" {
 
 	expected := &Config{
 		Storage: &Storage{
-			Type: "consul",
+			Type: "raft",
 			Config: map[string]string{
 				"disable_registration": "false",
 				"path":                 "tmp/",
 			},
 		},
 		HAStorage: &Storage{
-			Type: "consul",
+			Type: "raft",
 			Config: map[string]string{
 				"tls_skip_verify": "true",
 				"scheme":          "http",
@@ -1052,7 +1043,7 @@ func testParseSeals(t *testing.T) {
 
 	expected := &Config{
 		Storage: &Storage{
-			Type:   "consul",
+			Type:   "raft",
 			Config: map[string]string{},
 		},
 		SharedConfig: &configutil.SharedConfig{
@@ -1110,7 +1101,6 @@ func testParseSeals(t *testing.T) {
 		DisableSSCTokens:   &disableSSCTs,
 		PluginAutoRegister: true,
 	}
-	addExpectedDefaultEntConfig(expected)
 	config.Prune()
 	require.Equal(t, config, expected)
 }
@@ -1156,7 +1146,7 @@ func testLoadConfigFileLeaseMetrics(t *testing.T) {
 		},
 
 		Storage: &Storage{
-			Type:         "consul",
+			Type:         "raft",
 			RedirectAddr: "foo",
 			Config: map[string]string{
 				"foo": "bar",
@@ -1164,7 +1154,7 @@ func testLoadConfigFileLeaseMetrics(t *testing.T) {
 		},
 
 		HAStorage: &Storage{
-			Type:         "consul",
+			Type:         "raft",
 			RedirectAddr: "snafu",
 			Config: map[string]string{
 				"bar": "baz",
@@ -1174,7 +1164,7 @@ func testLoadConfigFileLeaseMetrics(t *testing.T) {
 		},
 
 		ServiceRegistration: &ServiceRegistration{
-			Type: "consul",
+			Type: "kubernetes",
 			Config: map[string]string{
 				"foo": "bar",
 			},
@@ -1200,8 +1190,6 @@ func testLoadConfigFileLeaseMetrics(t *testing.T) {
 		DisableSSCTokens:   &disableSSCTs,
 		PluginAutoRegister: true,
 	}
-
-	addExpectedEntConfig(expected, []string{})
 
 	config.Prune()
 	if diff := deep.Equal(config, expected); diff != nil {

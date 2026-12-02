@@ -13,6 +13,6 @@ listener "tcp" {
 seal "awskms" {
   kms_key_id       = "alias/kms-unseal-key"
 }
-service_registration "consul" {
+service_registration "kubernetes" {
   address       = "127.0.0.1:8500"
 }

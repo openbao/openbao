@@ -1390,12 +1390,11 @@ func (c *Core) periodicLeaderRefresh(stopCh chan struct{}) {
 				if err != nil {
 					// This is debug level because it's not really something the user
 					// needs to see typically. This will only really fail if we are sealed
-					// or the HALock fails (e.g. can't connect to Consul or elect raft
-					// leader) and other things in logs should make those kinds of
-					// conditions obvious. However when debugging, it is useful to know
-					// for sure why a standby is not seeing the leadership update which
-					// could be due to errors being returned or could be due to some other
-					// bug.
+					// or the HALock fails (e.g. can't elect raft leader) and other things
+					// in logs should make those kinds of conditions obvious. However when
+					// debugging, it is useful to know for sure why a standby is not seeing
+					// the leadership update which could be due to errors being returned or
+					// could be due to some other bug.
 					c.logger.Debug("periodicLeaderRefresh fail to fetch leader info", "err", err)
 				}
 

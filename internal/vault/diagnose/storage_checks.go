@@ -7,19 +7,15 @@ import (
 	"context"
 	"errors"
 	"fmt"
-	"strings"
 	"time"
 
 	"github.com/openbao/openbao/sdk/v2/physical"
 )
 
 const (
-	success   string = "success"
 	secretVal string = "diagnoseSecret"
 
 	LatencyWarning    string        = "Latency above 100 ms: "
-	DirAccessErr      string        = "Vault storage is directly connected to a Consul server."
-	DirAccessAdvice   string        = "We recommend connecting to a local agent."
 	AddrDNExistErr    string        = "Storage config address does not exist: 127.0.0.1:8500 will be used."
 	wrongRWValsPrefix string        = "Storage get and put gave wrong values: "
 	latencyThreshold  time.Duration = time.Millisecond * 100
@@ -70,18 +66,4 @@ func EndToEndLatencyCheckDelete(ctx context.Context, uuid string, b physical.Bac
 		return duration, nil
 	}
 	return time.Duration(0), nil
-}
-
-// ConsulDirectAccess verifies that consul is connecting to local agent,
-// versus directly to a remote server. We can only assume that the local address
-// is a server, not a client.
-func ConsulDirectAccess(config map[string]string) string {
-	configAddr, ok := config["address"]
-	if !ok {
-		return AddrDNExistErr
-	}
-	if !strings.Contains(configAddr, "localhost") && !strings.Contains(configAddr, "127.0.0.1") {
-		return DirAccessErr
-	}
-	return ""
 }

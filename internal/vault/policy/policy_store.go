@@ -475,8 +475,6 @@ func (ps *Store) switchedGetPolicy(ctx context.Context, name string, policyType 
 		return nil, nil
 	}
 
-	// Set these up here so that they're available for loading into
-	// Sentinel
 	if err := pol.Decode(name, ns); err != nil {
 		return nil, fmt.Errorf("error decoding policy: %w", err)
 	}

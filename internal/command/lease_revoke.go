@@ -52,7 +52,7 @@ Usage: bao lease revoke [options] ID
 
   Force delete leases from OpenBao even if secret engine revocation fails:
 
-      $ bao lease revoke -force -prefix consul/creds
+      $ bao lease revoke -force -prefix database/creds
 
   For a full list of examples and paths, please see the documentation that
   corresponds to the secret engine in use.

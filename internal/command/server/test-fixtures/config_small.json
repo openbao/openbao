@@ -24,7 +24,7 @@
     "api_addr": "http://127.0.0.1:8200",
 
     "service_registration": {
-        "consul": {
+        "kubernetes": {
             "address": "127.0.0.1:8500"
         }
     }

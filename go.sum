@@ -620,8 +620,8 @@ github.com/onsi/ginkgo/v2 v2.33.0 h1:C8gBA6Uc2ZEubiV+SXiu5tZnMTwEmXHgkJwGozKtZf8
 github.com/onsi/ginkgo/v2 v2.33.0/go.mod h1:+aXOY+vzZ5mu2iI2HpTZUPmM//oQfsNFX6gU9kNcA44=
 github.com/onsi/gomega v1.44.0 h1:eAiGl3Pw5jz5GQdDff0BcxYpAX1JxW8xD7mFUuwNfZQ=
 github.com/onsi/gomega v1.44.0/go.mod h1:e/C2HwaZ1DhvjzXXuFhcR7hY7Sh9pl7MmoWKEjzwcdA=
-github.com/openbao/go-kms-wrapping/kms/transit/v2 v2.1.1 h1:ftiXj/+h/2EgBX7yVZE/GNFWEPGvHpkWDEHAB/5eDZY=
-github.com/openbao/go-kms-wrapping/kms/transit/v2 v2.1.1/go.mod h1:y7XHoFgfrd45MMbIKxq0173lZy4nvng09oFgFJcgT6k=
+github.com/openbao/go-kms-wrapping/kms/transit/v2 v2.1.2 h1:XOho4nw9LyN/q1ybzzQ27XiEMM05EfbNUdjgNwb7pBk=
+github.com/openbao/go-kms-wrapping/kms/transit/v2 v2.1.2/go.mod h1:y7XHoFgfrd45MMbIKxq0173lZy4nvng09oFgFJcgT6k=
 github.com/openbao/go-kms-wrapping/plugin/v2 v2.4.0 h1:ET70ooZHXwSCoEuNryKJfa2PvUZXAb3/l9o8dwWDYho=
 github.com/openbao/go-kms-wrapping/plugin/v2 v2.4.0/go.mod h1:EkWWwSq44YgaFY7OHPQtoiKEuSnKlk2K1muib3lIVro=
 github.com/openbao/go-kms-wrapping/v2 v2.9.0 h1:LI7DwOi1v4zv7FqBTbiChUzGo5kav9ONmwMYwnxNhFc=

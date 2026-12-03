@@ -34,6 +34,20 @@ func (InmemStorage) Type() string { return "inmem" }
 
 var _ testcluster.NodeStorage = InmemStorage{}
 
+// PebbleStorage configures a test cluster to use the PebbleDB storage backend.
+type PebbleStorage struct{}
+
+func (PebbleStorage) Start(context.Context, *testcluster.ClusterOptions) error { return nil }
+func (PebbleStorage) Cleanup() error                                           { return nil }
+func (PebbleStorage) Opts() map[string]any {
+	return map[string]any{
+		"path": "/openbao/file",
+	}
+}
+func (PebbleStorage) Type() string { return "pebbledb" }
+
+var _ testcluster.NodeStorage = PebbleStorage{}
+
 type PostgreSQLStorage struct {
 	cleanup     func()
 	ExternalUrl string

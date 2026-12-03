@@ -453,12 +453,8 @@ func TestRetryHandlerNotifyClearsStaleRetry(t *testing.T) {
 	client.Scheme = testConf.ClientScheme
 	client.TokenFile = testConf.PathToTokenFile
 	client.RootCAFile = testConf.PathToRootCAFile
-	if err := os.Setenv(client.EnvVarKubernetesServiceHost, testConf.ServiceHost); err != nil {
-		t.Fatal(err)
-	}
-	if err := os.Setenv(client.EnvVarKubernetesServicePort, testConf.ServicePort); err != nil {
-		t.Fatal(err)
-	}
+	t.Setenv(client.EnvVarKubernetesServiceHost, testConf.ServiceHost)
+	t.Setenv(client.EnvVarKubernetesServicePort, testConf.ServicePort)
 
 	oldRetryMax := client.RetryMax
 	client.RetryMax = 0

@@ -905,17 +905,16 @@ func (b *SystemBackend) handleRekeyDeleteRecovery(ctx context.Context, req *logi
 
 func (b *SystemBackend) mountInfo(ctx context.Context, entry *routing.MountEntry) map[string]any {
 	info := map[string]any{
-		"type":                    entry.Type,
-		"description":             entry.Description,
-		"accessor":                entry.Accessor,
-		"local":                   entry.Local,
-		"seal_wrap":               entry.SealWrap,
-		"external_entropy_access": entry.ExternalEntropyAccess,
-		"options":                 entry.Options,
-		"uuid":                    entry.UUID,
-		"plugin_version":          entry.Version,
-		"running_plugin_version":  entry.RunningVersion,
-		"running_sha256":          entry.RunningSha256,
+		"type":                   entry.Type,
+		"description":            entry.Description,
+		"accessor":               entry.Accessor,
+		"local":                  entry.Local,
+		"seal_wrap":              entry.SealWrap,
+		"options":                entry.Options,
+		"uuid":                   entry.UUID,
+		"plugin_version":         entry.Version,
+		"running_plugin_version": entry.RunningVersion,
+		"running_sha256":         entry.RunningSha256,
 	}
 	entryConfig := map[string]any{
 		"default_lease_ttl": int64(entry.Config.DefaultLeaseTTL.Seconds()),
@@ -1006,7 +1005,6 @@ func (b *SystemBackend) handleMount(ctx context.Context, req *logical.Request, d
 	description := data.Get("description").(string)
 	pluginName := data.Get("plugin_name").(string)
 	sealWrap := data.Get("seal_wrap").(bool)
-	externalEntropyAccess := data.Get("external_entropy_access").(bool)
 	options := data.Get("options").(map[string]string)
 
 	var config routing.MountConfig
@@ -1142,16 +1140,15 @@ func (b *SystemBackend) handleMount(ctx context.Context, req *logical.Request, d
 
 	// Create the mount entry
 	me := &routing.MountEntry{
-		Table:                 routing.MountTableType,
-		Path:                  path,
-		Type:                  logicalType,
-		Description:           description,
-		Config:                config,
-		Local:                 local,
-		SealWrap:              sealWrap,
-		ExternalEntropyAccess: externalEntropyAccess,
-		Options:               options,
-		Version:               pluginVersion,
+		Table:       routing.MountTableType,
+		Path:        path,
+		Type:        logicalType,
+		Description: description,
+		Config:      config,
+		Local:       local,
+		SealWrap:    sealWrap,
+		Options:     options,
+		Version:     pluginVersion,
 	}
 
 	if b.Core.isMountEntryBuiltin(ctx, me, consts.PluginTypeSecrets) {
@@ -1505,11 +1502,6 @@ func (b *SystemBackend) handleTuneReadCommon(ctx context.Context, path string) (
 			"max_lease_ttl":     int(sysView.MaxLeaseTTL().Seconds()),
 			"force_no_cache":    mountEntry.Config.ForceNoCache,
 		},
-	}
-
-	// not tunable so doesn't need to be stored/loaded through synthesizedConfigCache
-	if mountEntry.ExternalEntropyAccess {
-		resp.Data["external_entropy_access"] = true
 	}
 
 	if mountEntry.Table == routing.CredentialTableType {
@@ -2243,7 +2235,6 @@ func (b *SystemBackend) handleEnableAuth(ctx context.Context, req *logical.Reque
 	description := data.Get("description").(string)
 	pluginName := data.Get("plugin_name").(string)
 	sealWrap := data.Get("seal_wrap").(bool)
-	externalEntropyAccess := data.Get("external_entropy_access").(bool)
 	options := data.Get("options").(map[string]string)
 
 	var config routing.MountConfig
@@ -2372,16 +2363,15 @@ func (b *SystemBackend) handleEnableAuth(ctx context.Context, req *logical.Reque
 
 	// Create the mount entry
 	me := &routing.MountEntry{
-		Table:                 routing.CredentialTableType,
-		Path:                  path,
-		Type:                  logicalType,
-		Description:           description,
-		Config:                config,
-		Local:                 local,
-		SealWrap:              sealWrap,
-		ExternalEntropyAccess: externalEntropyAccess,
-		Options:               options,
-		Version:               pluginVersion,
+		Table:       routing.CredentialTableType,
+		Path:        path,
+		Type:        logicalType,
+		Description: description,
+		Config:      config,
+		Local:       local,
+		SealWrap:    sealWrap,
+		Options:     options,
+		Version:     pluginVersion,
 	}
 
 	var resp *logical.Response
@@ -5100,10 +5090,6 @@ in the plugin catalog.`,
 
 	"seal_wrap": {
 		`Whether to turn on seal wrapping for the mount.`,
-	},
-
-	"external_entropy_access": {
-		`Whether to give the mount access to OpenBao's external entropy.`,
 	},
 
 	"tune_default_lease_ttl": {

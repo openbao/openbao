@@ -15,6 +15,7 @@ import (
 	"github.com/go-jose/go-jose/v4/jwt"
 	"github.com/go-test/deep"
 	"github.com/hashicorp/go-hclog"
+	"github.com/hashicorp/go-uuid"
 	"github.com/openbao/openbao/sdk/v2/framework"
 	"github.com/openbao/openbao/sdk/v2/helper/consts"
 	"github.com/openbao/openbao/sdk/v2/logical"
@@ -945,6 +946,53 @@ func TestOIDC_SignIDToken(t *testing.T) {
 	if errorCount == keyCount {
 		t.Fatal("unable to validate signed token with any of the .well-known keys")
 	}
+
+	// Each ID token must carry a unique jti claim
+	jtis := make(map[string]struct{})
+	for range 3 {
+		resp, err = c.identityStore.HandleRequest(ctx, &logical.Request{
+			Path:      "oidc/token/test-role",
+			Operation: logical.ReadOperation,
+			Storage:   storage,
+			EntityID:  "test-entity-id",
+		})
+		expectSuccess(t, resp, err)
+		parsedToken, err := jwt.ParseSigned(resp.Data["token"].(string), consts.AllowedJWTSignatureAlgorithmsOIDC)
+		require.NoError(t, err)
+		claims := &jwt.Claims{}
+		require.NoError(t, parsedToken.UnsafeClaimsWithoutVerification(claims))
+		_, err = uuid.ParseUUID(claims.ID)
+		require.NoErrorf(t, err, "jti %q is not a UUID", claims.ID)
+		jtis[claims.ID] = struct{}{}
+	}
+	require.Len(t, jtis, 3, "expected a distinct jti per token")
+}
+
+// TestOIDC_Role_TemplateReservedJTI tests that a role template may not set
+// the jti claim, since it is generated for every ID token.
+func TestOIDC_Role_TemplateReservedJTI(t *testing.T) {
+	c, _, _ := TestCoreUnsealed(t)
+	ctx := namespace.RootContext(t.Context())
+	storage := &logical.InmemStorage{}
+
+	resp, err := c.identityStore.HandleRequest(ctx, &logical.Request{
+		Path:      "oidc/key/test-key",
+		Operation: logical.CreateOperation,
+		Storage:   storage,
+	})
+	expectSuccess(t, resp, err)
+
+	resp, err = c.identityStore.HandleRequest(ctx, &logical.Request{
+		Path:      "oidc/role/test-role",
+		Operation: logical.CreateOperation,
+		Data: map[string]any{
+			"key":      "test-key",
+			"template": `{"jti": {{time.now}}}`,
+		},
+		Storage: storage,
+	})
+	expectError(t, resp, err)
+	require.Contains(t, resp.Data["error"].(string), `top level key "jti" not allowed`)
 }
 
 // TestOIDC_SignIDToken_NilSigningKey tests that an error is returned when

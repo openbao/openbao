@@ -10,7 +10,6 @@ import (
 
 	"github.com/openbao/openbao/sdk/v2/logical"
 	"github.com/openbao/openbao/v2/internal/helper/identity"
-	"github.com/openbao/openbao/v2/internal/helper/template"
 	"github.com/openbao/openbao/v2/internal/vault/policy"
 )
 
@@ -74,14 +73,14 @@ func (c *Core) filterListResponse(ctx context.Context, req *logical.Request, una
 	}
 
 	filteredKeys := make([]string, 0, len(keys))
-	tmpl, err := template.CompileTemplatePathForFiltering(auth.ResponseKeysFilterPath)
+	tmpl, err := policy.CompileTemplatePathForFiltering(auth.ResponseKeysFilterPath)
 	if err != nil {
 		c.logger.Error("failed to compile template on filtered list response", "path", req.Path, "err", err)
 		return ErrInternalError
 	}
 
 	for _, key := range keys {
-		checkPath, err := template.UseTemplateForFiltering(tmpl, req.Path, key)
+		checkPath, err := policy.UseTemplateForFiltering(tmpl, req.Path, key)
 		if err != nil {
 			c.logger.Error("failed to use template on filtered list response", "path", req.Path, "err", err)
 			return ErrInternalError

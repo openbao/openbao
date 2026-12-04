@@ -1,7 +1,7 @@
 // Copyright (c) HashiCorp, Inc.
 // SPDX-License-Identifier: MPL-2.0
 
-package parseip
+package approle
 
 import (
 	"testing"
@@ -27,11 +27,11 @@ func Test_TrimLeadingZeroes(t *testing.T) {
 
 	for _, tt := range tests {
 		// Non-CIDR addresses are ignored.
-		if got := TrimLeadingZeroesCIDR(tt.in); got != tt.in {
+		if got := trimLeadingZeroesCIDR(tt.in); got != tt.in {
 			t.Errorf("TrimLeadingZeroesCIDR() = %v, want %v", got, tt.in)
 		}
 		want := tt.want + "/32"
-		if got := TrimLeadingZeroesCIDR(tt.in + "/32"); got != want {
+		if got := trimLeadingZeroesCIDR(tt.in + "/32"); got != want {
 			t.Errorf("TrimLeadingZeroesCIDR() = %v, want %v", got, want)
 		}
 	}

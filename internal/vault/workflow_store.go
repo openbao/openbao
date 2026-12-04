@@ -21,6 +21,7 @@ import (
 	"github.com/openbao/openbao/v2/internal/helper/namespace"
 	"github.com/openbao/openbao/v2/internal/helper/profiles"
 	"github.com/openbao/openbao/v2/internal/vault/barrier"
+	"github.com/openbao/openbao/v2/internal/vault/routing"
 )
 
 const (
@@ -390,24 +391,30 @@ func (ws *WorkflowStore) Execute(ctx context.Context, reqId string, path string,
 		return nil, fmt.Errorf("failed building profile engine: %w", err)
 	}
 
-	if trace {
-		result := engine.Debug(ctx)
-		return &logical.Response{
-			Data: result,
-		}, nil
-	}
+	callback := routing.RecursiveCallback(func() (*logical.Response, error) {
+		if trace {
+			result := engine.Debug(ctx)
+			return &logical.Response{
+				Data: result,
+			}, nil
+		}
 
-	if output != nil {
-		return engine.EvaluateResponse(ctx)
-	}
+		if output != nil {
+			return engine.EvaluateResponse(ctx)
+		}
 
-	if err := engine.Evaluate(ctx); err != nil {
-		return nil, fmt.Errorf("failed to evaluate workflow: %w", err)
-	}
+		if err := engine.Evaluate(ctx); err != nil {
+			return nil, fmt.Errorf("failed to evaluate workflow: %w", err)
+		}
 
-	// Return 200 OK with no associated data rather than 204 to keep the
-	// success conditions consistent.
-	return &logical.Response{}, nil
+		// Return 200 OK with no associated data rather than 204 to keep the
+		// success conditions consistent.
+		return &logical.Response{}, nil
+	})
+
+	return &logical.Response{
+		Data: map[string]any{routing.RecursiveCallbackKey: callback},
+	}, nil
 }
 
 func (ws *WorkflowStore) sanitizePath(name string) string {

@@ -749,20 +749,61 @@ func (r *Router) matchingRouteEntryByPath(ctx context.Context, path string, apiP
 
 // Route is used to route a given request
 func (r *Router) Route(ctx context.Context, req *logical.Request) (*logical.Response, error) {
-	resp, _, _, err := r.routeCommon(ctx, req, false)
+	resp, allowedResponseHeaders, _, _, err := r.routeCommon(ctx, req, false)
+	resp, err = evalRecursiveCallback(resp, err)
+
+	// To note: We bubble up allowedResponseHeaders from routeCommon such that
+	// filtering is applied only after evaluating recursive callbacks, since
+	// we'd be filtering against a stub response otherwise.
+	if resp != nil {
+		resp.Headers = filteredHeaders(resp.Headers, allowedResponseHeaders, nil)
+	}
+
+	return resp, err
+}
+
+// RecursiveCallbackKey is an internal escape hatch response field placed
+// in req.Data to indicate that the backend did not return a final response
+// but wants to recursively invoke request handling machinery to derive the
+// actual response. Notably, if backends recursively invoked request handling
+// themselves, we may incur a recursive read lock in the route entry.
+const RecursiveCallbackKey = "recursive_callback"
+
+// RecursiveCallback is type callback type that must be used as
+// RecursiveCallbackKey's associated value.
+type RecursiveCallback func() (*logical.Response, error)
+
+func evalRecursiveCallback(resp *logical.Response, err error) (*logical.Response, error) {
+	for resp != nil && err == nil {
+		warnings := resp.Warnings
+
+		callback, ok := resp.Data[RecursiveCallbackKey].(RecursiveCallback)
+		if !ok {
+			break
+		}
+		delete(resp.Data, RecursiveCallbackKey)
+
+		resp, err = callback()
+
+		if resp != nil {
+			// Accumulate warnings across requests, in order of generation.
+			resp.Warnings = append(warnings, resp.Warnings...)
+		}
+	}
+
 	return resp, err
 }
 
 // RouteExistenceCheck is used to route a given existence check request
 func (r *Router) RouteExistenceCheck(ctx context.Context, req *logical.Request) (*logical.Response, bool, bool, error) {
-	resp, ok, exists, err := r.routeCommon(ctx, req, true)
+	resp, _, ok, exists, err := r.routeCommon(ctx, req, true)
 	return resp, ok, exists, err
 }
 
-func (r *Router) routeCommon(ctx context.Context, req *logical.Request, existenceCheck bool) (*logical.Response, bool, bool, error) {
+func (r *Router) routeCommon(ctx context.Context, req *logical.Request, existenceCheck bool) (*logical.Response, []string, bool, bool, error) {
 	ns, err := namespace.FromContext(ctx)
 	if err != nil {
-		return nil, false, false, err
+		return nil, nil, false, false, err
 	}
 
 	// Find the mount point
@@ -777,7 +818,7 @@ func (r *Router) routeCommon(ctx context.Context, req *logical.Request, existenc
 	}
 	r.l.RUnlock()
 	if !ok {
-		return logical.ErrorResponse("no handler for route %q. route entry not found.", req.Path), false, false, logical.ErrUnsupportedPath
+		return logical.ErrorResponse("no handler for route %q. route entry not found.", req.Path), nil, false, false, logical.ErrUnsupportedPath
 	}
 	req.Path = adjustedPath
 	if !existenceCheck {
@@ -800,7 +841,7 @@ func (r *Router) routeCommon(ctx context.Context, req *logical.Request, existenc
 
 	// Filtered mounts will have a nil backend
 	if re.Backend == nil {
-		return logical.ErrorResponse("no handler for route %q. route entry found, but backend is nil.", req.Path), false, false, logical.ErrUnsupportedPath
+		return logical.ErrorResponse("no handler for route %q. route entry found, but backend is nil.", req.Path), nil, false, false, logical.ErrUnsupportedPath
 	}
 
 	// If the path or namespace is tainted, we reject any operation
@@ -809,7 +850,7 @@ func (r *Router) routeCommon(ctx context.Context, req *logical.Request, existenc
 		switch req.Operation {
 		case logical.RevokeOperation, logical.RollbackOperation:
 		default:
-			return logical.ErrorResponse("no handler for route %q on namespace %q. route entry or namespace is tainted.", req.Path, ns.Path), false, false, logical.ErrUnsupportedPath
+			return logical.ErrorResponse("no handler for route %q on namespace %q. route entry or namespace is tainted.", req.Path, ns.Path), nil, false, false, logical.ErrUnsupportedPath
 		}
 	}
 
@@ -844,17 +885,17 @@ func (r *Router) routeCommon(ctx context.Context, req *logical.Request, existenc
 		if req.Operation == logical.RollbackOperation {
 			// Backend doesn't support this and it can't properly look up a
 			// cubbyhole ID so just return here
-			return nil, false, false, nil
+			return nil, nil, false, false, nil
 		}
 
 		te := req.TokenEntry()
 
 		if te == nil {
-			return nil, false, false, errors.New("nil token entry")
+			return nil, nil, false, false, errors.New("nil token entry")
 		}
 
 		if te.Type != logical.TokenTypeService {
-			return logical.ErrorResponse("cubbyhole operations are only supported by 'service' type tokens"), false, false, nil
+			return logical.ErrorResponse("cubbyhole operations are only supported by 'service' type tokens"), nil, false, false, nil
 		}
 
 		switch {
@@ -864,13 +905,13 @@ func (r *Router) routeCommon(ctx context.Context, req *logical.Request, existenc
 			// salted ID, so we double-salt what's going to the cubbyhole backend
 			salt, err := r.tokenStoreSaltFunc(ctx)
 			if err != nil {
-				return nil, false, false, err
+				return nil, nil, false, false, err
 			}
 			req.ClientToken = re.SaltID(salt.SaltID(req.ClientToken))
 
 		default:
 			if te.CubbyholeID == "" {
-				return nil, false, false, errors.New("empty cubbyhole id")
+				return nil, nil, false, false, errors.New("empty cubbyhole id")
 			}
 			req.ClientToken = te.CubbyholeID
 		}
@@ -971,65 +1012,57 @@ func (r *Router) routeCommon(ctx context.Context, req *logical.Request, existenc
 	// Invoke the backend
 	if existenceCheck {
 		ok, exists, err := re.Backend.HandleExistenceCheck(ctx, req)
-		return nil, ok, exists, err
+		return nil, nil, ok, exists, err
 	} else {
 		resp, err := re.Backend.HandleRequest(ctx, req)
-		if resp != nil {
-			if len(allowedResponseHeaders) > 0 {
-				resp.Headers = filteredHeaders(resp.Headers, allowedResponseHeaders, nil)
-			} else {
-				resp.Headers = nil
+		if resp != nil && resp.Auth != nil {
+			// When a token gets renewed, the request hits this path and
+			// reaches token store. Token store delegates the renewal to the
+			// expiration manager. Expiration manager in-turn creates a
+			// different logical request and forwards the request to the auth
+			// backend that had initially authenticated the login request. The
+			// forwarding to auth backend will make this code path hit for the
+			// second time for the same renewal request. The accessors in the
+			// Alias structs should be of the auth backend and not of the token
+			// store. Therefore, avoiding the overwriting of accessors by
+			// having a check for path prefix having "renew". This gets applied
+			// for "renew" and "renew-self" requests.
+			if !strings.HasPrefix(req.Path, "renew") {
+				if resp.Auth.Alias != nil {
+					resp.Auth.Alias.MountAccessor = re.MountEntry.Accessor
+				}
+				for _, alias := range resp.Auth.GroupAliases {
+					alias.MountAccessor = re.MountEntry.Accessor
+				}
 			}
 
-			if resp.Auth != nil {
-				// When a token gets renewed, the request hits this path and
-				// reaches token store. Token store delegates the renewal to the
-				// expiration manager. Expiration manager in-turn creates a
-				// different logical request and forwards the request to the auth
-				// backend that had initially authenticated the login request. The
-				// forwarding to auth backend will make this code path hit for the
-				// second time for the same renewal request. The accessors in the
-				// Alias structs should be of the auth backend and not of the token
-				// store. Therefore, avoiding the overwriting of accessors by
-				// having a check for path prefix having "renew". This gets applied
-				// for "renew" and "renew-self" requests.
-				if !strings.HasPrefix(req.Path, "renew") {
-					if resp.Auth.Alias != nil {
-						resp.Auth.Alias.MountAccessor = re.MountEntry.Accessor
+			switch re.MountEntry.Type {
+			case MountTypeToken, MountTypeNSToken:
+				// Nothing; we respect what the token store is telling us and
+				// we don't allow tuning
+			default:
+				switch re.MountEntry.Config.TokenType {
+				case logical.TokenTypeService, logical.TokenTypeBatch:
+					resp.Auth.TokenType = re.MountEntry.Config.TokenType
+				case logical.TokenTypeDefault, logical.TokenTypeDefaultService:
+					switch resp.Auth.TokenType {
+					case logical.TokenTypeDefault, logical.TokenTypeDefaultService, logical.TokenTypeService:
+						resp.Auth.TokenType = logical.TokenTypeService
+					default:
+						resp.Auth.TokenType = logical.TokenTypeBatch
 					}
-					for _, alias := range resp.Auth.GroupAliases {
-						alias.MountAccessor = re.MountEntry.Accessor
-					}
-				}
-
-				switch re.MountEntry.Type {
-				case MountTypeToken, MountTypeNSToken:
-					// Nothing; we respect what the token store is telling us and
-					// we don't allow tuning
-				default:
-					switch re.MountEntry.Config.TokenType {
-					case logical.TokenTypeService, logical.TokenTypeBatch:
-						resp.Auth.TokenType = re.MountEntry.Config.TokenType
-					case logical.TokenTypeDefault, logical.TokenTypeDefaultService:
-						switch resp.Auth.TokenType {
-						case logical.TokenTypeDefault, logical.TokenTypeDefaultService, logical.TokenTypeService:
-							resp.Auth.TokenType = logical.TokenTypeService
-						default:
-							resp.Auth.TokenType = logical.TokenTypeBatch
-						}
-					case logical.TokenTypeDefaultBatch:
-						switch resp.Auth.TokenType {
-						case logical.TokenTypeDefault, logical.TokenTypeDefaultBatch, logical.TokenTypeBatch:
-							resp.Auth.TokenType = logical.TokenTypeBatch
-						default:
-							resp.Auth.TokenType = logical.TokenTypeService
-						}
+				case logical.TokenTypeDefaultBatch:
+					switch resp.Auth.TokenType {
+					case logical.TokenTypeDefault, logical.TokenTypeDefaultBatch, logical.TokenTypeBatch:
+						resp.Auth.TokenType = logical.TokenTypeBatch
+					default:
+						resp.Auth.TokenType = logical.TokenTypeService
 					}
 				}
 			}
 		}
 
-		return resp, false, false, err
+		return resp, allowedResponseHeaders, false, false, err
 	}
 }
 

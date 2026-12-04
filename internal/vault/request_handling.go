@@ -1240,16 +1240,13 @@ func (c *Core) handleCancelableRequest(ctx context.Context, req *logical.Request
 	var nonHMACRespDataKeys []string
 	entry := c.router.MatchingMountEntry(ctx, req.Path)
 	if entry != nil {
+		config := entry.GetCachedConfig()
 		// Get and set ignored HMAC'd value. Reset those back to empty afterwards.
-		if rawVals, ok := entry.SynthesizedConfigCache.Load("audit_non_hmac_request_keys"); ok {
-			nonHMACReqDataKeys = rawVals.([]string)
-		}
+		nonHMACReqDataKeys = config.AuditNonHMACRequestKeys
 
 		// Get and set ignored HMAC'd value. Reset those back to empty afterwards.
 		if auditResp != nil {
-			if rawVals, ok := entry.SynthesizedConfigCache.Load("audit_non_hmac_response_keys"); ok {
-				nonHMACRespDataKeys = rawVals.([]string)
-			}
+			nonHMACRespDataKeys = config.AuditNonHMACResponseKeys
 		}
 	}
 
@@ -1323,9 +1320,7 @@ func (c *Core) handleRequest(ctx context.Context, req *logical.Request) (retResp
 		req.SetMountClass(entry.MountClass())
 
 		// Get and set ignored HMAC'd value.
-		if rawVals, ok := entry.SynthesizedConfigCache.Load("audit_non_hmac_request_keys"); ok {
-			nonHMACReqDataKeys = rawVals.([]string)
-		}
+		nonHMACReqDataKeys = entry.GetCachedConfig().AuditNonHMACRequestKeys
 	}
 
 	ns, err := namespace.FromContext(ctx)
@@ -1726,9 +1721,7 @@ func (c *Core) handleLoginRequest(ctx context.Context, req *logical.Request) (re
 		req.SetMountClass(entry.MountClass())
 
 		// Get and set ignored HMAC'd value.
-		if rawVals, ok := entry.SynthesizedConfigCache.Load("audit_non_hmac_request_keys"); ok {
-			nonHMACReqDataKeys = rawVals.([]string)
-		}
+		nonHMACReqDataKeys = entry.GetCachedConfig().AuditNonHMACRequestKeys
 	}
 
 	// Do an unauth check. This will cause EGP policies to be checked

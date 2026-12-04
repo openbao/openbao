@@ -1,0 +1,3 @@
+```release-note:feature
+identity/oidc: Add the OAuth 2.0 device authorization grant (RFC 8628) to the OIDC provider.
+```

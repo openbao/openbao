@@ -917,40 +917,48 @@ func (b *SystemBackend) mountInfo(ctx context.Context, entry *routing.MountEntry
 		"running_plugin_version":  entry.RunningVersion,
 		"running_sha256":          entry.RunningSha256,
 	}
+
+	cachedConfig := entry.GetCachedConfig()
+
 	entryConfig := map[string]any{
-		"default_lease_ttl": int64(entry.Config.DefaultLeaseTTL.Seconds()),
-		"max_lease_ttl":     int64(entry.Config.MaxLeaseTTL.Seconds()),
-		"force_no_cache":    entry.Config.ForceNoCache,
+		"default_lease_ttl": int64(cachedConfig.DefaultLeaseTTL.Seconds()),
+		"max_lease_ttl":     int64(cachedConfig.MaxLeaseTTL.Seconds()),
+		"force_no_cache":    cachedConfig.ForceNoCache,
 	}
-	if rawVal, ok := entry.SynthesizedConfigCache.Load("audit_non_hmac_request_keys"); ok {
-		entryConfig["audit_non_hmac_request_keys"] = rawVal.([]string)
+
+	if len(cachedConfig.AuditNonHMACRequestKeys) > 0 {
+		entryConfig["audit_non_hmac_request_keys"] = cachedConfig.AuditNonHMACRequestKeys
 	}
-	if rawVal, ok := entry.SynthesizedConfigCache.Load("audit_non_hmac_response_keys"); ok {
-		entryConfig["audit_non_hmac_response_keys"] = rawVal.([]string)
+	if len(cachedConfig.AuditNonHMACResponseKeys) > 0 {
+		entryConfig["audit_non_hmac_response_keys"] = cachedConfig.AuditNonHMACResponseKeys
 	}
+
 	// Even though empty value is valid for ListingVisibility, we can ignore
 	// this case during mount since there's nothing to unset/hide.
-	if len(entry.Config.ListingVisibility) > 0 {
-		entryConfig["listing_visibility"] = entry.Config.ListingVisibility
+	if len(cachedConfig.ListingVisibility) > 0 {
+		entryConfig["listing_visibility"] = cachedConfig.ListingVisibility
 	}
-	if rawVal, ok := entry.SynthesizedConfigCache.Load("passthrough_request_headers"); ok {
-		entryConfig["passthrough_request_headers"] = rawVal.([]string)
+
+	if len(cachedConfig.PassthroughRequestHeaders) > 0 {
+		entryConfig["passthrough_request_headers"] = cachedConfig.PassthroughRequestHeaders
 	}
-	if rawVal, ok := entry.SynthesizedConfigCache.Load("allowed_response_headers"); ok {
-		entryConfig["allowed_response_headers"] = rawVal.([]string)
+
+	if len(cachedConfig.AllowedResponseHeaders) > 0 {
+		entryConfig["allowed_response_headers"] = cachedConfig.AllowedResponseHeaders
 	}
+
 	if entry.Table == routing.CredentialTableType {
 		entryConfig["token_type"] = entry.Config.TokenType.String()
-		if rawVal, ok := entry.SynthesizedConfigCache.Load("case_sensitive_alias"); ok {
-			entryConfig["case_sensitive_alias"] = rawVal.(bool)
+		if cachedConfig.CaseSensitiveAlias != nil {
+			entryConfig["case_sensitive_alias"] = *cachedConfig.CaseSensitiveAlias
 		}
 	}
-	if entry.Config.UserLockoutConfig != nil {
+	if cachedConfig.UserLockoutConfig != nil {
 		userLockoutConfig := map[string]any{
-			"user_lockout_counter_reset_duration": int64(entry.Config.UserLockoutConfig.LockoutCounterReset.Seconds()),
-			"user_lockout_threshold":              entry.Config.UserLockoutConfig.LockoutThreshold,
-			"user_lockout_duration":               int64(entry.Config.UserLockoutConfig.LockoutDuration.Seconds()),
-			"user_lockout_disable":                entry.Config.UserLockoutConfig.DisableLockout,
+			"user_lockout_counter_reset_duration": int64(cachedConfig.UserLockoutConfig.LockoutCounterReset.Seconds()),
+			"user_lockout_threshold":              cachedConfig.UserLockoutConfig.LockoutThreshold,
+			"user_lockout_duration":               int64(cachedConfig.UserLockoutConfig.LockoutDuration.Seconds()),
+			"user_lockout_disable":                cachedConfig.UserLockoutConfig.DisableLockout,
 		}
 		entryConfig["user_lockout_config"] = userLockoutConfig
 	}
@@ -1498,12 +1506,14 @@ func (b *SystemBackend) handleTuneReadCommon(ctx context.Context, path string) (
 		return handleError(fmt.Errorf("cannot fetch mount entry for path %q", path))
 	}
 
+	cachedConfig := mountEntry.GetCachedConfig()
+
 	resp := &logical.Response{
 		Data: map[string]any{
 			"description":       mountEntry.Description,
 			"default_lease_ttl": int(sysView.DefaultLeaseTTL().Seconds()),
 			"max_lease_ttl":     int(sysView.MaxLeaseTTL().Seconds()),
-			"force_no_cache":    mountEntry.Config.ForceNoCache,
+			"force_no_cache":    cachedConfig.ForceNoCache,
 		},
 	}
 
@@ -1513,37 +1523,37 @@ func (b *SystemBackend) handleTuneReadCommon(ctx context.Context, path string) (
 	}
 
 	if mountEntry.Table == routing.CredentialTableType {
-		resp.Data["token_type"] = mountEntry.Config.TokenType.String()
-		if rawVal, ok := mountEntry.SynthesizedConfigCache.Load("case_sensitive_alias"); ok {
-			resp.Data["case_sensitive_alias"] = rawVal.(bool)
+		resp.Data["token_type"] = cachedConfig.TokenType.String()
+		if cachedConfig.CaseSensitiveAlias != nil {
+			resp.Data["case_sensitive_alias"] = *cachedConfig.CaseSensitiveAlias
 		}
 	}
 
-	if rawVal, ok := mountEntry.SynthesizedConfigCache.Load("audit_non_hmac_request_keys"); ok {
-		resp.Data["audit_non_hmac_request_keys"] = rawVal.([]string)
+	if len(cachedConfig.AuditNonHMACRequestKeys) > 0 {
+		resp.Data["audit_non_hmac_request_keys"] = cachedConfig.AuditNonHMACRequestKeys
 	}
 
-	if rawVal, ok := mountEntry.SynthesizedConfigCache.Load("audit_non_hmac_response_keys"); ok {
-		resp.Data["audit_non_hmac_response_keys"] = rawVal.([]string)
+	if len(cachedConfig.AuditNonHMACResponseKeys) > 0 {
+		resp.Data["audit_non_hmac_response_keys"] = cachedConfig.AuditNonHMACResponseKeys
 	}
 
-	if len(mountEntry.Config.ListingVisibility) > 0 {
-		resp.Data["listing_visibility"] = mountEntry.Config.ListingVisibility
+	if len(cachedConfig.ListingVisibility) > 0 {
+		resp.Data["listing_visibility"] = cachedConfig.ListingVisibility
 	}
 
-	if rawVal, ok := mountEntry.SynthesizedConfigCache.Load("passthrough_request_headers"); ok {
-		resp.Data["passthrough_request_headers"] = rawVal.([]string)
+	if len(cachedConfig.PassthroughRequestHeaders) > 0 {
+		resp.Data["passthrough_request_headers"] = cachedConfig.PassthroughRequestHeaders
 	}
 
-	if rawVal, ok := mountEntry.SynthesizedConfigCache.Load("allowed_response_headers"); ok {
-		resp.Data["allowed_response_headers"] = rawVal.([]string)
+	if len(cachedConfig.AllowedResponseHeaders) > 0 {
+		resp.Data["allowed_response_headers"] = cachedConfig.AllowedResponseHeaders
 	}
 
-	if mountEntry.Config.UserLockoutConfig != nil {
-		resp.Data["user_lockout_counter_reset_duration"] = int64(mountEntry.Config.UserLockoutConfig.LockoutCounterReset.Seconds())
-		resp.Data["user_lockout_threshold"] = mountEntry.Config.UserLockoutConfig.LockoutThreshold
-		resp.Data["user_lockout_duration"] = int64(mountEntry.Config.UserLockoutConfig.LockoutDuration.Seconds())
-		resp.Data["user_lockout_disable"] = mountEntry.Config.UserLockoutConfig.DisableLockout
+	if cachedConfig.UserLockoutConfig != nil {
+		resp.Data["user_lockout_counter_reset_duration"] = int64(cachedConfig.UserLockoutConfig.LockoutCounterReset.Seconds())
+		resp.Data["user_lockout_threshold"] = cachedConfig.UserLockoutConfig.LockoutThreshold
+		resp.Data["user_lockout_duration"] = int64(cachedConfig.UserLockoutConfig.LockoutDuration.Seconds())
+		resp.Data["user_lockout_disable"] = cachedConfig.UserLockoutConfig.DisableLockout
 	}
 
 	if len(mountEntry.Options) > 0 {

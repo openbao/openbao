@@ -7721,6 +7721,33 @@ func TestForbidNotAfterBound(t *testing.T) {
 	require.Equal(t, "not_after_bound is set to forbid. not_after cannot be provided.", err.Error())
 }
 
+func TestEmptyNotAfterIsTreatedAsAbsent(t *testing.T) {
+	t.Parallel()
+
+	b, s := CreateBackendWithStorage(t)
+
+	_, err := CBWrite(b, s, "root/generate/internal", map[string]any{
+		"common_name": "example.com",
+		"ttl":         "700h",
+	})
+	require.NoError(t, err)
+
+	_, err = CBWrite(b, s, "roles/example", map[string]any{
+		"allow_subdomains": true,
+		"allowed_domains":  "example.com",
+	})
+	require.NoError(t, err)
+
+	resp, err := CBWrite(b, s, "issue/example", map[string]any{
+		"common_name": "test.example.com",
+		"ttl":         "24h",
+		"not_after":   "",
+	})
+	require.NoError(t, err)
+	require.False(t, resp.IsError())
+	require.NotEmpty(t, resp.Data["certificate"])
+}
+
 func TestTimestampNotAfterBound(t *testing.T) {
 	t.Parallel()
 

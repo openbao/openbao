@@ -1802,6 +1802,9 @@ func getCertificateNotAfter(b *backend, data *inputBundle, caSign *certutil.CAIn
 
 	if notAfterAlt == "" {
 		notAfterAltRaw, ok := data.apiData.GetOk("not_after")
+		if ok && notAfterAltRaw.(string) == "" {
+			ok = false
+		}
 		if ok && !forbidBound {
 			notAfterAlt = notAfterAltRaw.(string)
 			notAfter, err = time.Parse(time.RFC3339, notAfterAlt)

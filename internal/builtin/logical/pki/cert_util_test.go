@@ -226,7 +226,7 @@ func TestPki_PermitFQDNs(t *testing.T) {
 	}
 }
 
-func TestPki_getCertificateNotBefore_RequestValues(t *testing.T) {
+func TestPki_getCertificateNotBefore_NotBefore_TTL_EdgeCases(t *testing.T) {
 	t.Parallel()
 
 	now := time.Now()

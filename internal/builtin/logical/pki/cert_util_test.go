@@ -14,6 +14,7 @@ import (
 	"github.com/openbao/openbao/sdk/v2/framework"
 	"github.com/openbao/openbao/sdk/v2/helper/certutil"
 	"github.com/openbao/openbao/sdk/v2/logical"
+	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )
 
@@ -288,4 +289,92 @@ func TestPki_getCertificateNotAfter_PastDate(t *testing.T) {
 	require.Contains(t, err.Error(), "cannot satisfy request, as NotAfter date")
 	require.True(t, time.Time{}.Equal(result))
 	require.Empty(t, warnings)
+}
+
+func TestPki_getCertificateNotAfter_PermitEmptyNotAfterTTL(t *testing.T) {
+	t.Parallel()
+
+	b, _ := CreateBackendWithStorage(t)
+
+	// Create a CA certificate with NotAfter in the future
+	now := time.Now()
+	caCert := &x509.Certificate{
+		NotBefore: now.Add(-48 * time.Hour),
+		NotAfter:  now.Add(-24 * time.Hour),
+	}
+
+	testTable := []struct {
+		name         string
+		ib           *inputBundle
+		cb           *certutil.CAInfoBundle
+		assertResult func(t *testing.T, result time.Time, warnings []string, err error)
+	}{
+		{
+			name: "no_parse_error_when_not_after_empty_permit_role",
+			ib: &inputBundle{
+				role: &roleEntry{
+					MaxTTL:        24 * time.Hour,
+					TTL:           0,
+					NotAfterBound: notAfterBoundNames[PermitNotAfterBound],
+				},
+				apiData: &framework.FieldData{
+					Raw: map[string]any{
+						"not_after": "",
+						"ttl":       0,
+					},
+					Schema: map[string]*framework.FieldSchema{
+						"not_after": {Type: framework.TypeString},
+						"ttl":       {Type: framework.TypeDurationSecond},
+						"format":    {Type: framework.TypeString},
+					},
+				},
+			},
+			cb: &certutil.CAInfoBundle{
+				Certificate:          caCert,
+				LeafNotAfterBehavior: certutil.TruncateNotAfterBehavior,
+			},
+			assertResult: func(t *testing.T, result time.Time, warnings []string, err error) {
+				require.NoError(t, err)
+				require.Empty(t, warnings)
+				assert.NotEqual(t, time.Time{}, result, "not after time should be now + ttl")
+			},
+		},
+		{
+			name: "no_parse_error_when_not_after_empty_and_explicit_ttl_permit_role",
+			ib: &inputBundle{
+				role: &roleEntry{
+					MaxTTL:        24 * time.Hour,
+					TTL:           1 * time.Hour,
+					NotAfterBound: notAfterBoundNames[TTLNotAfterBound],
+				},
+				apiData: &framework.FieldData{
+					Raw: map[string]any{
+						"not_after": now.Add(30 * time.Minute).Format(time.RFC3339),
+						"ttl":       now.Add(31 * time.Minute).Format(time.RFC3339),
+					},
+					Schema: map[string]*framework.FieldSchema{
+						"not_after": {Type: framework.TypeString},
+						"ttl":       {Type: framework.TypeDurationSecond},
+						"format":    {Type: framework.TypeString},
+					},
+				},
+			},
+			cb: &certutil.CAInfoBundle{
+				Certificate:          caCert,
+				LeafNotAfterBehavior: certutil.TruncateNotAfterBehavior,
+			},
+			assertResult: func(t *testing.T, result time.Time, warnings []string, err error) {
+				require.NoError(t, err)
+				require.True(t, time.Time{}.Equal(result))
+				require.Empty(t, warnings)
+			},
+		},
+	}
+	for _, tc := range testTable {
+		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
+			result, warnings, err := getCertificateNotAfter(b, tc.ib, tc.cb)
+			tc.assertResult(t, result, warnings, err)
+		})
+	}
 }

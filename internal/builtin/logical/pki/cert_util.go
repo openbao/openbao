@@ -1713,6 +1713,7 @@ func getCertificateNotBefore(data *inputBundle) (time.Time, error) {
 
 	if notBeforeAlt == "" {
 		notBeforeAltRaw, ok := data.apiData.GetOk("not_before")
+		// treat empty string as not passing a value
 		ok = ok && (notBeforeAltRaw != "")
 		if ok {
 			// for not_before_bound=permit we set not_before to the provided input.
@@ -1803,6 +1804,7 @@ func getCertificateNotAfter(b *backend, data *inputBundle, caSign *certutil.CAIn
 
 	if notAfterAlt == "" {
 		notAfterAltRaw, ok := data.apiData.GetOk("not_after")
+		// treat empty string as not passing a value
 		ok = ok && (notAfterAltRaw != "")
 		if ok && !forbidBound {
 			notAfterAlt = notAfterAltRaw.(string)

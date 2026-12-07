@@ -77,11 +77,15 @@ gRPC.
 - `otlp_export_interval` `(string: "60s")` - The interval between metric
   exports. Uses [duration format strings](../concepts/duration-format.mdx).
 
+- `otlp_ca_cert_file` `(string: "")` - Path to a PEM-encoded CA certificate
+  file used to verify the OTLP receiver's server certificate.
+
 ```hcl
 telemetry {
   otel_enabled         = true
   otlp_endpoint        = "https://otel-collector.company.local:4317"
   otlp_export_interval = "60s"
+  otlp_ca_cert_file    = "/etc/openbao/ca_cert.pem"
 }
 ```
 

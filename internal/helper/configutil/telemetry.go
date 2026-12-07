@@ -172,6 +172,10 @@ type Telemetry struct {
 	// OTLPEndpoint is the base OTLP receiver URL.
 	OTLPEndpoint string `hcl:"otlp_endpoint"`
 
+	// OTLPCACertFile is the path to a PEM-encoded CA certificate file
+	// used to verify the OTLP receiver's server certificate.
+	OTLPCACertFile string `hcl:"otlp_ca_cert_file"`
+
 	// OTLPExportInterval is the time interval between metric exports.
 	// Default: 60s
 	OTLPExportInterval    time.Duration `hcl:"-"`
@@ -276,6 +280,10 @@ func parseTelemetry(result *SharedConfig, list *ast.ObjectList) error {
 
 		if (endpoint.Scheme != "http" && endpoint.Scheme != "https") || endpoint.Hostname() == "" {
 			return errors.New("telemetry: otlp_endpoint must be an http or https URL with a host")
+		}
+
+		if result.Telemetry.OTLPCACertFile != "" && endpoint.Scheme != "https" {
+			return errors.New("telemetry: otlp_ca_cert_file requires an https otlp_endpoint")
 		}
 	}
 

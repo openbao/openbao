@@ -8,12 +8,14 @@ import (
 	"fmt"
 	"time"
 
+	"github.com/hashicorp/go-secure-stdlib/tlsutil"
 	"github.com/hashicorp/go-uuid"
 	"github.com/openbao/openbao/v2/internal/version"
 	"go.opentelemetry.io/otel/exporters/otlp/otlpmetric/otlpmetricgrpc"
 	sdkmetric "go.opentelemetry.io/otel/sdk/metric"
 	"go.opentelemetry.io/otel/sdk/resource"
 	semconv "go.opentelemetry.io/otel/semconv/v1.43.0"
+	"google.golang.org/grpc/credentials"
 )
 
 const (
@@ -38,13 +40,23 @@ func NewOTelResource(ctx context.Context) (*resource.Resource, error) {
 }
 
 // NewMeterProvider creates an OTLP/gRPC metrics pipeline.
-func NewMeterProvider(ctx context.Context, res *resource.Resource, endpoint string, exportInterval time.Duration) (*sdkmetric.MeterProvider, error) {
-	exporter, err := otlpmetricgrpc.New(
-		ctx,
+func NewMeterProvider(ctx context.Context, res *resource.Resource, endpoint string, exportInterval time.Duration, cert string) (*sdkmetric.MeterProvider, error) {
+	options := []otlpmetricgrpc.Option{
 		otlpmetricgrpc.WithEndpointURL(endpoint),
-	)
+	}
+
+	if cert != "" {
+		tlsConfig, err := tlsutil.LoadClientTLSConfig(cert, "", "")
+		if err != nil {
+			return nil, fmt.Errorf("error loading OTLP CA certificate: %w", err)
+		}
+
+		options = append(options, otlpmetricgrpc.WithTLSCredentials(credentials.NewTLS(tlsConfig)))
+	}
+
+	exporter, err := otlpmetricgrpc.New(ctx, options...)
 	if err != nil {
-		return nil, fmt.Errorf("creating OTLP metrics exporter: %w", err)
+		return nil, fmt.Errorf("error creating OTLP metrics exporter: %w", err)
 	}
 
 	reader := sdkmetric.NewPeriodicReader(

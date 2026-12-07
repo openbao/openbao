@@ -3253,12 +3253,12 @@ func (c *ServerCommand) setupOTel(config *server.Config) (otelmetric.MeterProvid
 		res,
 		telemetry.OTLPEndpoint,
 		telemetry.OTLPExportInterval,
+		telemetry.OTLPCACertFile,
 	)
 	if err != nil {
 		return nil, nil, fmt.Errorf("error initializing OTel metrics: %w", err)
 	}
 
-	// set global OTel provider
 	otel.SetMeterProvider(provider)
 
 	shutdownTimeout := 5 * time.Second

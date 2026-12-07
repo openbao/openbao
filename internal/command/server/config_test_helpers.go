@@ -796,6 +796,7 @@ func testConfig_Sanitized(t *testing.T) {
 			"otel_enabled":                           false,
 			"otlp_endpoint":                          "",
 			"otlp_export_interval":                   configutil.OTLPDefaultExportInterval,
+			"otlp_ca_cert_file":                      "",
 		},
 		"imprecise_lease_role_tracking":   false,
 		"unsafe_cross_namespace_identity": false,

@@ -253,6 +253,7 @@ func (c *SharedConfig) Sanitized() map[string]any {
 			"otel_enabled":                           c.Telemetry.OTelEnabled,
 			"otlp_endpoint":                          c.Telemetry.OTLPEndpoint,
 			"otlp_export_interval":                   c.Telemetry.OTLPExportInterval,
+			"otlp_ca_cert_file":                      c.Telemetry.OTLPCACertFile,
 		}
 		result["telemetry"] = sanitizedTelemetry
 	}

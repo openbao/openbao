@@ -47,6 +47,11 @@ const (
 	DefaultKeyName           = "default"
 	AllowAllAssignmentName   = "allow_all"
 
+	// Maximum length of parameters
+	stateMaxLength       = 2048
+	nonceMaxLength       = 2048
+	redirectURIMaxLength = 2048
+
 	// Storage path constants
 	oidcProviderPrefix = "oidc_provider/"
 	AssignmentPath     = oidcProviderPrefix + "assignment/"
@@ -1143,8 +1148,13 @@ func (i *IdentityStore) pathOIDCCreateUpdateClient(ctx context.Context, req *log
 
 	if redirectURIsRaw, ok := d.GetOk("redirect_uris"); ok {
 		client.RedirectURIs = redirectURIsRaw.([]string)
+		for _, redirectURI := range client.RedirectURIs {
+			if len(redirectURI) > redirectURIMaxLength {
+				return nil, errors.New("redirectURI too long")
+			}
+		}
 	} else if req.Operation == logical.CreateOperation {
-		client.RedirectURIs = d.Get("redirect_uris").([]string)
+		client.RedirectURIs = d.Get("redirect_uris").([]string) // empty slice of strings?
 	}
 
 	if assignmentsRaw, ok := d.GetOk("assignments"); ok {
@@ -1779,6 +1789,9 @@ func (i *IdentityStore) keyIDsReferencedByTargetClientIDs(ctx context.Context, s
 
 func (i *IdentityStore) pathOIDCAuthorize(ctx context.Context, req *logical.Request, d *framework.FieldData) (*logical.Response, error) {
 	state := d.Get("state").(string)
+	if len(state) > stateMaxLength {
+		return authResponse("", "invalid state", ErrAuthInvalidRequest, "state too long", "")
+	}
 
 	// Validate the client ID
 	clientID := d.Get("client_id").(string)
@@ -1800,6 +1813,9 @@ func (i *IdentityStore) pathOIDCAuthorize(ctx context.Context, req *logical.Requ
 	redirectURI := d.Get("redirect_uri").(string)
 	if redirectURI == "" {
 		return authResponse("", state, ErrAuthInvalidRequest, "redirect_uri parameter is required", "")
+	}
+	if len(redirectURI) > redirectURIMaxLength {
+		return authResponse("", state, ErrAuthInvalidRedirectURI, "redirect_uri is too long", "")
 	}
 	if !validRedirect(redirectURI, client.RedirectURIs) {
 		return authResponse("", state, ErrAuthInvalidRedirectURI, "redirect_uri is not allowed for the client", "")
@@ -1868,15 +1884,18 @@ func (i *IdentityStore) pathOIDCAuthorize(ctx context.Context, req *logical.Requ
 	// A nonce is optional for the authorization code flow. If not
 	// provided, the nonce claim will be omitted from the ID token.
 	nonce := d.Get("nonce").(string)
+	if len(nonce) > nonceMaxLength {
+		return authResponse("", state, ErrAuthInvalidRequest, "nonce too long", redirectURI)
+	}
 
 	// Create the auth code cache entry
 	authCodeEntry := &authCodeCacheEntry{
-		provider:    name,
-		clientID:    clientID,
+		provider:    strings.Clone(name), // avoid reference to large buffer
+		clientID:    client.ClientID,
 		entityID:    entity.GetID(),
-		redirectURI: redirectURI,
-		nonce:       nonce,
-		scopes:      scopes,
+		redirectURI: strings.Clone(redirectURI),
+		nonce:       strings.Clone(nonce),
+		scopes:      scopes, // already cloned
 	}
 
 	// Validate the Proof Key for Code Exchange (PKCE) code challenge and code challenge
@@ -1906,8 +1925,8 @@ func (i *IdentityStore) pathOIDCAuthorize(ctx context.Context, req *logical.Requ
 
 		// Associate the code challenge and method with the authorization code.
 		// This will be used to verify the code verifier in the token exchange.
-		authCodeEntry.codeChallenge = codeChallenge
-		authCodeEntry.codeChallengeMethod = codeChallengeMethod
+		authCodeEntry.codeChallenge = strings.Clone(codeChallenge)
+		authCodeEntry.codeChallengeMethod = strings.Clone(codeChallengeMethod)
 	}
 
 	// Validate the optional max_age parameter to check if an active re-authentication
@@ -2036,6 +2055,7 @@ func (i *IdentityStore) pathOIDCToken(ctx context.Context, req *logical.Request,
 		i.Logger().Debug("client failed to authenticate with client not found", "client_id", clientID)
 		return tokenResponse(nil, ErrTokenInvalidClient, "client failed to authenticate")
 	}
+	clientID = client.ClientID // avoid reference to large buffer
 
 	// Authenticate the client if it's a confidential client type.
 	// Details at https://openid.net/specs/openid-connect-core-1_0.html#ClientAuthentication
@@ -3236,7 +3256,7 @@ func validateScopes(d *framework.FieldData, provider *provider) []string {
 	scopes := make([]string, 0)
 	for _, scope := range requestedScopes {
 		if slices.Contains(provider.ScopesSupported, scope) && scope != openIDScope {
-			scopes = append(scopes, scope)
+			scopes = append(scopes, strings.Clone(scope)) // avoid reference to large buffer
 		}
 	}
 	return scopes

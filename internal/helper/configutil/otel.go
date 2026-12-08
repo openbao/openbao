@@ -31,6 +31,7 @@ func NewOTelResource(ctx context.Context) (*resource.Resource, error) {
 	return resource.New(
 		ctx,
 		resource.WithTelemetrySDK(),
+		resource.WithHost(),
 		resource.WithAttributes(
 			semconv.ServiceName(serviceName),
 			semconv.ServiceVersion(version.GetVersion().VersionNumber()),

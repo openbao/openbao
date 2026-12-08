@@ -441,7 +441,7 @@ func SetupTelemetry(opts *SetupTelemetryOpts) (*metrics.InmemSink, *metricsutil.
 	} else {
 		metricsConf.EnableHostname = false
 	}
-	fanout = append(fanout, inm, OTLAdapter{})
+	fanout = append(fanout, inm)
 	globalMetrics, err := metrics.NewGlobal(metricsConf, fanout)
 	if err != nil {
 		return nil, nil, false, err

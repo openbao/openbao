@@ -27,7 +27,6 @@ func newCoreMetrics(meterProvider otelmetric.MeterProvider) (*coreMetrics, error
 		return nil, nil
 	}
 
-	// todo: naming convention
 	requestDuration, err := meterProvider.Meter(otelMeterName).Float64Histogram(
 		"openbao.core.request.duration",
 		otelmetric.WithDescription("Duration of core request handling."),

@@ -11,7 +11,6 @@ import (
 
 	log "github.com/hashicorp/go-hclog"
 	metrics "github.com/hashicorp/go-metrics/compat"
-	"github.com/openbao/openbao/v2/internal/helper/timeutil"
 )
 
 // GaugeLabelValues is one gauge in a set sharing a single key, that
@@ -59,9 +58,6 @@ type GaugeCollectionProcess struct {
 
 	// used to help limit cardinality
 	maxGaugeCardinality int
-
-	// time source
-	clock timeutil.Clock
 }
 
 // NewGaugeCollectionProcess creates a new collection process for the callback
@@ -77,8 +73,8 @@ func NewGaugeCollectionProcess(
 	gaugeInterval time.Duration,
 	maxGaugeCardinality int,
 	logger log.Logger,
-) (*GaugeCollectionProcess, error) {
-	return newGaugeCollectionProcessWithClock(
+) *GaugeCollectionProcess {
+	return newGaugeCollectionProcess(
 		key,
 		id,
 		collector,
@@ -86,7 +82,6 @@ func NewGaugeCollectionProcess(
 		gaugeInterval,
 		maxGaugeCardinality,
 		logger,
-		timeutil.DefaultClock{},
 	)
 }
 
@@ -100,8 +95,8 @@ func (m *ClusterMetricSink) NewGaugeCollectionProcess(
 	id []Label,
 	collector GaugeCollector,
 	logger log.Logger,
-) (*GaugeCollectionProcess, error) {
-	return newGaugeCollectionProcessWithClock(
+) *GaugeCollectionProcess {
+	return newGaugeCollectionProcess(
 		key,
 		id,
 		collector,
@@ -109,12 +104,10 @@ func (m *ClusterMetricSink) NewGaugeCollectionProcess(
 		m.GaugeInterval,
 		m.MaxGaugeCardinality,
 		logger,
-		timeutil.DefaultClock{},
 	)
 }
 
-// test version allows an alternative clock implementation
-func newGaugeCollectionProcessWithClock(
+func newGaugeCollectionProcess(
 	key []string,
 	id []Label,
 	collector GaugeCollector,
@@ -122,9 +115,8 @@ func newGaugeCollectionProcessWithClock(
 	gaugeInterval time.Duration,
 	maxGaugeCardinality int,
 	logger log.Logger,
-	clock timeutil.Clock,
-) (*GaugeCollectionProcess, error) {
-	process := &GaugeCollectionProcess{
+) *GaugeCollectionProcess {
+	return &GaugeCollectionProcess{
 		stop:                make(chan struct{}, 1),
 		stopped:             make(chan struct{}, 1),
 		key:                 key,
@@ -135,20 +127,16 @@ func newGaugeCollectionProcessWithClock(
 		currentInterval:     gaugeInterval,
 		maxGaugeCardinality: maxGaugeCardinality,
 		logger:              logger,
-		clock:               clock,
 	}
-	return process, nil
 }
 
 // delayStart randomly delays by up to one extra interval
 // so that collection processes do not all run at the time.
-// If we knew all the processes in advance, we could just schedule them
-// evenly, but a new one could be added per secret engine.
-func (p *GaugeCollectionProcess) delayStart() bool {
-	randomDelay := time.Duration(rand.Int63n(int64(p.currentInterval)))
-	// A Timer might be better, but then we'd have to simulate
-	// one of those too?
-	delayTick := p.clock.NewTicker(randomDelay)
+// If we knew all the processes in advance, we could just
+// schedule them evenly, but a new one could be added per
+// secret engine.
+func (p *GaugeCollectionProcess) delayStart(randomDelay time.Duration) bool {
+	delayTick := time.NewTimer(randomDelay)
 	defer delayTick.Stop()
 
 	select {
@@ -166,7 +154,7 @@ func (p *GaugeCollectionProcess) resetTicker() {
 	if p.ticker != nil {
 		p.ticker.Stop()
 	}
-	p.ticker = p.clock.NewTicker(p.currentInterval)
+	p.ticker = time.NewTicker(p.currentInterval)
 }
 
 // collectAndFilterGauges executes the callback function,
@@ -182,9 +170,9 @@ func (p *GaugeCollectionProcess) collectAndFilterGauges() {
 		p.currentInterval,
 		p.labels)
 
-	start := p.clock.Now()
+	start := time.Now()
 	values, err := p.collector(ctx)
-	end := p.clock.Now()
+	end := time.Now()
 	duration := end.Sub(start)
 
 	// Report how long it took to perform the operation.
@@ -231,7 +219,7 @@ func (p *GaugeCollectionProcess) streamGaugesToSink(values []GaugeLabelValues) {
 	// Let's smooth things out over the course of a second.
 	// 1 second / 500 = 2 ms each, so we can send 25 (batchSize) per 50 milliseconds.
 	// That should be one or two packets.
-	sendTick := p.clock.NewTicker(50 * time.Millisecond)
+	sendTick := time.NewTicker(50 * time.Millisecond)
 	defer sendTick.Stop()
 
 	for i, lv := range values {
@@ -252,18 +240,22 @@ func (p *GaugeCollectionProcess) streamGaugesToSink(values []GaugeLabelValues) {
 
 // Run should be called as a goroutine.
 func (p *GaugeCollectionProcess) Run() {
+	// Wait a random amount of time.
+	p.runWithDelay(time.Duration(rand.Int63n(int64(p.currentInterval))))
+}
+
+func (p *GaugeCollectionProcess) runWithDelay(delay time.Duration) {
 	defer close(p.stopped)
 
-	// Wait a random amount of time
-	stopReceived := p.delayStart()
+	stopReceived := p.delayStart(delay)
 	if stopReceived {
 		return
 	}
 
-	// Create a ticker to start each cycle
+	// Create a ticker to start each cycle.
 	p.resetTicker()
 
-	// Loop until we get a signal to stop
+	// Loop until we get a signal to stop.
 	for {
 		select {
 		case <-p.ticker.C:
@@ -277,7 +269,7 @@ func (p *GaugeCollectionProcess) Run() {
 	}
 }
 
-// Stop the collection process
+// Stop the collection process.
 func (p *GaugeCollectionProcess) Stop() {
 	close(p.stop)
 }

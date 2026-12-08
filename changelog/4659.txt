@@ -1,0 +1,3 @@
+```release-note:feature
+**Experimental OpenTelemetry metrics**: Add metrics export via OTLP, enabled with otel_enabled in the telemetry stanza.
+```

@@ -1654,7 +1654,7 @@ func (ns *NamespaceStore) UnlockNamespace(ctx context.Context, unlockKey, path s
 	// setNamespaceLocked now handles unlocking.
 	unlock = false
 	if _, err = ns.setNamespaceLocked(parentCtx, namespaceToUnlock, nil); err != nil {
-		return fmt.Errorf("unable to save unlocked namespace %q", namespaceToUnlock.Path)
+		return fmt.Errorf("unable to save unlocked namespace %q: %w", namespaceToUnlock.Path, err)
 	}
 	return nil
 }
@@ -1711,7 +1711,7 @@ func (ns *NamespaceStore) LockNamespace(ctx context.Context, path string) (strin
 	// setNamespaceLocked now handles unlocking.
 	unlock = false
 	if _, err = ns.setNamespaceLocked(parentCtx, namespaceToLock, nil); err != nil {
-		return "", fmt.Errorf("unable to save locked namespace %q", namespaceToLock.Path)
+		return "", fmt.Errorf("unable to save locked namespace %q: %w", namespaceToLock.Path, err)
 	}
 
 	return lockKey, nil

@@ -1,0 +1,3 @@
+```release-note:improvement
+plugins: Enable multiplexing for kv/valkey/mysql-legacy plugins. If they are loaded as external plugins, OpenBao starts a single plugin process instead of one per mount.
+```

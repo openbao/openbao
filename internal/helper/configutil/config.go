@@ -252,6 +252,7 @@ func (c *SharedConfig) Sanitized() map[string]any {
 			"add_lease_metrics_namespace_labels":     c.Telemetry.LeaseMetricsNameSpaceLabels,
 			"otel_enabled":                           c.Telemetry.OTelEnabled,
 			"otlp_endpoint":                          c.Telemetry.OTLPEndpoint,
+			"otlp_protocol":                          c.Telemetry.OTLPProtocol,
 			"otlp_export_interval":                   c.Telemetry.OTLPExportInterval,
 			"otlp_ca_cert_file":                      c.Telemetry.OTLPCACertFile,
 		}

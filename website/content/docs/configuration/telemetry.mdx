@@ -71,8 +71,10 @@ telemetry sinks.
 
 - `otel_enabled` `(bool: false)` - Enables OpenTelemetry metrics.
 
-- `otlp_endpoint` `(string: "")` - URL of an endpoint that accepts OTLP over
-gRPC.
+- `otlp_endpoint` `(string: "")` - URL of the OTLP receiver. 
+
+- `otlp_protocol` `(string: "http/protobuf")` - Transport protocol used for
+  metrics export. Supported values are `http/protobuf` and `grpc`.
 
 - `otlp_export_interval` `(string: "60s")` - The interval between metric
   exports. Uses [duration format strings](../concepts/duration-format.mdx).
@@ -83,7 +85,7 @@ gRPC.
 ```hcl
 telemetry {
   otel_enabled         = true
-  otlp_endpoint        = "https://otel-collector.company.local:4317"
+  otlp_endpoint        = "https://otel-collector.company.local:4318/v1/metrics"
   otlp_export_interval = "60s"
   otlp_ca_cert_file    = "/etc/openbao/ca_cert.pem"
 }

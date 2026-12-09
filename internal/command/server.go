@@ -3251,6 +3251,7 @@ func (c *ServerCommand) setupOTel(config *server.Config) (otelmetric.MeterProvid
 	provider, err := configutil.NewMeterProvider(
 		context.Background(),
 		res,
+		telemetry.OTLPProtocol,
 		telemetry.OTLPEndpoint,
 		telemetry.OTLPExportInterval,
 		telemetry.OTLPCACertFile,

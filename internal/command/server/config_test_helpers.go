@@ -96,6 +96,7 @@ func testLoadConfigFile_topLevel(t *testing.T) {
 				NumLeaseMetricsTimeBuckets:  168,
 				LeaseMetricsNameSpaceLabels: false,
 				OTLPExportInterval:          configutil.OTLPDefaultExportInterval,
+				OTLPProtocol:                configutil.OTLPProtocolHTTPProtobuf,
 			},
 
 			PidFile: "./pidfile",
@@ -244,6 +245,7 @@ func testLoadConfigFile_json2(t *testing.T) {
 				NumLeaseMetricsTimeBuckets:         168,
 				LeaseMetricsNameSpaceLabels:        false,
 				OTLPExportInterval:                 configutil.OTLPDefaultExportInterval,
+				OTLPProtocol:                       configutil.OTLPProtocolHTTPProtobuf,
 			},
 		},
 
@@ -383,6 +385,7 @@ func testLoadConfigFile(t *testing.T) {
 				NumLeaseMetricsTimeBuckets:  168,
 				LeaseMetricsNameSpaceLabels: false,
 				OTLPExportInterval:          configutil.OTLPDefaultExportInterval,
+				OTLPProtocol:                configutil.OTLPProtocolHTTPProtobuf,
 			},
 
 			PidFile: "./pidfile",
@@ -586,6 +589,7 @@ func testLoadConfigFile_json(t *testing.T) {
 				NumLeaseMetricsTimeBuckets:         168,
 				LeaseMetricsNameSpaceLabels:        false,
 				OTLPExportInterval:                 configutil.OTLPDefaultExportInterval,
+				OTLPProtocol:                       configutil.OTLPProtocolHTTPProtobuf,
 			},
 
 			PidFile:     "./pidfile",
@@ -661,6 +665,7 @@ func testLoadConfigDir(t *testing.T) {
 				NumLeaseMetricsTimeBuckets:  168,
 				LeaseMetricsNameSpaceLabels: false,
 				OTLPExportInterval:          configutil.OTLPDefaultExportInterval,
+				OTLPProtocol:                configutil.OTLPProtocolHTTPProtobuf,
 			},
 			ClusterName: "testcluster",
 		},
@@ -795,6 +800,7 @@ func testConfig_Sanitized(t *testing.T) {
 			"add_lease_metrics_namespace_labels":     false,
 			"otel_enabled":                           false,
 			"otlp_endpoint":                          "",
+			"otlp_protocol":                          configutil.OTLPProtocolHTTPProtobuf,
 			"otlp_export_interval":                   configutil.OTLPDefaultExportInterval,
 			"otlp_ca_cert_file":                      "",
 		},
@@ -1158,6 +1164,7 @@ func testLoadConfigFileLeaseMetrics(t *testing.T) {
 				NumLeaseMetricsTimeBuckets:  2,
 				LeaseMetricsNameSpaceLabels: true,
 				OTLPExportInterval:          configutil.OTLPDefaultExportInterval,
+				OTLPProtocol:                configutil.OTLPProtocolHTTPProtobuf,
 			},
 
 			PidFile: "./pidfile",

@@ -5,6 +5,7 @@ package configutil
 
 import (
 	"context"
+	"crypto/tls"
 	"fmt"
 	"time"
 
@@ -12,6 +13,7 @@ import (
 	"github.com/hashicorp/go-uuid"
 	"github.com/openbao/openbao/v2/internal/version"
 	"go.opentelemetry.io/otel/exporters/otlp/otlpmetric/otlpmetricgrpc"
+	"go.opentelemetry.io/otel/exporters/otlp/otlpmetric/otlpmetrichttp"
 	sdkmetric "go.opentelemetry.io/otel/sdk/metric"
 	"go.opentelemetry.io/otel/sdk/resource"
 	semconv "go.opentelemetry.io/otel/semconv/v1.43.0"
@@ -40,22 +42,18 @@ func NewOTelResource(ctx context.Context) (*resource.Resource, error) {
 	)
 }
 
-// NewMeterProvider creates an OTLP/gRPC metrics pipeline.
-func NewMeterProvider(ctx context.Context, res *resource.Resource, endpoint string, exportInterval time.Duration, cert string) (*sdkmetric.MeterProvider, error) {
-	options := []otlpmetricgrpc.Option{
-		otlpmetricgrpc.WithEndpointURL(endpoint),
-	}
-
+// NewMeterProvider creates an OTLP metrics pipeline.
+func NewMeterProvider(ctx context.Context, res *resource.Resource, protocol, endpoint string, exportInterval time.Duration, cert string) (*sdkmetric.MeterProvider, error) {
+	var tlsConfig *tls.Config
 	if cert != "" {
-		tlsConfig, err := tlsutil.LoadClientTLSConfig(cert, "", "")
+		var err error
+		tlsConfig, err = tlsutil.LoadClientTLSConfig(cert, "", "")
 		if err != nil {
 			return nil, fmt.Errorf("error loading OTLP CA certificate: %w", err)
 		}
-
-		options = append(options, otlpmetricgrpc.WithTLSCredentials(credentials.NewTLS(tlsConfig)))
 	}
 
-	exporter, err := otlpmetricgrpc.New(ctx, options...)
+	exporter, err := newMetricExporter(ctx, protocol, endpoint, tlsConfig)
 	if err != nil {
 		return nil, fmt.Errorf("error creating OTLP metrics exporter: %w", err)
 	}
@@ -69,4 +67,31 @@ func NewMeterProvider(ctx context.Context, res *resource.Resource, endpoint stri
 		sdkmetric.WithResource(res),
 		sdkmetric.WithReader(reader),
 	), nil
+}
+
+func newMetricExporter(ctx context.Context, protocol, endpoint string, tlsConfig *tls.Config) (sdkmetric.Exporter, error) {
+	switch protocol {
+	case "", OTLPProtocolHTTPProtobuf:
+		options := []otlpmetrichttp.Option{
+			otlpmetrichttp.WithEndpointURL(endpoint),
+		}
+		if tlsConfig != nil {
+			options = append(options, otlpmetrichttp.WithTLSClientConfig(tlsConfig))
+		}
+
+		return otlpmetrichttp.New(ctx, options...)
+
+	case OTLPProtocolGRPC:
+		options := []otlpmetricgrpc.Option{
+			otlpmetricgrpc.WithEndpointURL(endpoint),
+		}
+		if tlsConfig != nil {
+			options = append(options, otlpmetricgrpc.WithTLSCredentials(credentials.NewTLS(tlsConfig)))
+		}
+
+		return otlpmetricgrpc.New(ctx, options...)
+
+	default:
+		return nil, fmt.Errorf("unsupported OTLP protocol %q", protocol)
+	}
 }

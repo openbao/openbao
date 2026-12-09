@@ -34,6 +34,8 @@ const (
 	LeaseMetricsEpsilonDefault        = time.Hour
 	NumLeaseMetricsTimeBucketsDefault = 168
 	OTLPDefaultExportInterval         = 60 * time.Second
+	OTLPProtocolHTTPProtobuf          = "http/protobuf"
+	OTLPProtocolGRPC                  = "grpc"
 )
 
 // Telemetry is the telemetry configuration for the server
@@ -169,8 +171,14 @@ type Telemetry struct {
 	// Default: false
 	OTelEnabled bool `hcl:"otel_enabled"`
 
-	// OTLPEndpoint is the base OTLP receiver URL.
+	// OTLPEndpoint is the OTLP receiver URL.
+	// For http/protobuf the URL must include the metrics path,
+	// e.g. "http://localhost:4318/v1/metrics".
 	OTLPEndpoint string `hcl:"otlp_endpoint"`
+
+	// OTLPProtocol is the OTLP transport protocol: "http/protobuf" or "grpc".
+	// Default: "http/protobuf"
+	OTLPProtocol string `hcl:"otlp_protocol"`
 
 	// OTLPCACertFile is the path to a PEM-encoded CA certificate file
 	// used to verify the OTLP receiver's server certificate.
@@ -258,32 +266,43 @@ func parseTelemetry(result *SharedConfig, list *ast.ObjectList) error {
 			result.Telemetry.OTLPExportIntervalRaw,
 		)
 		if err != nil {
-			return fmt.Errorf("telemetry: invalid otlp_export_interval: %w", err)
+			return fmt.Errorf("invalid otlp_export_interval: %w", err)
 		}
 		if interval <= 0 {
-			return errors.New("telemetry: otlp_export_interval must be positive")
+			return errors.New("otlp_export_interval must be positive")
 		}
 
 		result.Telemetry.OTLPExportInterval = interval
 		result.Telemetry.OTLPExportIntervalRaw = nil
 	}
 
+	switch result.Telemetry.OTLPProtocol {
+	case "":
+		result.Telemetry.OTLPProtocol = OTLPProtocolHTTPProtobuf
+	case OTLPProtocolHTTPProtobuf, OTLPProtocolGRPC:
+	default:
+		return fmt.Errorf(
+			"unsupported otlp_protocol %q; expected %q or %q",
+			result.Telemetry.OTLPProtocol, OTLPProtocolHTTPProtobuf, OTLPProtocolGRPC,
+		)
+	}
+
 	if result.Telemetry.OTelEnabled && result.Telemetry.OTLPEndpoint == "" {
-		return errors.New("telemetry: otlp_endpoint is required when otel_enabled is true")
+		return errors.New("otlp_endpoint is required when otel_enabled is true")
 	}
 
 	if result.Telemetry.OTLPEndpoint != "" {
 		endpoint, err := url.Parse(result.Telemetry.OTLPEndpoint)
 		if err != nil {
-			return fmt.Errorf("telemetry: invalid otlp_endpoint: %w", err)
+			return fmt.Errorf("invalid otlp_endpoint: %w", err)
 		}
 
 		if (endpoint.Scheme != "http" && endpoint.Scheme != "https") || endpoint.Hostname() == "" {
-			return errors.New("telemetry: otlp_endpoint must be an http or https URL with a host")
+			return errors.New("otlp_endpoint must be an http or https URL with a host")
 		}
 
 		if result.Telemetry.OTLPCACertFile != "" && endpoint.Scheme != "https" {
-			return errors.New("telemetry: otlp_ca_cert_file requires an https otlp_endpoint")
+			return errors.New("otlp_ca_cert_file requires an https otlp_endpoint")
 		}
 	}
 

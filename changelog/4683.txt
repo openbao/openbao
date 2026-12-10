@@ -1,0 +1,3 @@
+```release-note:bug
+core/ha: Purge the physical cache when setupGRPCStandbyInvalidations fails because the cache can get stuck with a nil which prevents a standby node from being able to forward to the leader.
+```

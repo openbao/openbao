@@ -561,6 +561,18 @@ func (n *DockerClusterNode) Cleanup() {
 	}
 }
 
+// GracefulStop gracefully stops and removes the container of the node
+func (n *DockerClusterNode) GracefulStop(ctx context.Context) {
+	if n.Container != nil && n.Container.ID != "" {
+		timeout := 10
+		_, _ = n.DockerAPI.ContainerStop(ctx, n.Container.ID, docker.ContainerStopOptions{
+			Timeout: &timeout,
+			Signal:  "SIGTERM",
+		})
+	}
+	n.cleanupContainer()
+}
+
 // Stop kills the container of the node
 func (n *DockerClusterNode) Stop() {
 	n.cleanupContainer()
@@ -889,7 +901,7 @@ func (n *DockerClusterNode) Pause(ctx context.Context) error {
 }
 
 func (n *DockerClusterNode) Upgrade(ctx context.Context, opts *DockerClusterOptions) error {
-	n.Stop()
+	n.GracefulStop(ctx)
 
 	tag, err := n.Cluster.setupImage(ctx, opts)
 	if err != nil {

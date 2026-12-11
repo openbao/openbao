@@ -1,0 +1,3 @@
+```release-note:bug
+core/namespaces: Namespace `lock` and `unlock` lead to inconsistent state when called on standby nodes.
+```

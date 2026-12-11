@@ -20,6 +20,7 @@ import (
 	"github.com/hashicorp/go-multierror"
 	"github.com/hashicorp/go-secure-stdlib/base62"
 	uuid "github.com/hashicorp/go-uuid"
+	"github.com/openbao/openbao/sdk/v2/helper/consts"
 	"github.com/openbao/openbao/sdk/v2/logical"
 	"github.com/openbao/openbao/v2/internal/helper/fairshare"
 	"github.com/openbao/openbao/v2/internal/helper/namespace"
@@ -391,6 +392,10 @@ func (ns *NamespaceStore) setNamespaceLocked(ctx context.Context, nsEntry *names
 			unlocked = true
 		}
 	}()
+
+	if ns.core.ReplicationState().HasState(consts.ReplicationPerformanceStandby) {
+		return nil, logical.ErrReadOnly
+	}
 
 	// Copy the entry before validating and potentially mutating it.
 	entry := nsEntry.Clone(true /* preserve unlock */)
@@ -1649,7 +1654,7 @@ func (ns *NamespaceStore) UnlockNamespace(ctx context.Context, unlockKey, path s
 	// setNamespaceLocked now handles unlocking.
 	unlock = false
 	if _, err = ns.setNamespaceLocked(parentCtx, namespaceToUnlock, nil); err != nil {
-		return fmt.Errorf("unable to save unlocked namespace %q", namespaceToUnlock.Path)
+		return fmt.Errorf("unable to save unlocked namespace %q: %w", namespaceToUnlock.Path, err)
 	}
 	return nil
 }
@@ -1706,7 +1711,7 @@ func (ns *NamespaceStore) LockNamespace(ctx context.Context, path string) (strin
 	// setNamespaceLocked now handles unlocking.
 	unlock = false
 	if _, err = ns.setNamespaceLocked(parentCtx, namespaceToLock, nil); err != nil {
-		return "", fmt.Errorf("unable to save locked namespace %q", namespaceToLock.Path)
+		return "", fmt.Errorf("unable to save locked namespace %q: %w", namespaceToLock.Path, err)
 	}
 
 	return lockKey, nil

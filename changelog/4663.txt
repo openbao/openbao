@@ -1,3 +1,14 @@
 ```release-note:improvement
-plugins: Enable multiplexing for kv/valkey/mysql-legacy plugins. If they are loaded as external plugins, OpenBao starts a single plugin process instead of one per mount.
+secrets/kv: Mounts using the same external KV plugin registration can now share a single plugin process.
 ```
+```release-note:improvement
+database/valkey: Connections using the same external Valkey plugin registration can now share a single plugin process.
+```
+```release-note:improvement
+database/mysql-legacy: Connections using the same external mysql-legacy plugin registration can now share a single plugin process.
+```
+
+
+
+
+

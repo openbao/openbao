@@ -703,7 +703,7 @@ func TestOIDC_Path_OIDC_Token_Client_Credentials_Flow(t *testing.T) {
 				providerReq: testProviderReq(s, clientID),
 				tokenReq:    testClientCredentialsTokenReq(s, "openid", clientID, clientSecret),
 			},
-			wantErr: ident.ErrTokenInvalidGrant,
+			wantErr: ident.ErrTokenUnauthorizedClient,
 		},
 		{
 			name: "token request with client credentials disabled (by default)",
@@ -724,7 +724,7 @@ func TestOIDC_Path_OIDC_Token_Client_Credentials_Flow(t *testing.T) {
 				providerReq: testProviderReq(s, clientID),
 				tokenReq:    testClientCredentialsTokenReq(s, "openid", clientID, clientSecret),
 			},
-			wantErr: ident.ErrTokenInvalidGrant,
+			wantErr: ident.ErrTokenUnauthorizedClient,
 		},
 		{
 			name: "valid token request",
@@ -2227,6 +2227,7 @@ func TestOIDC_Path_OIDC_ProviderClient(t *testing.T) {
 		"client_type":        ident.Confidential.String(),
 		"client_credentials": resp.Data["client_credentials"],
 		"authorization_code": resp.Data["authorization_code"],
+		"device_code":        false,
 	}
 	if diff := deep.Equal(expected, resp.Data); diff != nil {
 		t.Fatal(diff)
@@ -2286,6 +2287,7 @@ func TestOIDC_Path_OIDC_ProviderClient(t *testing.T) {
 		"client_type":        ident.Confidential.String(),
 		"client_credentials": false,
 		"authorization_code": false,
+		"device_code":        false,
 	}
 	// Get value behind pointer so we can do not work on pointers in deep equal
 	if v, ok := resp.Data["authorization_code"].(*bool); ok && v != nil {
@@ -2371,6 +2373,7 @@ func TestOIDC_Path_OIDC_ProviderClient_Deduplication(t *testing.T) {
 		"client_type":        ident.Public.String(),
 		"client_credentials": resp.Data["client_credentials"],
 		"authorization_code": resp.Data["authorization_code"],
+		"device_code":        false,
 	}
 	if diff := deep.Equal(expected, resp.Data); diff != nil {
 		t.Fatal(diff)
@@ -2435,6 +2438,7 @@ func TestOIDC_Path_OIDC_ProviderClient_Update(t *testing.T) {
 		"client_type":        ident.Confidential.String(),
 		"client_credentials": resp.Data["client_credentials"],
 		"authorization_code": resp.Data["authorization_code"],
+		"device_code":        false,
 	}
 	if diff := deep.Equal(expected, resp.Data); diff != nil {
 		t.Fatal(diff)
@@ -2471,6 +2475,7 @@ func TestOIDC_Path_OIDC_ProviderClient_Update(t *testing.T) {
 		"client_type":        ident.Confidential.String(),
 		"client_credentials": resp.Data["client_credentials"],
 		"authorization_code": resp.Data["authorization_code"],
+		"device_code":        false,
 	}
 	if diff := deep.Equal(expected, resp.Data); diff != nil {
 		t.Fatal(diff)
@@ -3955,9 +3960,10 @@ func TestOIDC_Path_OpenIDProviderConfig(t *testing.T) {
 		Subjects:              []string{"public"},
 		IDTokenAlgs:           ident.SupportedAlgs,
 		AuthorizationEndpoint: "/ui/vault/identity/oidc/provider/test-provider/authorize",
+		DeviceAuthEndpoint:    basePath + "/device",
 		TokenEndpoint:         basePath + "/token",
 		UserinfoEndpoint:      basePath + "/userinfo",
-		GrantTypes:            []string{"authorization_code"},
+		GrantTypes:            []string{"authorization_code", string(ident.DeviceCode)},
 		AuthMethods:           []string{"none", "client_secret_basic", "client_secret_post"},
 		RequestParameter:      false,
 		RequestURIParameter:   false,
@@ -4011,9 +4017,10 @@ func TestOIDC_Path_OpenIDProviderConfig(t *testing.T) {
 		Subjects:              []string{"public"},
 		IDTokenAlgs:           ident.SupportedAlgs,
 		AuthorizationEndpoint: testIssuer + "/ui/vault/identity/oidc/provider/test-provider/authorize",
+		DeviceAuthEndpoint:    basePath + "/device",
 		TokenEndpoint:         basePath + "/token",
 		UserinfoEndpoint:      basePath + "/userinfo",
-		GrantTypes:            []string{"authorization_code"},
+		GrantTypes:            []string{"authorization_code", string(ident.DeviceCode)},
 		AuthMethods:           []string{"none", "client_secret_basic", "client_secret_post"},
 		RequestParameter:      false,
 		RequestURIParameter:   false,

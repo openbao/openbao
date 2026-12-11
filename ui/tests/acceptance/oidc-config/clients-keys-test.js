@@ -252,7 +252,7 @@ module('Acceptance | oidc-config clients and keys', function (hooks) {
   });
 
   test('it renders client details and providers', async function (assert) {
-    assert.expect(8);
+    assert.expect(11);
     this.server.get('/identity/oidc/client', () => overrideMirageResponse(null, CLIENT_LIST_RESPONSE));
     this.server.get('/identity/oidc/client/test-app', () =>
       overrideMirageResponse(null, CLIENT_DATA_RESPONSE)
@@ -263,7 +263,16 @@ module('Acceptance | oidc-config clients and keys', function (hooks) {
     assert.dom(SELECTORS.clientDetailsTab).hasClass('active', 'details tab is active');
     assert.dom(SELECTORS.clientDeleteButton).exists('toolbar renders delete option');
     assert.dom(SELECTORS.clientEditButton).exists('toolbar renders edit button');
-    assert.strictEqual(findAll('[data-test-component="info-table-row"]').length, 9, 'renders all info rows');
+    assert.strictEqual(findAll('[data-test-component="info-table-row"]').length, 12, 'renders all info rows');
+    assert
+      .dom('[data-test-value-div="Authorization code flow"] [data-test-boolean-true]')
+      .exists('unset authorization code flow is shown as enabled');
+    assert
+      .dom('[data-test-value-div="Client credential flow"] [data-test-boolean-false]')
+      .exists('client credential flow is shown as disabled');
+    assert
+      .dom('[data-test-value-div="Device authorization flow"] [data-test-boolean-true]')
+      .exists('device authorization flow is shown as enabled');
 
     await click(SELECTORS.clientProvidersTab);
     assert.strictEqual(
@@ -291,7 +300,7 @@ module('Acceptance | oidc-config clients and keys', function (hooks) {
     assert.dom(SELECTORS.clientDetailsTab).hasClass('active', 'details tab is active');
     assert.dom(SELECTORS.clientDeleteButton).doesNotExist('delete option is hidden');
     assert.dom(SELECTORS.clientEditButton).doesNotExist('edit button is hidden');
-    assert.strictEqual(findAll('[data-test-component="info-table-row"]').length, 9, 'renders all info rows');
+    assert.strictEqual(findAll('[data-test-component="info-table-row"]').length, 12, 'renders all info rows');
   });
 
   test('it hides delete and edit key when no permission', async function (assert) {

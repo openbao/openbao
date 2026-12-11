@@ -81,8 +81,17 @@ export default class OidcClientModel extends Model {
   @attr('boolean', {
     defaultValue: false,
     label: 'Allow client credential flow',
+    subText: 'Only available for confidential applications.',
   })
   clientCredentials;
+
+  @attr('boolean', {
+    defaultValue: false,
+    label: 'Allow device authorization flow',
+    subText:
+      'Lets applications on devices without a browser or with limited input, such as CLIs, sign users in with a code they enter on another device.',
+  })
+  deviceCode;
 
   // >> END MORE OPTIONS TOGGLE <<
 
@@ -104,7 +113,16 @@ export default class OidcClientModel extends Model {
   get fieldGroups() {
     if (!this._fieldToAttrsGroups) {
       this._fieldToAttrsGroups = fieldToAttrs(this, [
-        { 'More options': ['key', 'idTokenTtl', 'accessTokenTtl'] },
+        {
+          'More options': [
+            'key',
+            'idTokenTtl',
+            'accessTokenTtl',
+            'authorizationCode',
+            'clientCredentials',
+            'deviceCode',
+          ],
+        },
       ]);
     }
     return this._fieldToAttrsGroups;

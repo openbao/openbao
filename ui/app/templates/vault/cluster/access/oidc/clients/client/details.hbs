@@ -41,4 +41,7 @@
   </InfoTableRow>
   <InfoTableRow @label="ID Token TTL" @value={{format-duration this.model.idTokenTtl}} @alwaysRender={{true}} />
   <InfoTableRow @label="Access Token TTL" @value={{format-duration this.model.accessTokenTtl}} @alwaysRender={{true}} />
+  <InfoTableRow @label="Authorization code flow" @value={{this.model.authorizationCode}} @alwaysRender={{true}} />
+  <InfoTableRow @label="Client credential flow" @value={{this.model.clientCredentials}} @alwaysRender={{true}} />
+  <InfoTableRow @label="Device authorization flow" @value={{this.model.deviceCode}} @alwaysRender={{true}} />
 </div>

@@ -112,10 +112,12 @@ an empty list will necessitate the factor to be checked for all operations to
 the specified policy path. The `controlled_capabilities` field can differ per
 factor, so that different factors can be required for different operations.
 
-Finally, the capabilities in the `controlled_capabilities` stanza must be a
-subset of the `capabilities` specified in the policy itself. For example, a
-policy giving only `read` access to the path `secret/foo` cannot specify a
-control group factor with `list` as a controlled capability. Note that
+Finally, a control group only applies to operations permitted by the
+matched path's `capabilities`, and listing an operation in
+`controlled_capabilities` does not grant access on its own. For example, if
+a token's policies only grant `read` on `secret/foo` and a factor sets
+`controlled_capabilities = ["list"]`, `list` requests are still denied and
+`read` requests proceed without triggering that factor. Note that
 `controlled_capabilities` only matches request operations (such as `create`,
 `read`, `update`, `patch`, `delete`, `list`, and `scan`); `sudo` is not
 supported by control groups even though the field name refers to capabilities.

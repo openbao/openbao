@@ -12,7 +12,7 @@ import (
 )
 
 func main() {
-	if err := plugin.Serve(&plugin.ServeOpts{
+	if err := plugin.ServeMultiplex(&plugin.ServeOpts{
 		BackendFactoryFunc: kv.Factory,
 	}); err != nil {
 		logger := hclog.New(&hclog.LoggerOptions{})

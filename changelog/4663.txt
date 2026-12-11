@@ -1,0 +1,14 @@
+```release-note:improvement
+secrets/kv: Mounts using the same external KV plugin registration can now share a single plugin process.
+```
+```release-note:improvement
+database/valkey: Connections using the same external Valkey plugin registration can now share a single plugin process.
+```
+```release-note:improvement
+database/mysql-legacy: Connections using the same external mysql-legacy plugin registration can now share a single plugin process.
+```
+
+
+
+
+

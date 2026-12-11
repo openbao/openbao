@@ -1231,6 +1231,7 @@ func (c *Core) runReadEnabledStandby(ctx context.Context, ctxCancel context.Canc
 			// Clear any events we might have received.
 			c.CleanupInvalidationPeers()
 			c.invalidations.Stop()
+			c.physicalCache.Purge(ctx)
 
 			// Try this again.
 			return false, true
@@ -1242,6 +1243,7 @@ func (c *Core) runReadEnabledStandby(ctx context.Context, ctxCancel context.Canc
 				// Clear any events we might have received.
 				c.CleanupInvalidationPeers()
 				c.invalidations.Stop()
+				c.physicalCache.Purge(ctx)
 
 				c.logger.Error("failed to await replication", "err", err)
 				return false, true

@@ -445,3 +445,52 @@ func TestRetryHandlerAPIConnectivityProblemsNotifications(t *testing.T) {
 		t.Fatal("expected true")
 	}
 }
+
+func TestRetryHandlerNotifyClearsStaleRetry(t *testing.T) {
+	testState, testConf, closeFunc := kubetest.Server(t)
+	defer closeFunc()
+
+	client.Scheme = testConf.ClientScheme
+	client.TokenFile = testConf.PathToTokenFile
+	client.RootCAFile = testConf.PathToRootCAFile
+	t.Setenv(client.EnvVarKubernetesServiceHost, testConf.ServiceHost)
+	t.Setenv(client.EnvVarKubernetesServicePort, testConf.ServicePort)
+
+	oldRetryMax := client.RetryMax
+	client.RetryMax = 0
+	t.Cleanup(func() {
+		client.RetryMax = oldRetryMax
+		kubetest.ReturnGatewayTimeouts.Store(false)
+	})
+	logger := hclog.NewNullLogger()
+	c, err := client.New(logger)
+	require.NoError(t, err)
+
+	r := &retryHandler{
+		logger:          hclog.NewNullLogger(),
+		namespace:       kubetest.ExpectedNamespace,
+		podName:         kubetest.ExpectedPodName,
+		patchesToRetry:  make(map[string]*client.Patch),
+		client:          c,
+		initialStateSet: true,
+	}
+	stalePatch := &client.Patch{
+		Operation: client.Replace,
+		Path:      pathToLabels + labelActive,
+		Value:     "false",
+	}
+	kubetest.ReturnGatewayTimeouts.Store(true)
+	r.Notify(stalePatch)
+	require.Len(t, r.patchesToRetry, 1)
+
+	kubetest.ReturnGatewayTimeouts.Store(false)
+	freshPatch := &client.Patch{
+		Operation: client.Replace,
+		Path:      pathToLabels + labelActive,
+		Value:     "true",
+	}
+	r.Notify(freshPatch)
+	require.Empty(t, r.patchesToRetry)
+	r.updateState()
+	require.Equal(t, "true", testState.Get(pathToLabels + labelActive)["value"])
+}

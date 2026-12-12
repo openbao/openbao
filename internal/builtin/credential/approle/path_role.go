@@ -21,7 +21,6 @@ import (
 	"github.com/openbao/openbao/sdk/v2/helper/policyutil"
 	"github.com/openbao/openbao/sdk/v2/helper/tokenutil"
 	"github.com/openbao/openbao/sdk/v2/logical"
-	"github.com/openbao/openbao/v2/internal/helper/parseip"
 )
 
 // roleStorageEntry stores all the options that are set on an role
@@ -1635,7 +1634,7 @@ func (b *backend) roleEntry(ctx context.Context, s logical.Storage, roleName str
 	}
 
 	for i, cidr := range role.SecretIDBoundCIDRs {
-		role.SecretIDBoundCIDRs[i] = parseip.TrimLeadingZeroesCIDR(cidr)
+		role.SecretIDBoundCIDRs[i] = trimLeadingZeroesCIDR(cidr)
 	}
 
 	if role.TokenPeriod == 0 && role.Period > 0 {

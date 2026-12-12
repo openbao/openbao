@@ -57,18 +57,27 @@ func (c *OperatorRotateKeysCommand) Help() string {
 	helpText := `
 Usage: bao operator rotate-keys [options] [KEY]
 
-  Generates a new set of unseal keys. This can optionally change the total
-  number of key shares or the required threshold of those key shares to
-  reconstruct the root key. This operation is zero downtime, but it requires
-  that the OpenBao instance is unsealed and a quorum of existing unseal keys
-  are provided.
+  Rotates the barrier root key or the recovery key. The OpenBao instance
+  must be unsealed. The configured seal and selected target determine
+  which shares are required and whether new shares are returned.
+
+  - Shamir, -target=barrier (default): A quorum of existing unseal shares
+    authorizes the rotation. OpenBao rotates the barrier root key and returns
+    new unseal shares.
+  - Auto-unseal, -target=barrier: A quorum of existing recovery shares
+    authorizes the rotation. OpenBao rotates the barrier root key but returns
+    no new shares. The -key-shares and -key-threshold flags are ignored.
+  - Auto-unseal, -target=recovery: OpenBao generates a new recovery key and
+    returns new recovery shares. If recovery shares already exist, a quorum
+    of those shares is required.
+
+  If you initialize the rotation with -verify, the newly generated shares don't
+  become active until verification succeeds. If old shares exist, operators
+  should keep them until then.
 
   An unseal key may be provided directly on the command line as an argument to
   the command. If key is specified as "-", the command will read from stdin. If
   a TTY is available, the command will prompt for text.
-
-  If the flag -target=recovery is supplied, then this operation will require a
-  quorum of recovery keys in order to generate a new set of recovery keys.
 
   Initialize a rotation:
 
@@ -139,8 +148,8 @@ func (c *OperatorRotateKeysCommand) Flags() *FlagSets {
 		Target:     &c.flagKeyShares,
 		Default:    5,
 		Completion: complete.PredictAnything,
-		Usage: "Number of key shares to split the generated root key into. " +
-			"This is the number of \"unseal keys\" or \"recovery keys\" to generate.",
+		Usage: "Number of new \"unseal\" or \"recovery\" shares to generate. " +
+			"Ignored when rotating the barrier root key with auto-unseal.",
 	})
 
 	f.IntVar(&IntVar{
@@ -149,8 +158,9 @@ func (c *OperatorRotateKeysCommand) Flags() *FlagSets {
 		Target:     &c.flagKeyThreshold,
 		Default:    3,
 		Completion: complete.PredictAnything,
-		Usage: "Number of key shares required to reconstruct the root key. " +
-			"This must be less than or equal to -key-shares.",
+		Usage: "Number of new shares required to reconstruct the key. Must not " +
+			"exceed -key-shares. Ignored when rotating the barrier root key with " +
+			"auto-unseal.",
 	})
 
 	f.StringVar(&StringVar{
@@ -169,8 +179,9 @@ func (c *OperatorRotateKeysCommand) Flags() *FlagSets {
 		Default:    "barrier",
 		EnvVar:     "",
 		Completion: complete.PredictSet("barrier", "recovery"),
-		Usage: "Target for rotation. \"recovery\" only applies when HSM support " +
-			"is enabled.",
+		Usage: "Selects what to rotate. The default is \"barrier\". The recovery " +
+			"target is available only when the configured seal supports recovery " +
+			"keys (auto-unseal method).",
 	})
 
 	f.BoolVar(&BoolVar{

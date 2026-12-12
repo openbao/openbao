@@ -1013,7 +1013,7 @@ func (c *Core) handleCancelableRequest(ctx context.Context, req *logical.Request
 			// to be returning it for these paths instead of the short token stored in vault.
 			requestBodyToken = token
 			if IsSSCToken(token) {
-				token, err = c.CheckSSCToken(ctx, token, c.isLoginRequest(ctx, req))
+				token, err = c.CheckSSCToken(ctx, token, c.router.LoginPath(ctx, req.Path))
 				// If we receive an error from CheckSSCToken, we can assume the token is bad somehow, and the client
 				// should receive a 403 bad token error like they do for all other invalid tokens, unless the error
 				// specifies that we should forward the request or retry the request.
@@ -1112,7 +1112,7 @@ func (c *Core) handleCancelableRequest(ctx context.Context, req *logical.Request
 	}
 
 	var auth *logical.Auth
-	if c.isLoginRequest(ctx, req) {
+	if c.router.LoginPath(ctx, req.Path) {
 		resp, auth, err = c.handleLoginRequest(ctx, req)
 	} else {
 		resp, auth, err = c.handleRequest(ctx, req)
@@ -1270,22 +1270,13 @@ func (c *Core) handleCancelableRequest(ctx context.Context, req *logical.Request
 	return resp, err
 }
 
-func (c *Core) doRouting(ctx context.Context, req *logical.Request) (*logical.Response, error) {
-	// If we're replicating and we get a read-only error from a backend, need to forward to primary
-	return c.router.Route(ctx, req)
-}
-
 // doRoutingIfApproved will check if the request needs approval before routing
 func (c *Core) doRoutingIfApproved(ctx context.Context, req *logical.Request, auth *logical.Auth) (*logical.Response, error) {
 	if !c.needsApproval(req, auth) {
-		return c.doRouting(ctx, req)
+		return c.router.Route(ctx, req)
 	} else {
 		return &logical.Response{}, nil
 	}
-}
-
-func (c *Core) isLoginRequest(ctx context.Context, req *logical.Request) bool {
-	return c.router.LoginPath(ctx, req.Path)
 }
 
 // needsApproval will assess if a ControlGroup policy is applicable, so that request is deferred until unwrap.
@@ -2645,7 +2636,7 @@ func (c *Core) PopulateTokenEntry(ctx context.Context, req *logical.Request) err
 		// much sense, as they would fail with 412 required index not present
 		// as perf standbys aren't guaranteed to have the WAL state
 		// for new tokens.
-		unauth := c.isLoginRequest(ctx, req)
+		unauth := c.router.LoginPath(ctx, req.Path)
 		decodedToken, err = c.CheckSSCToken(ctx, token, unauth)
 		// If we receive an error from CheckSSCToken, we can assume the token is bad somehow, and the client
 		// should receive a 403 bad token error like they do for all other invalid tokens, unless the error

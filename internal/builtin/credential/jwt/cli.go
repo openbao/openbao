@@ -290,14 +290,33 @@ func callbackHandler(c *api.Client, mount string, clientNonce string, doneCh cha
 		// involves an extra step. First POST the data to Vault, and then issue a GET with
 		// the same state/code to complete the auth as normal.
 		if req.Method == http.MethodPost {
-			url := c.Address() + path.Join("/v1/auth", mount, "oidc/callback")
-			resp, err := http.PostForm(url, data)
-			if err != nil {
+			var resp *api.Response
+			r := c.NewRequest(http.MethodPost, path.Join("/v1/auth", mount, "oidc/callback"))
+			r.BodyBytes = []byte(url.Values(data).Encode())
+			if r.Headers == nil {
+				r.Headers = http.Header{}
+			}
+			r.Headers.Set("Content-Type", "application/x-www-form-urlencoded")
+			resp, err = c.RawRequestWithContext(req.Context(), r)
+			if resp != nil {
+				resp.Body.Close() //nolint:errcheck
+			}
+			// Transport errors (e.g., connection failure, TLS handshake errors) mean the server
+			// never received the payload, so we surface them directly to the user.
+			//
+			// HTTP error responses, however, are intentionally ignored: pathCallbackPost returns
+			// an HTML page meant for browsers and always errors out from the CLI because the
+			// redirect URL doesn't match the UI. Despite the error, it still persists the
+			// code/id_token before failing.
+			//
+			// We proceed to the GET request anyway, which either completes the login or returns
+			// the actual error as a standard API response.
+			var responseError *api.ResponseError
+			if err != nil && !errors.As(err, &responseError) {
 				summary, detail := parseError(err)
 				response = errorHTML(summary, detail)
 				return
 			}
-			defer resp.Body.Close() //nolint:errcheck
 
 			// An id_token will never be part of a redirect GET, so remove it here too.
 			delete(data, "id_token")

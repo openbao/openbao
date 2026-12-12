@@ -275,18 +275,15 @@ func (c *Core) emitMetricsActiveNode(stopCh chan struct{}) {
 					"metric", init.MetricName)
 			}
 
-			proc, err := c.MetricSink().NewGaugeCollectionProcess(
+			proc := c.MetricSink().NewGaugeCollectionProcess(
 				init.MetricName,
 				init.MetadataLabel,
 				init.CollectorFunc,
 				c.logger,
 			)
-			if err != nil {
-				c.logger.Error("failed to start collector", "metric", init.MetricName, "error", err)
-			} else {
-				go proc.Run()
-				defer proc.Stop()
-			}
+
+			go proc.Run()
+			defer proc.Stop()
 		}
 	}
 

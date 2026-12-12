@@ -6,7 +6,7 @@ package routing
 import (
 	"fmt"
 	"strings"
-	"sync"
+	"sync/atomic"
 
 	"github.com/mitchellh/copystructure"
 	"github.com/openbao/openbao/sdk/v2/helper/consts"
@@ -34,11 +34,10 @@ type MountEntry struct {
 	// Namespace contains the populated Namespace.
 	Namespace *namespace.Namespace `json:"-"`
 
-	// SynthesizedConfigCache is used to cache configuration values. These
-	// particular values are cached since we want to get them at a point-in-time
-	// without separately managing their locks individually. See SyncCache() for
-	// the specific values that are being cached.
-	SynthesizedConfigCache sync.Map `json:"-"`
+	// configCache is used to cache configuration values. These particular
+	// values are cached since we want to get them at a point-in-time without
+	// separately managing their locks individually. See SyncCache()
+	configCache atomic.Pointer[MountConfig] `json:"-"`
 
 	// version info
 	Version        string `json:"plugin_version,omitempty"` // The semantic version of the mounted plugin, e.g. v1.2.3.
@@ -108,33 +107,16 @@ func (e *MountEntry) APIPathNoNamespace() string {
 // cached values, they should be retrieved via synthesizedConfigCache.Load()
 // instead of accessing them directly through MountConfig.
 func (e *MountEntry) SyncCache() {
-	if len(e.Config.AuditNonHMACRequestKeys) == 0 {
-		e.SynthesizedConfigCache.Delete("audit_non_hmac_request_keys")
-	} else {
-		e.SynthesizedConfigCache.Store("audit_non_hmac_request_keys", e.Config.AuditNonHMACRequestKeys)
-	}
+	clone := e.Config
+	e.configCache.Store(&clone)
+}
 
-	if len(e.Config.AuditNonHMACResponseKeys) == 0 {
-		e.SynthesizedConfigCache.Delete("audit_non_hmac_response_keys")
-	} else {
-		e.SynthesizedConfigCache.Store("audit_non_hmac_response_keys", e.Config.AuditNonHMACResponseKeys)
+func (e *MountEntry) GetCachedConfig() *MountConfig {
+	config := e.configCache.Load()
+	if config != nil {
+		return config
 	}
-
-	if len(e.Config.PassthroughRequestHeaders) == 0 {
-		e.SynthesizedConfigCache.Delete("passthrough_request_headers")
-	} else {
-		e.SynthesizedConfigCache.Store("passthrough_request_headers", e.Config.PassthroughRequestHeaders)
-	}
-
-	if len(e.Config.AllowedResponseHeaders) == 0 {
-		e.SynthesizedConfigCache.Delete("allowed_response_headers")
-	} else {
-		e.SynthesizedConfigCache.Store("allowed_response_headers", e.Config.AllowedResponseHeaders)
-	}
-
-	if e.Config.CaseSensitiveAlias != nil {
-		e.SynthesizedConfigCache.Store("case_sensitive_alias", *e.Config.CaseSensitiveAlias)
-	}
+	return &MountConfig{}
 }
 
 func (entry *MountEntry) Deserialize() map[string]any {

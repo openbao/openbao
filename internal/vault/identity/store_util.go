@@ -753,8 +753,8 @@ func (i *IdentityStore) MemDBAliasByFactorsInTxn(txn *memdb.Txn, mountAccessor, 
 	caseSensitiveAlias := true
 	mount := i.router.MatchingMountByAccessor(mountAccessor)
 	if mount != nil {
-		caseSensitiveAliasRaw, ok := mount.SynthesizedConfigCache.Load("case_sensitive_alias")
-		caseSensitiveAlias = ok && caseSensitiveAliasRaw.(bool)
+		config := mount.GetCachedConfig()
+		caseSensitiveAlias = config.CaseSensitiveAlias != nil && *config.CaseSensitiveAlias
 	}
 
 	tableName := entityAliasesTable

@@ -1710,6 +1710,10 @@ func (c *Core) defaultMountTable(ctx context.Context) *routing.MountTable {
 		table.Entries = append(table.Entries, kvMount)
 	}
 
+	for _, entry := range table.Entries {
+		entry.SyncCache()
+	}
+
 	return table
 }
 

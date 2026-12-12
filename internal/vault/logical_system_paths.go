@@ -2212,10 +2212,6 @@ func (b *SystemBackend) internalPaths() []*framework.Path {
 									Type:     framework.TypeBool,
 									Required: true,
 								},
-								"external_entropy_access": {
-									Type:     framework.TypeBool,
-									Required: true,
-								},
 								"options": {
 									Type:     framework.TypeMap,
 									Required: true,
@@ -3317,10 +3313,6 @@ func (b *SystemBackend) authPaths() []*framework.Path {
 									Type:     framework.TypeBool,
 									Required: true,
 								},
-								"external_entropy_access": {
-									Type:     framework.TypeBool,
-									Required: false,
-								},
 								"token_type": {
 									Type:     framework.TypeString,
 									Required: false,
@@ -3430,11 +3422,6 @@ func (b *SystemBackend) authPaths() []*framework.Path {
 					Default:     false,
 					Description: strings.TrimSpace(sysHelp["seal_wrap"][0]),
 				},
-				"external_entropy_access": {
-					Type:        framework.TypeBool,
-					Default:     false,
-					Description: strings.TrimSpace(sysHelp["external_entropy_access"][0]),
-				},
 				"plugin_name": {
 					Type:        framework.TypeString,
 					Description: strings.TrimSpace(sysHelp["auth_plugin"][0]),
@@ -3477,10 +3464,6 @@ func (b *SystemBackend) authPaths() []*framework.Path {
 									Required: true,
 								},
 								"seal_wrap": {
-									Type:     framework.TypeBool,
-									Required: true,
-								},
-								"external_entropy_access": {
 									Type:     framework.TypeBool,
 									Required: true,
 								},
@@ -4439,10 +4422,6 @@ func (b *SystemBackend) mountPaths() []*framework.Path {
 									Description: strings.TrimSpace(sysHelp["plugin-catalog_version"][0]),
 									Required:    false,
 								},
-								"external_entropy_access": {
-									Type:     framework.TypeBool,
-									Required: false,
-								},
 								"audit_non_hmac_request_keys": {
 									Type:     framework.TypeCommaStringSlice,
 									Required: false,
@@ -4536,11 +4515,6 @@ func (b *SystemBackend) mountPaths() []*framework.Path {
 					Default:     false,
 					Description: strings.TrimSpace(sysHelp["seal_wrap"][0]),
 				},
-				"external_entropy_access": {
-					Type:        framework.TypeBool,
-					Default:     false,
-					Description: strings.TrimSpace(sysHelp["external_entropy_access"][0]),
-				},
 				"plugin_name": {
 					Type:        framework.TypeString,
 					Description: strings.TrimSpace(sysHelp["mount_plugin_name"][0]),
@@ -4591,10 +4565,6 @@ func (b *SystemBackend) mountPaths() []*framework.Path {
 									Default:     false,
 									Description: strings.TrimSpace(sysHelp["seal_wrap"][0]),
 									Required:    true,
-								},
-								"external_entropy_access": {
-									Type:     framework.TypeBool,
-									Required: true,
 								},
 								"options": {
 									Type:        framework.TypeKVPairs,

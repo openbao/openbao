@@ -1,0 +1,36 @@
+name: openbao-otel-dev
+
+services:
+  otel-collector:
+    image: otel/opentelemetry-collector:0.165.0
+    ports:
+      - "127.0.0.1:4317:4317" # OTLP/gRPC
+      - "127.0.0.1:4318:4318" # OTLP/HTTP
+    configs:
+      - source: otel-collector-config
+        target: /etc/otelcol/config.yaml
+
+configs:
+  otel-collector-config:
+    content: |
+      receivers:
+        otlp:
+          protocols:
+            grpc:
+              endpoint: "0.0.0.0:4317"
+            http:
+              endpoint: "0.0.0.0:4318"
+
+      exporters:
+        debug:
+          verbosity: detailed
+
+      service:
+        pipelines:
+          metrics:
+            receivers: [otlp]
+            exporters: [debug]
+          logs:
+            receivers: [otlp]
+            exporters: [debug]
+            

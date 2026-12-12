@@ -61,6 +61,8 @@ import (
 	"github.com/openbao/openbao/v2/internal/version"
 	"github.com/posener/complete"
 	"github.com/sasha-s/go-deadlock"
+	"go.opentelemetry.io/otel"
+	otelmetric "go.opentelemetry.io/otel/metric"
 	"golang.org/x/net/http/httpproxy"
 	"golang.org/x/text/cases"
 	"golang.org/x/text/language"
@@ -1058,6 +1060,13 @@ func (c *ServerCommand) Run(args []string) int {
 	}
 	metricsHelper := metricsutil.NewMetricsHelper(inmemMetrics, prometheusEnabled)
 
+	meterProvider, shutdownOTel, err := c.setupOTel(config)
+	if err != nil {
+		c.UI.Error(err.Error())
+		return 1
+	}
+	defer shutdownOTel()
+
 	// Initialize the storage backend
 	var backend physical.Backend
 	if !c.flagDev || config.Storage != nil {
@@ -1129,7 +1138,8 @@ func (c *ServerCommand) Run(args []string) int {
 		return 1
 	}
 
-	coreConfig := createCoreConfig(c, config, backend, configSR, barrierSeal, unwrapSeal, kms, metricsHelper, metricSink)
+	coreConfig := createCoreConfig(c, config, backend, configSR, barrierSeal, unwrapSeal, kms, metricsHelper, metricSink, meterProvider)
+
 	if c.flagDevThreeNode {
 		return c.enableThreeNodeDevCluster(&coreConfig, info, infoKeys, api.ReadBaoVariable("BAO_DEV_TEMP_DIR"))
 	}
@@ -2786,7 +2796,7 @@ func runUnseal(c *ServerCommand, core *vault.Core, sealShutdownCh chan<- struct{
 }
 
 func createCoreConfig(c *ServerCommand, config *server.Config, backend physical.Backend, configSR sr.ServiceRegistration, barrierSeal, unwrapSeal vault.Seal,
-	kmsPluginCatalog *kmsplugin.Catalog, metricsHelper *metricsutil.MetricsHelper, metricSink *metricsutil.ClusterMetricSink,
+	kmsPluginCatalog *kmsplugin.Catalog, metricsHelper *metricsutil.MetricsHelper, metricSink *metricsutil.ClusterMetricSink, meterProvider otelmetric.MeterProvider,
 ) vault.CoreConfig {
 	coreConfig := &vault.CoreConfig{
 		RawConfig:                      config,
@@ -2824,6 +2834,7 @@ func createCoreConfig(c *ServerCommand, config *server.Config, backend physical.
 		DisableKeyEncodingChecks:       config.DisablePrintableCheck,
 		MetricsHelper:                  metricsHelper,
 		MetricSink:                     metricSink,
+		MeterProvider:                  meterProvider,
 		EnableResponseHeaderHostname:   config.EnableResponseHeaderHostname,
 		EnableResponseHeaderRaftNodeID: config.EnableResponseHeaderRaftNodeID,
 		UnsafeCrossNamespaceIdentity:   config.UnsafeCrossNamespaceIdentity,
@@ -3232,4 +3243,44 @@ func (g *grpclogFaker) Fatalln(args ...any) {
 func (g *grpclogFaker) V(l int) bool {
 	currentLevel := int(g.logger.GetLevel())
 	return l >= currentLevel
+}
+
+// setupOTel initializes experimental OpenTelemetry metrics.
+func (c *ServerCommand) setupOTel(config *server.Config) (otelmetric.MeterProvider, func(), error) {
+	telemetry := config.Telemetry
+	if telemetry == nil || !telemetry.OTelEnabled {
+		return nil, func() {}, nil
+	}
+
+	res, err := configutil.NewOTelResource(context.Background())
+	if err != nil {
+		return nil, nil, fmt.Errorf("error creating OTel resource: %w", err)
+	}
+
+	provider, err := configutil.NewMeterProvider(
+		context.Background(),
+		res,
+		telemetry.OTLPProtocol,
+		telemetry.OTLPEndpoint,
+		telemetry.OTLPExportInterval,
+		telemetry.OTLPCACertFile,
+	)
+	if err != nil {
+		return nil, nil, fmt.Errorf("error initializing OTel metrics: %w", err)
+	}
+
+	otel.SetMeterProvider(provider)
+
+	shutdownTimeout := 5 * time.Second
+
+	shutdown := func() {
+		shutdownCtx, cancel := context.WithTimeout(context.Background(), shutdownTimeout)
+		defer cancel()
+
+		if err := provider.Shutdown(shutdownCtx); err != nil {
+			otel.Handle(err)
+		}
+	}
+
+	return provider, shutdown, nil
 }

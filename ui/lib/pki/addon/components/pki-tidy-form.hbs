@@ -1,8 +1,9 @@
 <hr class="is-marginless has-background-gray-200" />
 
-<p class="has-top-margin-m has-bottom-margin-l">Tidying cleans up the storage backend and/or CRL by removing certificates
-  that have expired and are past a certain buffer period beyond their expiration time.
-  <DocLink @path="/api-docs/secret/pki#{{if (eq @tidyType 'manual') 'tidy' 'configure-automatic-tidy'}}">Learn more</DocLink>
+<p class="has-top-margin-m has-bottom-margin-l">{{t "pki.tidy.description"}}
+  <DocLink @path="/api-docs/secret/pki#{{if (eq @tidyType 'manual') 'tidy' 'configure-automatic-tidy'}}">{{t
+      "pki.tidy.learnMore"
+    }}</DocLink>
 </p>
 
 <MessageError @errorMessage={{this.errorBanner}} class="has-top-margin-s" />
@@ -26,7 +27,7 @@
     {{#each-in fieldGroup as |group fields|}}
       {{#if (or (eq @tidyType "manual") @tidy.enabled)}}
         <h2 class="title is-size-5 has-border-bottom-light page-header" data-test-tidy-header={{group}}>
-          {{group}}
+          {{pki-group-label group}}
         </h2>
         {{#each fields as |attr|}}
           {{#if (eq attr.name "acmeAccountSafetyBuffer")}}
@@ -60,7 +61,7 @@
       disabled={{this.save.isRunning}}
       data-test-pki-tidy-button
     >
-      {{if (eq @tidyType "manual") "Perform tidy" "Save"}}
+      {{if (eq @tidyType "manual") (t "pki.tidy.performTidy") (t "common.save")}}
     </button>
     <button
       type="button"
@@ -69,7 +70,7 @@
       {{on "click" @onCancel}}
       data-test-pki-tidy-cancel
     >
-      Cancel
+      {{t "common.cancel"}}
     </button>
     {{#if this.invalidFormAlert}}
       <div class="control">

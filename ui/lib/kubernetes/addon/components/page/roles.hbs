@@ -6,7 +6,7 @@
 >
   {{#unless @promptConfig}}
     <ToolbarLink @route="roles.create" @type="add" data-test-toolbar-roles-action @model={{(current-mount-path)}}>
-      Create role
+      {{t "engines.kubernetesUi.createRole"}}
     </ToolbarLink>
   {{/unless}}
 </TabPageHeader>
@@ -15,15 +15,11 @@
   <ConfigCta />
 {{else if (not @roles)}}
   {{#if @filterValue}}
-    <EmptyState @title="There are no roles matching &quot;{{@filterValue}}&quot;" />
+    <EmptyState @title={{t "engines.kubernetesUi.noRolesMatching" filter=@filterValue}} />
   {{else}}
-    <EmptyState
-      data-test-config-cta
-      @title="No roles yet"
-      @message="When created, roles will be listed here. Create a role to start generating service account tokens."
-    >
+    <EmptyState data-test-config-cta @title={{t "pki.noRoles"}} @message={{t "engines.kubernetesUi.rolesEmptyMessage"}}>
       <LinkTo class="has-top-margin-xs" @route="roles.create" @model={{(current-mount-path)}}>
-        Create role
+        {{t "engines.kubernetesUi.createRole"}}
       </LinkTo>
     </EmptyState>
   {{/if}}
@@ -39,7 +35,7 @@
           {{#if role.rolesPath.isLoading}}
             <li class="action">
               <button disabled type="button" class="link button is-loading is-transparent">
-                loading
+                {{t "engines.kubernetesUi.roles.loading"}}
               </button>
             </li>
           {{else}}
@@ -51,7 +47,7 @@
                 @models={{array (current-mount-path) role}}
                 @disabled={{eq role.canRead false}}
               >
-                Details
+                {{t "engines.kubernetesUi.roles.details"}}
               </LinkTo>
             </li>
             <li class="action">
@@ -62,16 +58,16 @@
                 @models={{array (current-mount-path) role}}
                 @disabled={{not role.canEdit}}
               >
-                Edit
+                {{t "engines.kubernetesUi.roles.edit"}}
               </LinkTo>
             </li>
             <li class="action">
               <Menu.Message
                 data-test-delete
                 @id={{role.id}}
-                @triggerText="Delete"
-                @title="Are you sure?"
-                @message="Deleting this role means that you’ll need to recreate it in order to generate credentials again."
+                @triggerText={{t "common.delete"}}
+                @title={{t "engines.kubernetesUi.roles.confirmTitle"}}
+                @message={{t "engines.kubernetesUi.roles.deleteMessage"}}
                 @onConfirm={{fn this.onDelete role}}
               />
             </li>

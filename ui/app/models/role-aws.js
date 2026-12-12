@@ -4,31 +4,34 @@
  */
 
 import Model, { attr } from '@ember-data/model';
+import { inject as service } from '@ember/service';
 import { alias } from '@ember/object/computed';
 import { computed } from '@ember/object';
 import lazyCapabilities, { apiPath } from 'vault/macros/lazy-capabilities';
 import { expandAttributeMeta } from 'vault/utils/field-to-attrs';
+import { translateModelFields } from 'vault/utils/translate-model-fields';
 
 const CREDENTIAL_TYPES = [
   {
     value: 'iam_user',
-    displayName: 'IAM User',
+    displayNameKey: 'engines.awsUi.iamUser',
   },
   {
     value: 'assumed_role',
-    displayName: 'Assumed Role',
+    displayNameKey: 'engines.awsUi.assumedRole',
   },
   {
     value: 'federation_token',
-    displayName: 'Federation Token',
+    displayNameKey: 'engines.awsUi.federationToken',
   },
 ];
 export default Model.extend({
+  intl: service(),
   backend: attr('string', {
     readOnly: true,
   }),
   name: attr('string', {
-    label: 'Role name',
+    labelKey: 'engines.awsUi.roleName',
     readOnly: true,
   }),
   // credentialTypes are for backwards compatibility.
@@ -44,16 +47,15 @@ export default Model.extend({
   }),
   roleArns: attr({
     editType: 'stringArray',
-    label: 'Role ARNs',
+    labelKey: 'engines.awsUi.roleArns',
   }),
   policyArns: attr({
     editType: 'stringArray',
-    label: 'Policy ARNs',
+    labelKey: 'engines.awsUi.policyArns',
   }),
   policyDocument: attr('string', {
     editType: 'json',
-    helpText:
-      'A policy is an object in AWS that, when associated with an identity or resource, defines their permissions.',
+    helpTextKey: 'engines.awsUi.policyHelp',
     // Cannot have a default_value on policy_document because in some cases AWS expects this value to be empty.
   }),
   fields: computed('credentialType', function () {
@@ -64,7 +66,7 @@ export default Model.extend({
       federation_token: ['name', 'credentialType', 'policyDocument'],
     };
 
-    return expandAttributeMeta(this, keysForType[credentialType]);
+    return translateModelFields(expandAttributeMeta(this, keysForType[credentialType]), this.intl);
   }),
   updatePath: lazyCapabilities(apiPath`${'backend'}/roles/${'id'}`, 'backend', 'id'),
   canDelete: alias('updatePath.canDelete'),

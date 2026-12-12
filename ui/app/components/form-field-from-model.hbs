@@ -10,7 +10,7 @@
   }}
     {{#unless (eq @attr.type "object")}}
       <label for={{@attr.name}} class="is-label">
-        {{capitalize (or @attr.options.label (humanize (dasherize @attr.name)))}}
+        {{attr-label @attr}}
         {{#if @attr.options.helpText}}
           <InfoTooltip>{{@attr.options.helpText}}</InfoTooltip>
         {{/if}}
@@ -38,9 +38,9 @@
     <TtlPicker
       @initialValue={{or (get @model @attr.name) @attr.options.defaultValue}}
       @initialEnabled={{or (get @model @attr.name) false}}
-      @label={{or @attr.options.label (humanize (dasherize @attr.name))}}
-      @helperTextDisabled="If this is not set, the engine default will be used."
-      @helperTextEnabled="Disable lease after"
+      @label={{attr-label @attr false}}
+      @helperTextDisabled={{t "common.defaultEngineHelper"}}
+      @helperTextEnabled={{t "common.disableLeaseAfter"}}
       @onChange={{@updateTtl}}
     />
   {{else if (or (eq @attr.type "number") (eq @attr.type "string"))}}
@@ -64,7 +64,7 @@
       />
 
       <label for={{@attr.name}} class="is-label">
-        {{capitalize (or @attr.options.label (humanize (dasherize @attr.name)))}}
+        {{attr-label @attr}}
         {{#if @attr.options.helpText}}
           <InfoTooltip>{{@attr.options.helpText}}</InfoTooltip>
         {{/if}}
@@ -72,7 +72,7 @@
     </div>
   {{else if (eq @attr.type "object")}}
     <JsonEditor
-      @title={{capitalize (or @attr.options.label (humanize (dasherize @attr.name)))}}
+      @title={{attr-label @attr}}
       @helpText={{@attr.options.helpText}}
       @value={{if (get @model @attr.name) (stringify (get @model @attr.name)) @emptyData}}
       @valueUpdated={{@codemirrorUpdated}}

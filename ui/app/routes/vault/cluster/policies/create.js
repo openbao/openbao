@@ -10,6 +10,7 @@ export default Route.extend({
   store: service(),
   version: service(),
   router: service(),
+  intl: service(),
 
   model() {
     const policyType = this.policyType();
@@ -43,11 +44,7 @@ export default Route.extend({
         return true;
       }
       if (model.hasDirtyAttributes) {
-        if (
-          window.confirm(
-            'You have unsaved changes. Navigating away will discard these changes. Are you sure you want to discard your changes?'
-          )
-        ) {
+        if (window.confirm(this.intl.t('common.unsavedChanges'))) {
           return true;
         } else {
           transition.abort();

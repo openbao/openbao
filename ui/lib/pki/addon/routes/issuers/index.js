@@ -5,9 +5,9 @@
 
 import Route from '@ember/routing/route';
 import { inject as service } from '@ember/service';
-import { PKI_DEFAULT_EMPTY_STATE_MSG } from 'pki/routes/overview';
 
 export default class PkiIssuersListRoute extends Route {
+  @service intl;
   @service store;
   @service secretMountPath;
 
@@ -29,14 +29,18 @@ export default class PkiIssuersListRoute extends Route {
   setupController(controller, resolvedModel) {
     super.setupController(controller, resolvedModel);
     controller.breadcrumbs = [
-      { label: 'secrets', route: 'secrets', linkExternal: true },
+      { label: this.intl.t('secrets.tabLabel'), route: 'secrets', linkExternal: true },
       {
         label: this.secretMountPath.currentPath,
         route: 'overview',
         models: [this.secretMountPath.currentPath],
       },
-      { label: 'issuers', route: 'issuers.index', models: [this.secretMountPath.currentPath] },
+      {
+        label: this.intl.t('pki.issuers'),
+        route: 'issuers.index',
+        models: [this.secretMountPath.currentPath],
+      },
     ];
-    controller.notConfiguredMessage = PKI_DEFAULT_EMPTY_STATE_MSG;
+    controller.notConfiguredMessage = this.intl.t('pki.notConfiguredMessage');
   }
 }

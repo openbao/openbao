@@ -27,12 +27,12 @@
   {{#if @allowCopy}}
     <CopyButton
       @text={{this.copyValue}}
-      @onSuccess={{action (set-flash-message "Data copied!")}}
+      @onSuccess={{action (set-flash-message (t "common.dataCopied"))}}
       class="copy-button button {{if @displayOnly 'is-compact'}}"
-      title="copy value"
+      title={{t "common.copyValue"}}
       data-test-copy-button
     >
-      <Icon @name="clipboard-copy" aria-label="Copy value" />
+      <Icon @name="clipboard-copy" aria-label={{t "common.copyValueTitle"}} />
     </CopyButton>
   {{/if}}
   {{#if @allowDownload}}
@@ -43,8 +43,8 @@
   <button
     onclick={{this.toggleMask}}
     type="button"
-    aria-label={{if this.showValue "mask value" "show value"}}
-    title={{if this.showValue "mask value" "show value"}}
+    aria-label={{if this.showValue (t "common.maskValue") (t "common.showValue")}}
+    title={{if this.showValue (t "common.maskValue") (t "common.showValue")}}
     class="{{if (eq @value '') 'has-text-grey'}} masked-input-toggle button"
     data-test-button="toggle-masked"
   >
@@ -55,14 +55,14 @@
 {{! CONFIRM DOWNLOAD MODAL }}
 {{#if @allowDownload}}
   <Modal
-    @title="Download secret value?"
+    @title={{t "common.downloadSecretTitle"}}
     @onClose={{action (mut this.modalOpen) false}}
     @isActive={{this.modalOpen}}
     @type="warning"
   >
     <section class="modal-card-body">
-      This download is
-      <strong>unencrypted</strong>. Are you sure you want to download this secret data as plaintext?
+      {{t "common.downloadUnencryptedStart"}}
+      <strong>{{t "common.downloadUnencrypted"}}</strong>{{t "common.downloadUnencryptedRest"}}
 
       <div class="has-top-margin-m">
         <Hds::Form::Toggle::Field
@@ -71,8 +71,8 @@
           data-test-stringify-toggle
           as |F|
         >
-          <F.Label>Stringify secret value</F.Label>
-          <F.HelperText>Preserve formatting for JSON values.</F.HelperText>
+          <F.Label>{{t "common.stringifySecretValue"}}</F.Label>
+          <F.HelperText>{{t "common.preserveJsonFormatting"}}</F.HelperText>
         </Hds::Form::Toggle::Field>
       </div>
     </section>
@@ -83,13 +83,13 @@
         @filename={{or @name "secret-value"}}
         @data={{@value}}
         @stringify={{this.stringifyDownload}}
-        aria-label="Download secret value"
+        aria-label={{t "common.downloadSecretAria"}}
         @onSuccess={{fn (mut this.modalOpen) false}}
       >
-        Download
+        {{t "common.download"}}
       </DownloadButton>
       <button type="button" class="button is-secondary" {{on "click" (fn (mut this.modalOpen) false)}}>
-        Cancel
+        {{t "common.cancel"}}
       </button>
     </footer>
   </Modal>

@@ -10,7 +10,7 @@
   </p.levelLeft>
 </PageHeader>
 <div class="tabs-container box is-bottomless is-marginless is-fullwidth is-paddingless">
-  <nav class="tabs" aria-label="secret tabs">
+  <nav class="tabs" aria-label={{t "common.secretTabsAria"}}>
     <ul>
       {{#each this.tabs as |oTab|}}
         <LinkTo @route={{oTab.route}} @model={{(current-mount-path)}} data-test-tab={{oTab.route}}>

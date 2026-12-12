@@ -1,7 +1,10 @@
-<WizardSection @headerText="AWS" @headerIcon="aws-color" @docText="Docs: AWS Authentication" @docPath="/docs/auth/aws.html">
+<WizardSection
+  @headerText={{t "auth.wizard.headers.aws"}}
+  @headerIcon="aws-color"
+  @docText={{t "engines.wizard.docs" name=(t "auth.wizard.docsName.aws")}}
+  @docPath="/docs/auth/aws.html"
+>
   <p>
-    The AWS Auth Method provides an automated mechanism to retrieve a OpenBao token for AWS EC2 instances and IAM principals.
-    Unlike most OpenBao Auth Methods, this method does not require manual first-deploying, or provisioning security-sensitive
-    credentials (tokens, username/password, client certificates, etc), by operators under many circumstances.
+    {{t "auth.wizard.descriptions.aws"}}
   </p>
 </WizardSection>

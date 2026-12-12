@@ -9,6 +9,7 @@ import { isNone } from '@ember/utils';
 import { assert } from '@ember/debug';
 import { action } from '@ember/object';
 import { guidFor } from '@ember/object/internals';
+import { inject as service } from '@ember/service';
 import KVObject from 'vault/lib/kv-object';
 
 /**
@@ -36,12 +37,14 @@ import KVObject from 'vault/lib/kv-object';
  */
 
 export default class KvObjectEditor extends Component {
+  @service intl;
+
   @tracked kvData;
 
   get placeholders() {
     return {
-      key: this.args.keyPlaceholder || 'key',
-      value: this.args.valuePlaceholder || 'value',
+      key: this.args.keyPlaceholder || this.intl.t('secrets.key'),
+      value: this.args.valuePlaceholder || this.intl.t('secrets.value'),
     };
   }
   get hasDuplicateKeys() {

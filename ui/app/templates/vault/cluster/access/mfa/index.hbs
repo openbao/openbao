@@ -1,16 +1,14 @@
 <PageHeader as |p|>
   <p.levelLeft>
     <h1 class="title is-3">
-      Multi-factor authentication
+      {{t "mfa.title"}}
     </h1>
   </p.levelLeft>
 </PageHeader>
 
 <div class="box is-fullwidth is-sideless is-flex-between is-shadowless is-marginless">
   <p>
-    Configure and enforce multi-factor authentication (MFA) for users logging into OpenBao, for any
-    <br />
-    authentication method.
+    {{t "mfa.description"}}
     {{! TODO Add a link to a tutorial for 'auth-methods/multi-factor-authentication' }}
   </p>
   <button
@@ -19,20 +17,20 @@
     {{on "click" (transition-to "vault.cluster.access.mfa.methods.create")}}
     data-test-mfa-configure
   >
-    Configure MFA
+    {{t "mfa.configure"}}
   </button>
 </div>
 <div class="box is-fullwidth is-shadowless">
   <p>
-    <b>Step 1:</b>
-    Set up an MFA configuration using one of the methods; TOTP, Okta, Duo or Pingid.
+    <b>{{t "mfa.stepOne"}}</b>
+
   </p>
   <p>
-    <b>Step 2:</b>
-    Set up an enforcement to map the MFA configuration to your chosen auth method(s).
+    <b>{{t "mfa.stepTwo"}}</b>
+
   </p>
 </div>
 
 <div class="box is-fullwidth is-shadowless">
-  <img src={{img-path "~/mfa-landing.png"}} alt="MFA configure diagram" />
+  <img src={{img-path "~/mfa-landing.png"}} alt={{t "mfa.diagramAlt"}} />
 </div>

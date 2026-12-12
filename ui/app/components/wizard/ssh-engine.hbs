@@ -1,12 +1,10 @@
 <WizardSection
   @headerText="SSH"
   @headerIcon="terminal-screen"
-  @docText="Docs: SSH Secrets"
+  @docText={{t "engines.wizard.docs" name=(t "engines.wizard.docsName.ssh")}}
   @docPath="/docs/secrets/ssh/index.html"
 >
   <p>
-    The OpenBao SSH Secrets Engine provides secure authentication and authorization for access to machines via the SSH
-    protocol. The OpenBao SSH Secrets Engine helps manage access to machine infrastructure, providing several ways to issue
-    SSH credentials.
+    {{t "engines.wizard.ssh"}}
   </p>
 </WizardSection>

@@ -13,12 +13,13 @@ import transitionToSafe from 'vault/utils/transition-to-safe';
 export default Controller.extend({
   store: service(),
   router: service(),
+  intl: service(),
   clusterController: controller('vault.cluster'),
 
-  backendCrumb: computed('clusterController.model.name', function () {
+  backendCrumb: computed('clusterController.model.name', 'intl.locale', function () {
     return {
-      label: 'leases',
-      text: 'leases',
+      label: this.intl.t('identity.leases.breadcrumb'),
+      text: this.intl.t('identity.leases.breadcrumb'),
       path: 'vault.cluster.access.leases.list-root',
       model: this.clusterController.model.name,
     };
@@ -61,12 +62,12 @@ export default Controller.extend({
           this.send('refreshModel');
           // lol this is terrible, but there's no way to get the promise from the route refresh
           next(() => {
-            flash.success(`The lease ${model.id} was successfully renewed.`);
+            flash.success(this.intl.t('identity.leases.renewed', { id: model.id }));
           });
         })
         .catch((e) => {
           const errString = e.errors.join('.');
-          flash.danger(`There was an error renewing the lease: ${errString}`);
+          flash.danger(this.intl.t('identity.leases.renewError', { error: errString }));
         });
     },
   },

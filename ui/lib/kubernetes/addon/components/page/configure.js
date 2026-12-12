@@ -20,6 +20,7 @@ import errorMessage from 'vault/utils/error-message';
 export default class ConfigurePageComponent extends Component {
   @service 'host-router';
   @service store;
+  @service intl;
 
   @tracked inferredState;
   @tracked modelValidations;
@@ -82,7 +83,7 @@ export default class ConfigurePageComponent extends Component {
       yield this.args.model.save();
       this.leave('configuration');
     } catch (error) {
-      this.error = errorMessage(error, 'Error saving configuration. Please try again or contact support');
+      this.error = errorMessage(error, this.intl.t('engines.kubernetesUi.saveConfigError'));
     }
   }
 

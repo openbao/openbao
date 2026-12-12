@@ -6,7 +6,8 @@
 import Component from '@glimmer/component';
 import { action } from '@ember/object';
 import { tracked } from '@glimmer/tracking';
-import { ARRAY_OF_MONTHS, parseAPITimestamp } from 'core/utils/date-formatters';
+import { inject as service } from '@ember/service';
+import { getMonthNames, parseAPITimestamp } from 'core/utils/date-formatters';
 import { addYears, isSameYear, subYears } from 'date-fns';
 import timestamp from 'core/utils/timestamp';
 /**
@@ -25,6 +26,8 @@ import timestamp from 'core/utils/timestamp';
  * ```
  */
 export default class CalendarWidget extends Component {
+  @service intl;
+
   currentDate = timestamp.now();
   @tracked calendarDisplayDate = this.currentDate; // init to current date, updates when user clicks on calendar chevrons
   @tracked showCalendar = false;
@@ -37,6 +40,12 @@ export default class CalendarWidget extends Component {
   }
   get endDate() {
     return parseAPITimestamp(this.args.endTimestamp);
+  }
+  get startLabel() {
+    return this.formattedDate(this.startDate);
+  }
+  get endLabel() {
+    return this.formattedDate(this.endDate);
   }
   get displayYear() {
     return this.calendarDisplayDate.getFullYear();
@@ -51,7 +60,7 @@ export default class CalendarWidget extends Component {
   get widgetMonths() {
     const startYear = this.startDate.getFullYear();
     const startMonthIdx = this.startDate.getMonth();
-    return ARRAY_OF_MONTHS.map((month, index) => {
+    return getMonthNames(this.intl.primaryLocale).map((month, index) => {
       let readonly = false;
 
       // if widget is showing same year as @startTimestamp year, disable if month is before start month
@@ -72,11 +81,16 @@ export default class CalendarWidget extends Component {
     });
   }
 
+  formattedDate(date) {
+    if (!date) return '';
+    return this.intl.formatDate(date, { month: 'short', year: 'numeric' });
+  }
+
   @action
   addTooltip() {
     if (this.disablePastYear) {
       const previousYear = this.displayYear - 1;
-      this.tooltipText = `${previousYear} is unavailable because it is before your start date. Change your start month to a date in ${previousYear} to see data for this year.`;
+      this.tooltipText = this.intl.t('common.calendar.unavailableBeforeStart', { year: previousYear });
       this.tooltipTarget = '#previous-year';
     }
   }

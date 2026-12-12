@@ -30,6 +30,7 @@ export default class KeymgmtKeyEdit extends Component {
   @service store;
   @service router;
   @service flashMessages;
+  @service intl;
   @tracked isDeleteModalOpen = false;
 
   get mode() {
@@ -82,7 +83,7 @@ export default class KeymgmtKeyEdit extends Component {
     try {
       yield this.keyAdapter.removeFromProvider(this.args.model);
       yield this.args.model.reload();
-      this.flashMessages.success('Key has been successfully removed from provider');
+      this.flashMessages.success(this.intl.t('engines.keymgmtUi.keyRemoved'));
     } catch (error) {
       this.flashMessages.danger(error.errors?.join('. '));
     }
@@ -111,7 +112,7 @@ export default class KeymgmtKeyEdit extends Component {
     yield adapter
       .rotateKey(backend, id)
       .then(() => {
-        this.flashMessages.success(`Success: ${id} connection was rotated`);
+        this.flashMessages.success(this.intl.t('engines.keymgmtUi.keyRotated', { id }));
       })
       .catch((e) => {
         this.flashMessages.danger(e.errors);

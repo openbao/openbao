@@ -8,87 +8,96 @@
           {{on "click" (fn (mut this.showDeleteAllIssuers) true)}}
           data-test-delete-all-issuers-link
         >
-          Delete all issuers
+          {{t "pki.actions.deleteAllIssuers"}}
           <Icon @name="chevron-right" />
 
         </button>
         <div class="toolbar-separator"></div>
       {{/if}}
       <ToolbarLink @route="configuration.edit" @model={{(current-mount-path)}}>
-        Edit configuration
+        {{t "pki.actions.editConfiguration"}}
       </ToolbarLink>
     </ToolbarActions>
   </Toolbar>
 
   {{#if (not-eq @cluster 403)}}
     <h2 class="title is-4 has-bottom-margin-xs has-top-margin-xl has-border-bottom-light has-bottom-padding-s">
-      Cluster Config
+      {{t "pki.configuration.clusterConfig"}}
     </h2>
     {{#each @cluster.allFields as |attr|}}
       <InfoTableRow
         @label={{or attr.options.label (humanize (dasherize attr.name))}}
-        @value={{or (get @cluster attr.name) "None"}}
+        @value={{or (get @cluster attr.name) (t "common.none")}}
       />
     {{/each}}
   {{/if}}
 
   {{#if (not-eq @acme 403)}}
     <h2 class="title is-4 has-bottom-margin-xs has-top-margin-xl has-border-bottom-light has-bottom-padding-s">
-      ACME Config
+      {{t "pki.configuration.acmeConfig"}}
     </h2>
     {{#each @acme.allFields as |attr|}}
       <InfoTableRow
         @label={{or attr.options.label (humanize (dasherize attr.name))}}
-        @value={{or (get @acme attr.name) "None"}}
+        @value={{or (get @acme attr.name) (t "common.none")}}
       />
     {{/each}}
   {{/if}}
 
   {{#if (not-eq @urls 403)}}
     <h2 class="title is-4 has-bottom-margin-xs has-top-margin-xl has-border-bottom-light has-bottom-padding-s">
-      Global URLs
+      {{t "pki.configuration.globalUrls"}}
     </h2>
-    <InfoTableRow @label="Issuing certificates" @value={{or @urls.issuingCertificates "None"}} />
     <InfoTableRow
-      @label="CRL distribution points"
-      @value={{if @urls.crlDistributionPoints @urls.crlDistributionPoints "None"}}
+      @label={{t "pki.configuration.issuingCertificates"}}
+      @value={{or @urls.issuingCertificates (t "pki.configuration.none")}}
+    />
+    <InfoTableRow
+      @label={{t "pki.configuration.crlDistributionPoints"}}
+      @value={{if @urls.crlDistributionPoints @urls.crlDistributionPoints (t "pki.configuration.none")}}
     />
   {{/if}}
 
   {{#if (not-eq @crl 403)}}
     <h2 class="title is-4 has-bottom-margin-xs has-top-margin-xl has-border-bottom-light has-bottom-padding-s">
-      Certificate Revocation List (CRL)
+      {{t "pki.configuration.crl"}}
     </h2>
-    <InfoTableRow @label="CRL building" @value={{if @crl.disable "Disabled" "Enabled"}} />
+    <InfoTableRow
+      @label={{t "pki.configuration.crlBuilding"}}
+      @value={{if @crl.disable (t "pki.configuration.disabled") (t "pki.configuration.enabled")}}
+    />
     {{#unless @crl.disable}}
-      <InfoTableRow @label="Expiry" @value={{@crl.expiry}} />
-      <InfoTableRow @label="Auto-rebuild">
+      <InfoTableRow @label={{t "pki.configuration.expiry"}} @value={{@crl.expiry}} />
+      <InfoTableRow @label={{t "pki.configuration.autoRebuild"}}>
         <Icon
           class={{if @crl.autoRebuild "icon-true" "icon-false"}}
           @name={{if @crl.autoRebuild "check-circle" "x-square"}}
         />
-        {{if @crl.autoRebuild "On" "Off"}}
+        {{if @crl.autoRebuild (t "pki.configuration.on") (t "pki.configuration.off")}}
       </InfoTableRow>
       {{#if @crl.autoRebuild}}
-        <InfoTableRow @label="Auto-rebuild grace period" @value={{@crl.autoRebuildGracePeriod}} />
+        <InfoTableRow @label={{t "pki.configuration.autoRebuildGracePeriod"}} @value={{@crl.autoRebuildGracePeriod}} />
       {{/if}}
-      <InfoTableRow @label="Delta CRL building">
+      <InfoTableRow @label={{t "pki.configuration.deltaCrlBuilding"}}>
         <Icon
           class={{if @crl.enableDelta "icon-true" "icon-false"}}
           @name={{if @crl.enableDelta "check-circle" "x-square"}}
         />
-        {{if @crl.enableDelta "On" "Off"}}
+        {{if @crl.enableDelta (t "pki.configuration.on") (t "pki.configuration.off")}}
       </InfoTableRow>
       {{#if @crl.enableDelta}}
-        <InfoTableRow @label="Delta rebuild interval" @value={{@crl.deltaRebuildInterval}} />
+        <InfoTableRow @label={{t "pki.configuration.deltaRebuildInterval"}} @value={{@crl.deltaRebuildInterval}} />
       {{/if}}
     {{/unless}}
     <h2 class="title is-4 has-bottom-margin-xs has-top-margin-xl has-border-bottom-light has-bottom-padding-s">
-      Online Certificate Status Protocol (OCSP)
+      {{t "pki.configuration.ocsp"}}
     </h2>
-    <InfoTableRow @label="Responder APIs" @value={{if @crl.ocspDisable "Disabled" "Enabled"}} />
+    <InfoTableRow
+      @label={{t "pki.configuration.responderApis"}}
+      @value={{if @crl.ocspDisable (t "pki.configuration.disabled") (t "pki.configuration.enabled")}}
+    />
     {{#unless @crl.ocspDisable}}
-      <InfoTableRow @label="Interval" @value={{@crl.ocspExpiry}} />
+      <InfoTableRow @label={{t "pki.configuration.interval"}} @value={{@crl.ocspExpiry}} />
     {{/unless}}
 
   {{/if}}
@@ -96,7 +105,7 @@
   <Toolbar>
     <ToolbarActions>
       <ToolbarLink @route="configuration.create" data-test-configure-pki-button @model={{(current-mount-path)}}>
-        Configure
+        {{t "pki.actions.configure"}}
       </ToolbarLink>
     </ToolbarActions>
   </Toolbar>
@@ -106,32 +115,29 @@
   class="title is-4 has-bottom-margin-xs has-border-bottom-light has-bottom-padding-s
     {{if (or @hasConfig (and (eq @crl 403) (eq @urls 403))) 'has-top-margin-xl' 'has-top-margin-m'}}"
 >
-  Mount Configuration
+  {{t "pki.configuration.mountConfig"}}
 </h2>
-<InfoTableRow @label="Secret engine type" @value={{@mountConfig.engineType}} />
-<InfoTableRow @label="Path" @value={{@mountConfig.path}} />
-<InfoTableRow @label="Accessor" @value={{@mountConfig.accessor}} />
-<InfoTableRow @label="Local" @value={{@mountConfig.local}} />
-<InfoTableRow @label="Seal wrap" @value={{@mountConfig.sealWrap}} />
-<InfoTableRow @label="Default lease TTL" @value={{@mountConfig.config.defaultLeaseTtl}} />
-<InfoTableRow @label="Max lease TTL" @value={{@mountConfig.config.maxLeaseTtl}} />
+<InfoTableRow @label={{t "pki.configuration.secretEngineType"}} @value={{@mountConfig.engineType}} />
+<InfoTableRow @label={{t "secrets.path"}} @value={{@mountConfig.path}} />
+<InfoTableRow @label={{t "pki.configuration.accessor"}} @value={{@mountConfig.accessor}} />
+<InfoTableRow @label={{t "pki.configuration.local"}} @value={{@mountConfig.local}} />
+<InfoTableRow @label={{t "pki.configuration.sealWrap"}} @value={{@mountConfig.sealWrap}} />
+<InfoTableRow @label={{t "pki.configuration.defaultLeaseTtl"}} @value={{@mountConfig.config.defaultLeaseTtl}} />
+<InfoTableRow @label={{t "pki.configuration.maxLeaseTtl"}} @value={{@mountConfig.config.maxLeaseTtl}} />
 <div class="has-top-margin-l"></div>
 
 {{#if this.showDeleteAllIssuers}}
   <ConfirmationModal
-    @title="Delete All Issuers?"
-    @toConfirmMsg="deleting all issuers and keys."
-    @buttonText="Confirm"
-    @confirmText="delete-all"
+    @title={{t "pki.confirm.deleteAllIssuersTitle"}}
+    @toConfirmMsg={{t "pki.confirm.deleteAllIssuersToConfirm"}}
+    @buttonText={{t "common.confirm"}}
+    @confirmText={{t "pki.confirm.deleteAllIssuersConfirmText"}}
     @isActive={{this.showDeleteAllIssuers}}
     @onClose={{action (mut this.showDeleteAllIssuers) false}}
     @onConfirm={{this.deleteAllIssuers}}
   >
     <section class="modal-card-custom">
-      This endpoint deletes
-      <strong>all</strong>
-      issuers and keys within the mount. It is highly recommended to use the individual delete operations instead. This mount
-      will be unusable until new issuers and keys are provisioned.
+      {{t "pki.confirm.deleteAllIssuersBody"}}
     </section>
   </ConfirmationModal>
 {{/if}}

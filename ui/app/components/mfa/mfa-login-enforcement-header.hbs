@@ -1,14 +1,14 @@
 {{#if @isInline}}
-  <h3 class="title is-5" data-test-mleh-title>Enforcement</h3>
+  <h3 class="title is-5" data-test-mleh-title>{{t "mfa.enforcement.title"}}</h3>
 {{else}}
   <PageHeader as |p|>
     <p.top>
-      <nav class="breadcrumb">
+      <nav class="breadcrumb" aria-label={{t "common.breadcrumbsAria"}}>
         <ul>
           <li>
             <span class="sep">&#x0002f;</span>
             <LinkTo @route="vault.cluster.access.mfa.enforcements.index">
-              Enforcements
+              {{t "mfa.nav.enforcements"}}
             </LinkTo>
           </li>
         </ul>
@@ -25,20 +25,17 @@
 <div class="has-border-top-light">
   <p class="has-top-margin-m" data-test-mleh-description>
     {{#if @isInline}}
-      An enforcement includes the authentication types, authentication methods, groups, and entities that will require this
-      MFA method. This is optional and can be added later.
+      {{t "mfa.enforcement.inlineDescription"}}
     {{else}}
-      An enforcement will define which auth types, auth mounts, groups, and/or entities will require this MFA method. Keep in
-      mind that only one of these conditions needs to be satisfied. For example, if an authentication method is added here,
-      all entities and groups which make use of that authentication method will be subject to an MFA request.
-      <DocLink @path="/docs/auth/login-mfa">Learn more here.</DocLink>
+      {{t "mfa.enforcement.description"}}
+      <DocLink @path="/docs/auth/login-mfa">{{t "common.learnMoreHere"}}</DocLink>
     {{/if}}
   </p>
   {{#if @isInline}}
     <div class="is-flex-row">
       <RadioCard
-        @title="Create new"
-        @description="Create a new enforcement for this MFA method."
+        @title={{t "common.createNew"}}
+        @description={{t "mfa.createEnforcementDescription"}}
         @icon="plus-circle"
         @value="new"
         @groupValue={{@radioCardGroupValue}}
@@ -46,8 +43,8 @@
         data-test-mleh-radio="new"
       />
       <RadioCard
-        @title="Use existing"
-        @description="Use an existing enforcement configuration."
+        @title={{t "mfa.useExisting"}}
+        @description={{t "mfa.useExistingDescription"}}
         @icon="list"
         @value="existing"
         @groupValue={{@radioCardGroupValue}}
@@ -56,8 +53,8 @@
         data-test-mleh-radio="existing"
       />
       <RadioCard
-        @title="Skip this step"
-        @description="Create MFA without enforcement for now. "
+        @title={{t "mfa.skipStep"}}
+        @description={{t "mfa.skipStepDescription"}}
         @icon="build"
         @value="skip"
         @groupValue={{@radioCardGroupValue}}
@@ -67,9 +64,9 @@
     </div>
     {{#if (eq @radioCardGroupValue "existing")}}
       <SearchSelect
-        @label="Enforcement"
-        @subText="Choose the existing enforcement(s) to add to this MFA method."
-        @placeholder="Search for an existing enforcement"
+        @label={{t "mfa.enforcement.title"}}
+        @subText={{t "mfa.chooseExisting"}}
+        @placeholder={{t "mfa.searchExisting"}}
         @options={{this.enforcements}}
         @shouldRenderName={{true}}
         @selectLimit={{1}}

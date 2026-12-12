@@ -9,6 +9,7 @@ import { withConfirmLeave } from 'core/decorators/confirm-leave';
 
 @withConfirmLeave('model.config', ['model.urls', 'model.crl'])
 export default class PkiConfigurationEditRoute extends Route {
+  @service intl;
   @service secretMountPath;
 
   model() {
@@ -25,14 +26,18 @@ export default class PkiConfigurationEditRoute extends Route {
   setupController(controller, resolvedModel) {
     super.setupController(controller, resolvedModel);
     controller.breadcrumbs = [
-      { label: 'secrets', route: 'secrets', linkExternal: true },
+      { label: this.intl.t('secrets.tabLabel'), route: 'secrets', linkExternal: true },
       {
         label: this.secretMountPath.currentPath,
         route: 'overview',
         models: [this.secretMountPath.currentPath],
       },
-      { label: 'configuration', route: 'configuration.index', models: [this.secretMountPath.currentPath] },
-      { label: 'edit' },
+      {
+        label: this.intl.t('pki.breadcrumbs.configuration'),
+        route: 'configuration.index',
+        models: [this.secretMountPath.currentPath],
+      },
+      { label: this.intl.t('pki.breadcrumbs.edit') },
     ];
   }
 }

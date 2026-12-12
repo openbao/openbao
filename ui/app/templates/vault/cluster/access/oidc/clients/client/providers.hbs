@@ -2,12 +2,9 @@
 {{#if (gt this.model.length 0)}}
   <Oidc::ProviderList @model={{this.model}} />
 {{else}}
-  <EmptyState
-    @title="No available providers"
-    @message="Edit an existing provider or create a new one to allow this application access for authentication requests."
-  >
+  <EmptyState @title={{t "oidc.empty.clientProvidersTitle"}} @message={{t "oidc.empty.clientProvidersMessage"}}>
     <LinkTo @route="vault.cluster.access.oidc.providers">
-      View providers
+      {{t "oidc.buttons.viewProviders"}}
     </LinkTo>
   </EmptyState>
 {{/if}}

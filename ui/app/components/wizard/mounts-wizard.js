@@ -16,6 +16,7 @@ const supportedAuth = supportedAuthBackends();
 
 export default Component.extend({
   wizard: service(),
+  intl: service(),
   featureState: alias('wizard.featureState'),
   currentState: alias('wizard.currentState'),
   currentMachine: alias('wizard.currentMachine'),
@@ -45,26 +46,26 @@ export default Component.extend({
         return engine.type === this.mountSubtype;
       });
       if (secret) {
-        return secret.displayName;
+        return secret.displayNameKey ? this.intl.t(secret.displayNameKey) : secret.displayName;
       }
     } else {
       var auth = methods().find((method) => {
         return method.type === this.mountSubtype;
       });
       if (auth) {
-        return auth.displayName;
+        return auth.displayNameKey ? this.intl.t(auth.displayNameKey) : auth.displayName;
       }
     }
     return null;
   }),
-  actionText: computed('mountSubtype', function () {
+  actionText: computed('mountSubtype', 'intl.locale', function () {
     switch (this.mountSubtype) {
       case 'aws':
-        return 'Generate credential';
+        return this.intl.t('secrets.wizard.actions.aws');
       case 'ssh':
-        return 'Sign keys';
+        return this.intl.t('secrets.wizard.actions.ssh');
       case 'pki':
-        return 'Generate certificate';
+        return this.intl.t('secrets.wizard.actions.pki');
       default:
         return null;
     }

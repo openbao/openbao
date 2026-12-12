@@ -1,14 +1,12 @@
-{{! template-lint-disable quotes }}
-<WizardContent @headerText="Tools" @glyph="tour">
+<WizardContent @headerText={{t "tools.title"}} @glyph="tour">
   <WizardSection
-    @headerText="Lookup wrapped data"
-    @docText="API: Lookup Data"
+    @headerText={{t "tools.wizard.lookupHeader"}}
+    @docText={{t "tools.wizard.docLookup"}}
     @docPath="/api/system/wrapping-lookup.html"
-    @instructions='Paste the token that you copied and click "Lookup Token".'
+    @instructions={{t "tools.wizard.lookupInstructions"}}
   >
     <p>
-      Lookup lets you see information about your token without unwrapping it or changing it. Paste your token here and click
-      "Lookup". If you find that your data didn't copy for some reason, you can always go back and do it again.
+      {{t "tools.wizard.lookupBody"}}
     </p>
   </WizardSection>
 </WizardContent>

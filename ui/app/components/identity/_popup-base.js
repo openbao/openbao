@@ -10,12 +10,13 @@ import Component from '@ember/component';
 export default Component.extend({
   tagName: '',
   flashMessages: service(),
+  intl: service(),
   params: null,
   successMessage() {
-    return 'Save was successful';
+    return this.intl.t('identity.messages.saveSuccessful');
   },
   errorMessage() {
-    return 'There was an error saving';
+    return this.intl.t('identity.messages.saveFailed');
   },
   onError(model) {
     if (model && model.rollbackAttributes) {

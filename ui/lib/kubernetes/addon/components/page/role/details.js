@@ -19,14 +19,15 @@ import errorMessage from 'vault/utils/error-message';
 export default class RoleDetailsPageComponent extends Component {
   @service 'host-router';
   @service flashMessages;
+  @service intl;
 
   get extraFields() {
     const fields = [];
     if (this.args.model.extraAnnotations) {
-      fields.push({ label: 'Annotations', key: 'extraAnnotations' });
+      fields.push({ label: this.intl.t('engines.kubernetesUi.annotationsLabel'), key: 'extraAnnotations' });
     }
     if (this.args.model.extraLabels) {
-      fields.push({ label: 'Labels', key: 'extraLabels' });
+      fields.push({ label: this.intl.t('engines.kubernetesUi.labelsLabel'), key: 'extraLabels' });
     }
     return fields;
   }
@@ -37,7 +38,7 @@ export default class RoleDetailsPageComponent extends Component {
       await this.args.model.destroyRecord();
       this['host-router'].transitionTo('vault.cluster.secrets.backend.kubernetes.roles');
     } catch (error) {
-      const message = errorMessage(error, 'Unable to delete role. Please try again or contact support');
+      const message = errorMessage(error, this.intl.t('engines.kubernetesUi.unableDeleteRole'));
       this.flashMessages.danger(message);
     }
   }

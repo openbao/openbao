@@ -47,18 +47,14 @@
   <PkiImportPemBundle
     @model={{@config}}
     @onCancel={{@onCancel}}
-    @onSave={{fn (mut this.title) "View imported items"}}
+    @onSave={{fn (mut this.title) (t "pki.titles.viewImportedItems")}}
     @onComplete={{transition-to "vault.cluster.secrets.backend.pki.overview"}}
     @adapterOptions={{hash actionType=@config.actionType useIssuer=@config.canImportBundle}}
   />
 {{else if (eq @config.actionType "generate-root")}}
   {{#if @config.privateKey}}
     <div class="has-top-margin-m">
-      <AlertBanner
-        @title="Next steps"
-        @type="warning"
-        @message="The private_key is only available once. Make sure you copy and save it now."
-      />
+      <AlertBanner @title={{t "common.nextSteps"}} @type="warning" @message={{t "pki.alerts.privateKeyOnce"}} />
     </div>
   {{/if}}
   <PkiGenerateRoot
@@ -66,29 +62,29 @@
     @urls={{@urls}}
     @onCancel={{@onCancel}}
     @adapterOptions={{hash actionType=@config.actionType useIssuer=@config.canGenerateIssuerRoot}}
-    @onSave={{fn (mut this.title) "View root certificate"}}
+    @onSave={{fn (mut this.title) (t "pki.titles.viewRootCertificate")}}
     @onComplete={{transition-to "vault.cluster.secrets.backend.pki.overview"}}
   />
 {{else if (eq @config.actionType "generate-csr")}}
   <PkiGenerateCsr
     @model={{@config}}
     @onCancel={{@onCancel}}
-    @onSave={{fn (mut this.title) "View generated CSR"}}
+    @onSave={{fn (mut this.title) (t "pki.titles.viewGeneratedCsr")}}
     @onComplete={{transition-to "vault.cluster.secrets.backend.pki.overview"}}
   />
 {{else}}
   <EmptyState
-    @title="Choose an option"
-    @message="To see configuration options, choose your desired output above."
+    @title={{t "pki.form.chooseOption"}}
+    @message={{t "pki.form.chooseOptionMessage"}}
     data-test-configuration-empty-state
   />
   <div class="field is-grouped box is-fullwidth is-bottomless">
     <div class="control">
       <button type="button" class="button is-primary" disabled={{true}} data-test-pki-config-save>
-        Done
+        {{t "engines.done"}}
       </button>
       <button type="button" class="button has-left-margin-s" {{on "click" @onCancel}} data-test-pki-config-cancel>
-        Cancel
+        {{t "common.cancel"}}
       </button>
     </div>
   </div>

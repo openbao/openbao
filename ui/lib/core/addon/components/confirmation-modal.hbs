@@ -3,11 +3,11 @@
     {{yield}}
     <div class="modal-confirm-section">
       <p class="has-text-weight-semibold is-size-6">
-        Confirm
+        {{t "common.confirm"}}
       </p>
-      <p class="sub-text has-top-bottom-margin-xxs">Type
+      <p class="sub-text has-top-bottom-margin-xxs">{{t "common.confirmTypePrompt"}}
         <strong>{{this.confirmText}}</strong>
-        to confirm
+        {{t "common.confirmTypeSuffix"}}
         {{this.toConfirmMsg}}</p>
       <Input
         @type="text"
@@ -31,7 +31,7 @@
       {{this.buttonText}}
     </button>
     <button type="button" class="button is-secondary" {{on "click" @onClose}} data-test-cancel-button>
-      Cancel
+      {{t "common.cancel"}}
     </button>
   </footer>
 </Modal>

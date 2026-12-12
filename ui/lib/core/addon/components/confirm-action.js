@@ -4,6 +4,7 @@
  */
 
 import Component from '@glimmer/component';
+import { inject as service } from '@ember/service';
 import { action } from '@ember/object';
 import { assert } from '@ember/debug';
 import { tracked } from '@glimmer/tracking';
@@ -35,6 +36,8 @@ import { tracked } from '@glimmer/tracking';
  */
 
 export default class ConfirmActionComponent extends Component {
+  @service intl;
+
   @tracked showConfirm = false;
 
   get horizontalPosition() {
@@ -54,19 +57,19 @@ export default class ConfirmActionComponent extends Component {
   }
 
   get confirmTitle() {
-    return this.args.confirmTitle || 'Delete this?';
+    return this.args.confirmTitle || this.intl.t('common.deleteThis');
   }
 
   get confirmMessage() {
-    return this.args.confirmMessage || 'You will not be able to recover it later.';
+    return this.args.confirmMessage || this.intl.t('common.cannotRecover');
   }
 
   get confirmButtonText() {
-    return this.args.confirmButtonText || 'Delete';
+    return this.args.confirmButtonText || this.intl.t('common.delete');
   }
 
   get cancelButtonText() {
-    return this.args.cancelButtonText || 'Cancel';
+    return this.args.cancelButtonText || this.intl.t('common.cancel');
   }
 
   @action

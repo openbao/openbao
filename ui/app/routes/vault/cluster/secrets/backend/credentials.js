@@ -14,6 +14,7 @@ export default Route.extend({
   pathHelp: service('path-help'),
   store: service(),
   router: service(),
+  intl: service(),
 
   backendModel() {
     return this.modelFor('vault.cluster.secrets.backend');
@@ -32,14 +33,13 @@ export default Route.extend({
     return this.store.queryRecord('database/credential', { backend, secret, roleType }).catch((error) => {
       const status = error?.httpStatus;
       let title;
-      let message = `We ran into a problem and could not continue: ${
-        error?.errors ? error.errors[0] : 'See OpenBao logs for details.'
-      }`;
+      let message = this.intl.t('secrets.databaseCredentialError', {
+        error: error?.errors ? error.errors[0] : this.intl.t('secrets.seeLogs'),
+      });
       if (status === 403) {
         // 403 is forbidden
-        title = 'You are not authorized';
-        message =
-          "Role wasn't found or you do not have permissions. Ask your administrator if you think you should have access.";
+        title = this.intl.t('access.notAuthorizedTitle');
+        message = this.intl.t('secrets.roleNotFound');
       }
       return {
         errorHttpStatus: status,

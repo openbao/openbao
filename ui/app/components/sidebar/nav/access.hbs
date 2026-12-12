@@ -1,20 +1,20 @@
-<Hds::SideNav::Portal @ariaLabel="Access Navigation Links" data-test-sidebar-nav-panel="Access" as |Nav|>
+<Hds::SideNav::Portal @ariaLabel={{t "navigation.accessLinks"}} data-test-sidebar-nav-panel="Access" as |Nav|>
   <Nav.BackLink
     @route="vault.cluster"
     @current-when={{false}}
     @icon="arrow-left"
-    @text="Back to main navigation"
+    @text={{t "common.backToMain"}}
     data-test-sidebar-nav-link="Back to main navigation"
   />
 
   {{#if (has-permission "access" routeParams=(array "methods" "mfa" "oidc"))}}
-    <Nav.Title data-test-sidebar-nav-heading="Authentication">Authentication</Nav.Title>
+    <Nav.Title data-test-sidebar-nav-heading="Authentication">{{t "common.authentication"}}</Nav.Title>
   {{/if}}
   {{#if (has-permission "access" routeParams="methods")}}
     <Nav.Link
       @route="vault.cluster.access.methods"
       @current-when="vault.cluster.access.methods vault.cluster.access.method"
-      @text="Authentication methods"
+      @text={{t "access.methods"}}
       data-test-sidebar-nav-link="Authentication methods"
     />
   {{/if}}
@@ -22,34 +22,43 @@
     <Nav.Link
       @route="vault.cluster.access.mfa.methods"
       @current-when="vault.cluster.access.mfa.methods vault.cluster.access.mfa.enforcements vault.cluster.access.mfa.index"
-      @text="Multi-factor authentication"
+      @text={{t "mfa.title"}}
       data-test-sidebar-nav-link="Multi-factor authentication"
     />
   {{/if}}
   {{#if (has-permission "access" routeParams="oidc")}}
-    <Nav.Link @route="vault.cluster.access.oidc" @text="OIDC provider" data-test-sidebar-nav-link="OIDC provider" />
+    <Nav.Link @route="vault.cluster.access.oidc" @text={{t "oidc.provider"}} data-test-sidebar-nav-link="OIDC provider" />
   {{/if}}
 
   {{#if (has-permission "access" routeParams=(array "namespaces" "groups" "entities"))}}
-    <Nav.Title data-test-sidebar-nav-heading="Organization">Organization</Nav.Title>
+    <Nav.Title data-test-sidebar-nav-heading="Organization">{{t "common.organization"}}</Nav.Title>
   {{/if}}
   {{#if (has-permission "access" routeParams="namespaces")}}
-    <Nav.Link @route="vault.cluster.access.namespaces" @text="Namespaces" data-test-sidebar-nav-link="Namespaces" />
+    <Nav.Link
+      @route="vault.cluster.access.namespaces"
+      @text={{t "access.namespaces"}}
+      data-test-sidebar-nav-link="Namespaces"
+    />
   {{/if}}
   {{#if (has-permission "access" routeParams="groups")}}
-    <Nav.Link @route="vault.cluster.access.identity" @model="groups" @text="Groups" data-test-sidebar-nav-link="Groups" />
+    <Nav.Link
+      @route="vault.cluster.access.identity"
+      @model="groups"
+      @text={{t "identity.groups"}}
+      data-test-sidebar-nav-link="Groups"
+    />
   {{/if}}
   {{#if (has-permission "access" routeParams="entities")}}
     <Nav.Link
       @route="vault.cluster.access.identity"
       @model="entities"
-      @text="Entities"
+      @text={{t "identity.entities"}}
       data-test-sidebar-nav-link="Entities"
     />
   {{/if}}
 
   {{#if (has-permission "access" routeParams="leases")}}
-    <Nav.Title data-test-sidebar-nav-heading="Administration">Administration</Nav.Title>
-    <Nav.Link @route="vault.cluster.access.leases" @text="Leases" data-test-sidebar-nav-link="Leases" />
+    <Nav.Title data-test-sidebar-nav-heading="Administration">{{t "common.administration"}}</Nav.Title>
+    <Nav.Link @route="vault.cluster.access.leases" @text={{t "access.leases"}} data-test-sidebar-nav-link="Leases" />
   {{/if}}
 </Hds::SideNav::Portal>

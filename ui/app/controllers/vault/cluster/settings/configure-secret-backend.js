@@ -23,6 +23,7 @@ export default Controller.extend(CONFIG_ATTRS, {
   queryParams: ['tab'],
   tab: '',
   flashMessages: service(),
+  intl: service(),
   loading: false,
   reset() {
     this.model.rollbackAttributes();
@@ -40,9 +41,9 @@ export default Controller.extend(CONFIG_ATTRS, {
             this.send('refreshRoute');
             this.set('configured', !isDelete);
             if (isDelete) {
-              this.flashMessages.success('SSH Certificate Authority Configuration deleted!');
+              this.flashMessages.success(this.intl.t('access.mount.sshCaDeleted'));
             } else {
-              this.flashMessages.success('SSH Certificate Authority Configuration saved!');
+              this.flashMessages.success(this.intl.t('access.mount.sshCaSaved'));
             }
           })
           .catch((error) => {
@@ -72,7 +73,7 @@ export default Controller.extend(CONFIG_ATTRS, {
         })
         .then(() => {
           this.reset();
-          this.flashMessages.success('The backend configuration saved successfully!');
+          this.flashMessages.success(this.intl.t('access.mount.backendConfigSaved'));
         })
         .finally(() => {
           this.set('loading', false);

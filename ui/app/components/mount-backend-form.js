@@ -27,6 +27,7 @@ import { methods } from 'vault/helpers/mountable-auth-methods';
 export default class MountBackendForm extends Component {
   @service store;
   @service flashMessages;
+  @service intl;
 
   // validation related properties
   @tracked modelValidations = null;
@@ -92,9 +93,7 @@ export default class MountBackendForm extends Component {
       const capabilities = await this.store.findRecord('capabilities', `${this.args.mountModel.path}/config`);
       if (!capabilities?.canUpdate) {
         // config error is not thrown from secret-engine adapter, so handling here
-        this.flashMessages.warning(
-          'You do not have access to the config endpoint. The secret engine was mounted, but the configuration settings were not saved.'
-        );
+        this.flashMessages.warning(this.intl.t('access.mount.configNoAccess'));
         // remove the config data from the model otherwise it will persist in the store even though network request failed.
         [
           this.args.mountModel.maxVersions,
@@ -104,9 +103,7 @@ export default class MountBackendForm extends Component {
       }
     } catch {
       // Show different warning if we're not sure the config saved
-      this.flashMessages.warning(
-        'You may not have access to the config endpoint. The secret engine was mounted, but the configuration settings may not be saved.'
-      );
+      this.flashMessages.warning(this.intl.t('access.mount.configMaybeNoAccess'));
     }
     return;
   }
@@ -132,9 +129,7 @@ export default class MountBackendForm extends Component {
       yield mountModel.save();
     } catch (err) {
       if (err.httpStatus === 403) {
-        this.flashMessages.danger(
-          'You do not have access to the sys/mounts endpoint. The secret engine was not mounted.'
-        );
+        this.flashMessages.danger(this.intl.t('access.mount.mountsNoAccess'));
         return;
       }
       if (err.errors) {
@@ -146,7 +141,7 @@ export default class MountBackendForm extends Component {
       } else if (err.message) {
         this.errorMessage = err.message;
       } else {
-        this.errorMessage = 'An error occurred, check the OpenBao logs.';
+        this.errorMessage = this.intl.t('access.mount.mountGenericError');
       }
       return;
     }
@@ -154,9 +149,14 @@ export default class MountBackendForm extends Component {
       yield this.showWarningsForKvv2();
     }
     this.flashMessages.success(
-      `Successfully mounted the ${type} ${
-        this.args.mountType === 'secret' ? 'secrets engine' : 'auth method'
-      } at ${path}.`
+      this.intl.t('access.mount.mountedSuccess', {
+        type,
+        kind:
+          this.args.mountType === 'secret'
+            ? this.intl.t('access.mount.kindSecret')
+            : this.intl.t('access.mount.kindAuth'),
+        path,
+      })
     );
     yield this.args.onMountSuccess(type, path);
     return;

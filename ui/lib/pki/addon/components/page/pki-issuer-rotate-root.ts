@@ -8,6 +8,7 @@ import errorMessage from 'vault/utils/error-message';
 import type Store from '@ember-data/store';
 import type Router from '@ember/routing/router';
 import type FlashMessageService from 'vault/services/flash-messages';
+import type IntlService from 'ember-intl/services/intl';
 import type SecretMountPath from 'vault/services/secret-mount-path';
 import type PkiIssuerModel from 'vault/models/pki/issuer';
 import type PkiActionModel from 'vault/vault/models/pki/action';
@@ -29,6 +30,7 @@ export default class PagePkiIssuerRotateRootComponent extends Component<Args> {
   @service declare readonly store: Store;
   @service declare readonly 'host-router': Router;
   @service declare readonly flashMessages: FlashMessageService;
+  @service declare readonly intl: IntlService;
   @service declare readonly secretMountPath: SecretMountPath;
 
   @tracked displayedForm = RADIO_BUTTON_KEY.oldSettings;
@@ -44,15 +46,14 @@ export default class PagePkiIssuerRotateRootComponent extends Component<Args> {
       {
         key: RADIO_BUTTON_KEY.oldSettings,
         icon: 'certificate',
-        label: 'Use old root settings',
-        description: `Provide only a new common name and issuer name, using the old root’s settings. Selecting this option generates a root with OpenBao-internal key material.`,
+        label: this.intl.t('pki.form.useOldRootSettings'),
+        description: this.intl.t('pki.form.useOldRootSettingsDescription'),
       },
       {
         key: RADIO_BUTTON_KEY.customizeNew,
         icon: 'award',
-        label: 'Customize new root certificate',
-        description:
-          'Generates a new self-signed CA certificate and private key. This generated root will sign its own CRL.',
+        label: this.intl.t('pki.form.customizeNewRoot'),
+        description: this.intl.t('pki.form.customizeNewRootDescription'),
       },
     ];
   }
@@ -91,10 +92,10 @@ export default class PagePkiIssuerRotateRootComponent extends Component<Args> {
     if (!continueSave) return;
     try {
       yield this.args.newRootModel.save({ adapterOptions: { actionType: 'rotate-root' } });
-      this.flashMessages.success('Successfully generated root.');
+      this.flashMessages.success(this.intl.t('pki.rootGenerated'));
     } catch (e) {
       this.alertBanner = errorMessage(e);
-      this.invalidFormAlert = 'There was a problem generating root.';
+      this.invalidFormAlert = this.intl.t('pki.errors.generateRoot');
     }
   }
 

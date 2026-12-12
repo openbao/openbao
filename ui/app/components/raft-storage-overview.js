@@ -11,6 +11,7 @@ import { inject as service } from '@ember/service';
 export default Component.extend({
   flashMessages: service(),
   auth: service(),
+  intl: service(),
 
   useServiceWorker: null,
 
@@ -57,17 +58,17 @@ export default Component.extend({
         await model.destroyRecord();
       } catch (e) {
         const errString = e.errors ? e.errors.join(' ') : e.message || e;
-        this.flashMessages.danger(`There was an issue removing the peer ${nodeId}: ${errString}`);
+        this.flashMessages.danger(this.intl.t('settings.peerRemoveError', { id: nodeId, error: errString }));
         return;
       }
-      this.flashMessages.success(`Successfully removed the peer: ${nodeId}.`);
+      this.flashMessages.success(this.intl.t('settings.peerRemoved', { id: nodeId }));
     },
 
     downloadViaServiceWorker() {
       // the actual download happens when the user clicks the anchor link, and then the ServiceWorker
       // intercepts the request and adds auth headers.
       // Here we just want to notify users that something is happening before the browser starts the download
-      this.flashMessages.success('The snapshot download will begin shortly.');
+      this.flashMessages.success(this.intl.t('settings.snapshotDownload'));
     },
 
     async downloadSnapshot() {
@@ -79,14 +80,14 @@ export default Component.extend({
       // this is not the default because
       const adapter = getOwner(this).lookup('adapter:application');
 
-      this.flashMessages.success('The snapshot download has begun.');
+      this.flashMessages.success(this.intl.t('settings.snapshotDownloadStarted'));
       let resp, blob;
       try {
         resp = await adapter.rawRequest('/v1/sys/storage/raft/snapshot', 'GET');
         blob = await resp.blob();
       } catch (e) {
         const errString = e.errors ? e.errors.join(' ') : e.message || e;
-        this.flashMessages.danger(`There was an error trying to download the snapshot: ${errString}`);
+        this.flashMessages.danger(this.intl.t('storage.raft.downloadError', { error: errString }));
       }
       const filename = 'snapshot.gz';
       const file = new Blob([blob], { type: 'application/x-gzip' });

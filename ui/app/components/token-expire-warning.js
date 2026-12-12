@@ -8,6 +8,7 @@ import { inject as service } from '@ember/service';
 
 export default class TokenExpireWarning extends Component {
   @service router;
+  @service intl;
 
   get showWarning() {
     const currentRoute = this.router.currentRouteName;
@@ -15,5 +16,17 @@ export default class TokenExpireWarning extends Component {
       return false;
     }
     return !!this.args.expirationDate;
+  }
+
+  get expiredMessage() {
+    const date = this.intl.formatDate(this.args.expirationDate, {
+      year: 'numeric',
+      month: 'long',
+      day: 'numeric',
+      hour: 'numeric',
+      minute: '2-digit',
+      second: '2-digit',
+    });
+    return this.intl.t('common.tokenExpired', { date });
   }
 }

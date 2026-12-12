@@ -4,7 +4,7 @@
   <form {{on "submit" (perform this.save)}} data-test-pki-generate-cert-form>
     <div class="box is-bottomless is-fullwidth is-marginless">
       <MessageError @errorMessage={{this.errorBanner}} />
-      <NamespaceReminder @mode="create" @noun="certificate" />
+      <NamespaceReminder @mode="create" @noun={{t "pki.nouns.certificate"}} />
       {{#let (get @model.formFieldGroups "0") as |defaultGroup|}}
         {{#each defaultGroup.default as |attr|}}
           <FormField @model={{@model}} @attr={{attr}} @modelValidations={{this.modelValidations}}>
@@ -16,6 +16,7 @@
         @model={{@model}}
         @renderGroup="Subject Alternative Name (SAN) Options"
         @groupName="formFieldGroups"
+        @groupLabelKey="pki.groups.subjectAlternativeNameSanOptions"
         @showHelpText={{false}}
       />
     </div>
@@ -27,7 +28,7 @@
           disabled={{this.save.isRunning}}
           data-test-pki-generate-button
         >
-          {{capitalize this.verb}}
+          {{t (concat "pki.verbs." this.verb)}}
         </button>
         <button
           type="button"
@@ -36,7 +37,7 @@
           {{on "click" this.cancel}}
           data-test-pki-generate-cancel
         >
-          Cancel
+          {{t "common.cancel"}}
         </button>
       </div>
       {{#if this.invalidFormAlert}}

@@ -5,9 +5,9 @@
   <p.levelLeft>
     <h1 class="title is-3" data-test-secret-header="true">
       {{#if (eq @mode "create")}}
-        Create Role
+        {{t "engines.databaseUi.createRole"}}
       {{else if (eq @mode "edit")}}
-        Edit Role
+        {{t "engines.databaseUi.editRole"}}
       {{else}}
         {{@model.id}}
       {{/if}}
@@ -22,18 +22,18 @@
         <ConfirmAction
           @buttonClasses="toolbar-link"
           @onConfirmAction={{action "delete"}}
-          @confirmTitle="Delete role?"
-          @confirmMessage="This role will be permanently deleted. You will need to recreate it to use it again."
-          @confirmButtonText="Delete"
+          @confirmTitle={{t "engines.deleteRole"}}
+          @confirmMessage={{t "engines.databaseUi.deleteRoleConfirmMessage"}}
+          @confirmButtonText={{t "common.delete"}}
           data-test-database-role-delete
         >
-          Delete role
+          {{t "engines.databaseUi.deleteRoleAction"}}
         </ConfirmAction>
         <div class="toolbar-separator"></div>
       {{/if}}
       {{#if (and @model.canRotateRoleCredentials (eq @model.type "static"))}}
         <button type="button" class="toolbar-link" {{on "click" (fn this.rotateRoleCred @model.id)}}>
-          Rotate credentials
+          {{t "engines.databaseUi.rotateRoleCredentials"}}
         </button>
       {{/if}}
       {{#if
@@ -48,7 +48,7 @@
           {{on "click" (fn this.generateCreds @model.id @model.type)}}
           data-test-database-role-creds={{@model.type}}
         >
-          {{if (eq @model.type "static") "Get credentials" "Generate credentials"}}
+          {{if (eq @model.type "static") (t "engines.databaseUi.getCredentials") (t "engines.generateCredentials")}}
         </button>
       {{/if}}
       {{#if @model.canEditRole}}
@@ -59,7 +59,7 @@
           @queryParams={{hash itemType="role"}}
           data-test-edit-link={{true}}
         >
-          Edit role
+          {{t "engines.databaseUi.editRoleAction"}}
         </ToolbarSecretLink>
       {{/if}}
     </ToolbarActions>
@@ -70,14 +70,14 @@
         <InfoTableRow
           @alwaysRender={{true}}
           @defaultShown={{defaultDisplay}}
-          @label={{capitalize (or attr.options.label (humanize (dasherize attr.name)))}}
+          @label={{attr-label attr}}
           @value={{stringify (get @model attr.name)}}
         />
       {{else if (eq attr.options.editType "ttl")}}
         <InfoTableRow
           @alwaysRender={{true}}
           @defaultShown={{defaultDisplay}}
-          @label={{capitalize (or attr.options.label (humanize (dasherize attr.name)))}}
+          @label={{attr-label attr}}
           @value={{format-duration (get @model attr.name)}}
           @isLink={{eq attr.name "database"}}
         />
@@ -85,7 +85,7 @@
         <InfoTableRow
           @alwaysRender={{true}}
           @defaultShown={{defaultDisplay}}
-          @label={{capitalize (or attr.options.label (humanize (dasherize attr.name)))}}
+          @label={{attr-label attr}}
           @value={{get @model attr.name}}
           @isLink={{eq attr.name "database"}}
         />
@@ -127,23 +127,25 @@
                 class="button is-primary {{if this.loading 'is-loading'}}"
               >
                 {{#if (eq @mode "create")}}
-                  Create role
+                  {{t "engines.databaseUi.createRoleAction"}}
                 {{else}}
-                  Save
+                  {{t "common.save"}}
                 {{/if}}
               </button>
             {{else}}
               <ToolTip @horizontalPosition="left" as |T|>
                 <T.Trigger>
                   <button data-test-secret-save type="submit" disabled={{true}} class="button is-primary">
-                    Save
+                    {{t "common.save"}}
                   </button>
                 </T.Trigger>
                 <T.Content @defaultClass="tool-tip">
                   <div class="box">
-                    You don't have permissions required to
-                    {{if (eq @mode "create") "create" "update"}}
-                    this role. See form for details.
+                    {{if
+                      (eq @mode "create")
+                      (t "engines.databaseUi.noPermissionCreateRole")
+                      (t "engines.databaseUi.noPermissionUpdateRole")
+                    }}
                   </div>
                 </T.Content>
               </ToolTip>
@@ -151,7 +153,7 @@
           </div>
           <div class="control">
             <SecretLink @mode="list" class="button">
-              Cancel
+              {{t "common.cancel"}}
             </SecretLink>
           </div>
         </div>

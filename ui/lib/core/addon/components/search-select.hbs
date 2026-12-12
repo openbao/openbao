@@ -67,9 +67,11 @@
                 {{#if (is-wildcard-string selected.id)}}
                   {{#let (filter-wildcard selected this.allOptions) as |wildcardCount|}}
                     <span class="tag is-light has-text-grey-dark" data-test-count={{wildcardCount}}>
-                      includes
-                      {{wildcardCount}}
-                      {{if (eq wildcardCount 1) @wildcardLabel (pluralize @wildcardLabel)}}
+                      {{t
+                        "common.includesCount"
+                        count=wildcardCount
+                        label=(if (eq wildcardCount 1) @wildcardLabel (pluralize @wildcardLabel))
+                      }}
                     </span>
                   {{/let}}
                 {{/if}}

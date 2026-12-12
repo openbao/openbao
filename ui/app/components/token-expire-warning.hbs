@@ -1,13 +1,8 @@
 {{#if (and this.showWarning (is-after (now interval=1000) @expirationDate))}}
   <div class="token-expire-warning">
-    <AlertBanner
-      @type="danger"
-      @message="Your auth token expired on
-        {{date-format @expirationDate 'MMMM do yyyy, h:mm:ss a'}}
-         . You will need to re-authenticate."
-    >
+    <AlertBanner @type="danger" @message={{this.expiredMessage}}>
       <LinkTo @route="vault.cluster.logout" @query={{hash redirect_to=this.router.currentURL}} class="button link">
-        Reauthenticate
+        {{t "common.reauthenticate"}}
       </LinkTo>
     </AlertBanner>
   </div>

@@ -32,3 +32,37 @@
 .hds-side-nav--is-mobile .hds-side-nav__menu-toggle-button {
   background-color: var(--token-side-nav-color-surface-interactive-active);
 }
+
+.language-switcher {
+  display: inline-block;
+  align-self: center;
+
+  .popup-menu-content {
+    .menu-label {
+      color: $black;
+      font-size: 14px;
+      font-weight: $font-weight-bold;
+      text-transform: unset;
+    }
+  }
+}
+
+// trigger variant for light surfaces (auth page)
+.language-switcher-trigger {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 36px;
+  padding: 0;
+  color: $grey-darkest;
+  background: transparent;
+  border: 0;
+  border-radius: 4px;
+  cursor: pointer;
+}
+
+.language-switcher-trigger:hover,
+.language-switcher-trigger:focus-visible {
+  background: $ui-gray-100;
+}

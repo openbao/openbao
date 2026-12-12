@@ -14,7 +14,7 @@ const Eng = Engine.extend({
   modulePrefix,
   Resolver,
   dependencies: {
-    services: ['auth', 'flash-messages', 'namespace', 'host-router', 'version'],
+    services: ['auth', 'flash-messages', 'intl', 'language', 'namespace', 'host-router', 'version'],
   },
 });
 

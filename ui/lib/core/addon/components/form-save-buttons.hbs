@@ -7,20 +7,20 @@
         class="button is-primary {{if @isSaving 'loading'}}"
         disabled={{@isSaving}}
       >
-        {{or @saveButtonText "Save"}}
+        {{or @saveButtonText (t "common.save")}}
       </button>
     </div>
     {{#if this.cancelLink}}
       <div class="control">
         <LinkTo @route={{this.cancelLink.route}} @models={{this.cancelLink.models}} class="button">
-          {{or @cancelButtonText "Cancel"}}
+          {{or @cancelButtonText (t "common.cancel")}}
         </LinkTo>
       </div>
     {{/if}}
     {{#if @onCancel}}
       <div class="control">
         <button type="button" class="button" onclick={{action this.onCancel}} data-test-cancel-button>
-          {{or @cancelButtonText "Cancel"}}
+          {{or @cancelButtonText (t "common.cancel")}}
         </button>
       </div>
     {{/if}}

@@ -2,7 +2,7 @@
   <div class="level is-mobile">
     <div class="level-left">
       <label for="input-{{this.elementId}}" class="is-label" data-test-text-file-label>
-        {{or @label "File"}}
+        {{or @label (t "common.fileLabel")}}
         {{#if @helpText}}
           <InfoTooltip>
             <span data-test-help-text>
@@ -23,7 +23,7 @@
           {{on "change" (fn (mut this.showTextArea) (not this.showTextArea))}}
         />
         <label for="use-text-{{this.elementId}}">
-          Enter as text
+          {{t "common.enterAsText"}}
         </label>
       </div>
     </div>
@@ -48,11 +48,11 @@
         <Icon @name={{if this.showValue "eye" "eye-off"}} @stretched={{true}} />
       </button>
     </div>
-    <p class="help has-text-grey">Enter the value as text</p>
+    <p class="help has-text-grey">{{t "common.enterValueAsText"}}</p>
   {{else}}
     <div class="control is-expanded">
       <div class="file is-fullwidth">
-        <div class="file-label" aria-label="Choose a file">
+        <div class="file-label" aria-label={{t "common.chooseFileAria"}}>
           <Input
             id="file-input-{{this.elementId}}"
             class="file-input"
@@ -62,16 +62,16 @@
           />
           <label for="file-input-{{this.elementId}}" class="file-cta button">
             <Icon @name="upload" class="has-light-grey-text" />
-            Choose a file…
+            {{t "common.chooseFile"}}
           </label>
           <span class="file-name has-text-grey-dark" data-test-text-file-input-label>
-            {{or this.filename "No file chosen"}}
+            {{or this.filename (t "common.noFileChosen")}}
           </span>
           {{#if this.filename}}
             <button
               type="button"
               class="file-delete-button"
-              aria-label="Clear file selection"
+              aria-label={{t "common.clearFileSelection"}}
               {{on "click" this.clearFile}}
               data-test-text-clear
             >
@@ -81,7 +81,7 @@
         </div>
       </div>
     </div>
-    <p class="help has-text-grey">Select a file from your computer</p>
+    <p class="help has-text-grey">{{t "common.selectFileHint"}}</p>
     {{#if (or @validationError this.uploadError)}}
       <AlertInline
         @type="danger"

@@ -10,15 +10,15 @@ import { withFormFields } from 'vault/decorators/model-form-fields';
 import { withModelValidations } from 'vault/decorators/model-validations';
 
 const validations = {
-  type: [{ type: 'presence', message: 'Type is required.' }],
-  keyType: [{ type: 'presence', message: 'Please select a key type.' }],
+  type: [{ type: 'presence', message: (model) => model.intl.t('pki.validation.typeRequired') }],
+  keyType: [{ type: 'presence', message: (model) => model.intl.t('pki.validation.keyTypeRequired') }],
   keyName: [
     {
       validator(model) {
         if (model.keyName === 'default') return false;
         return true;
       },
-      message: `Key name cannot be the reserved value 'default'`,
+      message: (model) => model.intl.t('pki.validation.keyNameReserved'),
     },
   ],
 };
@@ -28,29 +28,29 @@ const formFieldGroups = [{ default: ['keyName', 'type'] }, { 'Key parameters': [
 @withFormFields(displayFields, formFieldGroups)
 export default class PkiKeyModel extends Model {
   @service secretMountPath;
+  @service intl;
 
-  @attr('string', { detailsLabel: 'Key ID' }) keyId;
+  @attr('string', { detailsLabelKey: 'pki.detailsFields.keyId' }) keyId;
   @attr('string', {
-    subText: `Optional, human-readable name for this key. The name must be unique across all keys and cannot be 'default'.`,
+    subTextKey: `pki.subText.keyName`,
   })
   keyName;
   @attr('string', {
     noDefault: true,
     possibleValues: ['internal', 'exported'],
-    subText:
-      'The type of operation. If exported, the private key will be returned in the response; if internal the private key will not be returned and cannot be retrieved later.',
+    subTextKey: 'pki.subText.keyType',
   })
   type;
   @attr('string', {
     noDefault: true,
     possibleValues: ['rsa', 'ec', 'ed25519', 'mldsa'],
-    subText: 'The type of key that will be generated. Must be rsa, ed25519, ec, or mldsa. ',
+    subTextKey: 'pki.subText.keyTypePki',
   })
   keyType;
   @attr('string', {
-    label: 'Key bits',
+    labelKey: 'pki.fields.keyBits',
     noDefault: true,
-    subText: 'Bit length of the key to generate.',
+    subTextKey: 'pki.subText.keyBits',
   })
   keyBits; // no possibleValues because dependent on selected key type
 

@@ -13,7 +13,7 @@
       data-test-tool-tip-trigger={{true}}
       {{on "click" this.preventSubmit}}
     >
-      <Icon @name="info" class="auto-width" aria-label="help" />
+      <Icon @name="info" class="auto-width" aria-label={{t "common.helpAria"}} />
     </d.Trigger>
     <d.Content @defaultClass="tool-tip">
       <div class="box" data-test-info-tooltip-content>

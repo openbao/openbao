@@ -4,16 +4,20 @@
  */
 
 import Model, { attr } from '@ember-data/model';
+import { inject as service } from '@ember/service';
 import lazyCapabilities, { apiPath } from 'vault/macros/lazy-capabilities';
 import { withModelValidations } from 'vault/decorators/model-validations';
 import { isPresent } from '@ember/utils';
 
 const validations = {
   name: [
-    { type: 'presence', message: 'Name is required.' },
+    {
+      type: 'presence',
+      message: (model) => model.intl.t('oidc.validation.nameRequired'),
+    },
     {
       type: 'containsWhiteSpace',
-      message: 'Name cannot contain whitespace.',
+      message: (model) => model.intl.t('oidc.validation.nameNoWhitespace'),
     },
   ],
   targets: [
@@ -21,13 +25,15 @@ const validations = {
       validator(model) {
         return isPresent(model.entityIds) || isPresent(model.groupIds);
       },
-      message: 'At least one entity or group is required.',
+      message: (model) => model.intl.t('oidc.validation.targetRequired'),
     },
   ],
 };
 
 @withModelValidations(validations)
 export default class OidcAssignmentModel extends Model {
+  @service intl;
+
   @attr('string') name;
   @attr('array') entityIds;
   @attr('array') groupIds;

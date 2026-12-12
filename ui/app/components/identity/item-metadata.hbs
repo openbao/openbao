@@ -18,14 +18,11 @@
   </div>
 {{else}}
   <EmptyState
-    @title="No metadata for {{@model.name}}"
-    @message="You can store custom data that you want to associate with a {{lowercase
-      (humanize @model.identityType)
-    }}. Edit this {{lowercase (humanize @model.identityType)}} to get started."
+    @title={{t "identity.empty.metadataTitle" name=@model.name}}
+    @message={{t "identity.empty.metadataMessage" type=(t (concat "identity.types." @model.identityType ".singularLower"))}}
   >
     <LinkTo @route="vault.cluster.access.identity.edit" @model={{@model.id}} class="link">
-      Edit
-      {{lowercase (humanize @model.identityType)}}
+      {{t "identity.empty.metadataAction" type=(t (concat "identity.types." @model.identityType ".accusative"))}}
     </LinkTo>
     {{! TODO Add a link to a tutorial for 'auth-methods/identity' }}
   </EmptyState>

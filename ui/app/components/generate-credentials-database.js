@@ -20,10 +20,13 @@
 
 import Component from '@glimmer/component';
 import { action } from '@ember/object';
+import { inject as service } from '@ember/service';
 
 export default class GenerateCredentialsDatabase extends Component {
+  @service intl;
+
   get errorTitle() {
-    return this.args.model.errorTitle || 'Something went wrong';
+    return this.args.model.errorTitle || this.intl.t('common.somethingWentWrong');
   }
 
   @action redirectPreviousPage() {

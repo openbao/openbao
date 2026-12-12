@@ -4,9 +4,11 @@
  */
 
 import Model, { attr } from '@ember-data/model';
+import { inject as service } from '@ember/service';
 import { alias } from '@ember/object/computed';
 import { computed } from '@ember/object';
 import fieldToAttrs, { expandAttributeMeta } from 'vault/utils/field-to-attrs';
+import { translateModelFields, translateModelFieldGroups } from 'vault/utils/translate-model-fields';
 import lazyCapabilities, { apiPath } from 'vault/macros/lazy-capabilities';
 
 // these arrays define the order in which the fields will be displayed
@@ -47,6 +49,7 @@ const CA_FIELDS = [
 ];
 
 export default Model.extend({
+  intl: service(),
   useOpenAPI: true,
   getHelpUrl: function (backend) {
     return `/v1/${backend}/roles/example?help=1`;
@@ -58,7 +61,7 @@ export default Model.extend({
     readOnly: true,
   }),
   name: attr('string', {
-    label: 'Role Name',
+    labelKey: 'engines.sshUi.roleName',
     fieldValue: 'name',
     readOnly: true,
   }),
@@ -66,77 +69,71 @@ export default Model.extend({
     possibleValues: ['ca', 'otp'], //overriding the API which also lists 'dynamic' as a type though it is deprecated
   }),
   adminUser: attr('string', {
-    helpText: 'Username of the admin user at the remote host',
+    helpTextKey: 'engines.sshUi.fields.adminUser',
   }),
   defaultUser: attr('string', {
-    helpText: "Username to use when one isn't specified",
+    helpTextKey: 'engines.sshUi.fields.defaultUser',
   }),
   allowedUsers: attr('string', {
-    helpText:
-      'Create a list of users who are allowed to use this key (e.g. `admin, dev`, or use `*` to allow all.)',
+    helpTextKey: 'engines.sshUi.fields.allowedUsers',
   }),
   allowedUsersTemplate: attr('boolean', {
-    helpText:
-      'Specifies that Allowed Users can be templated e.g. {{identity.entity.aliases.mount_accessor_xyz.name}}',
+    helpTextKey: 'engines.sshUi.fields.allowedUsersTemplate',
   }),
   allowedDomains: attr('string', {
-    helpText:
-      'List of domains for which a client can request a certificate (e.g. `example.com`, or `*` to allow all)',
+    helpTextKey: 'engines.sshUi.fields.allowedDomains',
   }),
   allowedDomainsTemplate: attr('boolean', {
-    helpText:
-      'Specifies that Allowed Domains can be set using identity template policies. Non-templated domains are also permitted.',
+    helpTextKey: 'engines.sshUi.fields.allowedDomainsTemplate',
   }),
   cidrList: attr('string', {
-    helpText: 'List of CIDR blocks for which this role is applicable',
+    helpTextKey: 'engines.sshUi.fields.cidrList',
   }),
   excludeCidrList: attr('string', {
-    helpText: 'List of CIDR blocks that are not accepted by this role',
+    helpTextKey: 'engines.sshUi.fields.excludeCidrList',
   }),
   port: attr('number', {
-    helpText: 'Port number for the SSH connection (default is `22`)',
+    helpTextKey: 'engines.sshUi.fields.port',
   }),
   allowedCriticalOptions: attr('string', {
-    helpText: 'List of critical options that certificates have when signed',
+    helpTextKey: 'engines.sshUi.fields.allowedCriticalOptions',
   }),
   defaultCriticalOptions: attr('object', {
-    helpText: 'Map of critical options certificates should have if none are provided when signing',
+    helpTextKey: 'engines.sshUi.fields.defaultCriticalOptions',
   }),
   allowedExtensions: attr('string', {
-    helpText: 'List of extensions that certificates can have when signed',
+    helpTextKey: 'engines.sshUi.fields.allowedExtensions',
   }),
   defaultExtensions: attr('object', {
-    helpText: 'Map of extensions certificates should have if none are provided when signing',
+    helpTextKey: 'engines.sshUi.fields.defaultExtensions',
   }),
   allowUserCertificates: attr('boolean', {
-    helpText: 'Specifies if certificates are allowed to be signed for us as a user',
+    helpTextKey: 'engines.sshUi.fields.allowUserCertificates',
   }),
   allowHostCertificates: attr('boolean', {
-    helpText: 'Specifies if certificates are allowed to be signed for us as a host',
+    helpTextKey: 'engines.sshUi.fields.allowHostCertificates',
   }),
   allowBareDomains: attr('boolean', {
-    helpText:
-      'Specifies if host certificates that are requested are allowed to use the base domains listed in Allowed Domains',
+    helpTextKey: 'engines.sshUi.fields.allowBareDomains',
   }),
   allowSubdomains: attr('boolean', {
-    helpText:
-      'Specifies if host certificates that are requested are allowed to be subdomains of those listed in Allowed Domains',
+    helpTextKey: 'engines.sshUi.fields.allowSubdomains',
   }),
   allowUserKeyIds: attr('boolean', {
-    helpText: 'Specifies if users can override the key ID for a signed certificate with the "key_id" field',
+    helpTextKey: 'engines.sshUi.fields.allowUserKeyIds',
   }),
   keyIdFormat: attr('string', {
-    helpText: 'When supplied, this value specifies a custom format for the key id of a signed certificate',
+    helpTextKey: 'engines.sshUi.fields.keyIdFormat',
   }),
   algorithmSigner: attr('string', {
-    helpText: 'When supplied, this value specifies a signing algorithm for the key',
+    helpTextKey: 'engines.sshUi.fields.algorithmSigner',
     possibleValues: ['default', 'ssh-rsa', 'rsa-sha2-256', 'rsa-sha2-512'],
   }),
 
   showFields: computed('keyType', function () {
     const keyType = this.keyType;
     const keys = keyType === 'ca' ? CA_FIELDS.slice(0) : OTP_FIELDS.slice(0);
-    return expandAttributeMeta(this, keys);
+    return translateModelFields(expandAttributeMeta(this, keys), this.intl);
   }),
 
   fieldGroups: computed('keyType', function () {
@@ -149,7 +146,7 @@ export default Model.extend({
         Options: [...fields],
       },
     ];
-    return fieldToAttrs(this, groups);
+    return translateModelFieldGroups(fieldToAttrs(this, groups), this.intl);
   }),
 
   updatePath: lazyCapabilities(apiPath`${'backend'}/roles/${'id'}`, 'backend', 'id'),

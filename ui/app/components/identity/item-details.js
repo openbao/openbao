@@ -8,6 +8,7 @@ import Component from '@ember/component';
 
 export default Component.extend({
   flashMessages: service(),
+  intl: service(),
 
   actions: {
     enable(model) {
@@ -16,11 +17,14 @@ export default Component.extend({
       model
         .save()
         .then(() => {
-          this.flashMessages.success(`Successfully enabled entity: ${model.id}`);
+          this.flashMessages.success(this.intl.t('identity.entityEnabled', { id: model.id }));
         })
         .catch((e) => {
           this.flashMessages.success(
-            `There was a problem enabling the entity: ${model.id} - ${e.errors.join(' ') || e.message}`
+            this.intl.t('identity.entityEnableError', {
+              id: model.id,
+              error: e.errors.join(' ') || e.message,
+            })
           );
         });
     },

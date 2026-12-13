@@ -7,8 +7,3 @@ database/valkey: Connections using the same external Valkey plugin registration 
 ```release-note:improvement
 database/mysql-legacy: Connections using the same external mysql-legacy plugin registration can now share a single plugin process.
 ```
-
-
-
-
-

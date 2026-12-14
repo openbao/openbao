@@ -48,7 +48,11 @@ Existing go-metrics remain unchanged by this proposal. Their deprecation and
 removal are out of scope for this RFC and would follow the [deprecation process](../deprecation/index.mdx).
 
 ## Technical Description
-The naming suggestion covers three aspects of each metric:
+The naming suggestion covers three aspects of each metric: [Metric naming](#metric-naming),
+[Instruments and units](#instruments-and-units), [Attributes](#attributes).
+
+[Mapping of existing metrics](#mapping-of-existing-metrics) gives an example of
+how the convention applies to current `go-metrics`.
 
 ### Metric naming
 1. Use the `openbao.` prefix.
@@ -62,10 +66,19 @@ The proposed naming follows the OpenTelemetry semantic conventions for [naming](
 [metrics](https://opentelemetry.io/docs/specs/semconv/general/metrics/).
  
 ### Instruments and units
-The instrument type and unit of a metric are not part of its name.
-In the [OTLP data model](https://opentelemetry.io/docs/specs/otel/metrics/data-model/#opentelemetry-protocol-data-model)
+The [instrument type](https://opentelemetry.io/docs/specs/semconv/general/metrics/#instrument-types)
+and [unit](https://opentelemetry.io/docs/specs/semconv/general/metrics/#units)
+of a metric are not part of its name. In the [OTLP data model](https://opentelemetry.io/docs/specs/otel/metrics/data-model/#opentelemetry-protocol-data-model)
 the unit is exported in the `unit` field. Measurements are represented by a data
 type such as `Sum`, `Gauge`, `Histogram`, `ExponentialHistogram`.
+
+| Measurement                  | Current go-metrics | Instrument    | OTLP data type        | Unit       | Example                         |
+| ---                          | ---                | ---           | ---                   | ---        | ---                             |
+| Duration of an operation     | summary in ms      | Histogram     | `Histogram`           | `s`        | `openbao.core.request.duration` |
+| Number of events             | counter            | Counter       | `Sum` (monotonic)     | `{token}`  | `openbao.token.creations`.      |
+| Current number of items      | gauge              | UpDownCounter | `Sum` (non-monotonic) | `{token}`  | `openbao.token.count`           |
+| Size of data                 | gauge in bytes     | UpDownCounter | `Sum` (non-monotonic) | `By`       | `openbao.core.mount_table.size` |
+| Boolean state                | gauge 0/1          | Gauge         | `Gauge`               | `1`        | `openbao.core.unsealed`         |
 
 Use seconds (`s`) for durations and bytes (`By`) for data sizes.
 

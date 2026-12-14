@@ -4,12 +4,16 @@
 package routing
 
 import (
+	"context"
+	"fmt"
 	"reflect"
+	"regexp"
 	"strings"
 	"testing"
 
 	"github.com/hashicorp/go-hclog"
 	"github.com/hashicorp/go-uuid"
+	"github.com/openbao/openbao/sdk/v2/framework"
 	"github.com/openbao/openbao/sdk/v2/helper/logging"
 	"github.com/openbao/openbao/sdk/v2/logical"
 	"github.com/openbao/openbao/v2/internal/helper/namespace"
@@ -21,7 +25,7 @@ import (
 var logger = logging.NewVaultLogger(hclog.Trace)
 
 func TestRouter_Mount(t *testing.T) {
-	r := NewRouter(nil)
+	r := NewRouter(nil, false)
 	_, barr, _ := barrier.MockBarrier(t, logger)
 	view := barrier.NewView(barr, "logical/")
 
@@ -116,7 +120,7 @@ func TestRouter_Mount(t *testing.T) {
 }
 
 func TestRouter_MountCredential(t *testing.T) {
-	r := NewRouter(nil)
+	r := NewRouter(nil, false)
 	_, barr, _ := barrier.MockBarrier(t, logger)
 	view := barrier.NewView(barr, barrier.CredentialBarrierPrefix)
 
@@ -188,7 +192,7 @@ func TestRouter_MountCredential(t *testing.T) {
 }
 
 func TestRouter_Unmount(t *testing.T) {
-	r := NewRouter(nil)
+	r := NewRouter(nil, false)
 	_, barr, _ := barrier.MockBarrier(t, logger)
 	view := barrier.NewView(barr, "logical/")
 
@@ -215,7 +219,7 @@ func TestRouter_Unmount(t *testing.T) {
 }
 
 func TestRouter_Remount(t *testing.T) {
-	r := NewRouter(nil)
+	r := NewRouter(nil, false)
 	_, barr, _ := barrier.MockBarrier(t, logger)
 	view := barrier.NewView(barr, "logical/")
 
@@ -265,7 +269,7 @@ func TestRouter_Remount(t *testing.T) {
 }
 
 func TestRouter_NamespaceNameMount_NoConflict(t *testing.T) {
-	r := NewRouter(nil)
+	r := NewRouter(nil, false)
 
 	// Create a test namespace "team1/" and add it to the router.
 	nsTeam := &namespace.Namespace{ID: "team1", Path: "team1/"}
@@ -289,7 +293,7 @@ func TestRouter_NamespaceNameMount_NoConflict(t *testing.T) {
 }
 
 func TestRouter_RootPath(t *testing.T) {
-	r := NewRouter(nil)
+	r := NewRouter(nil, false)
 	_, barr, _ := barrier.MockBarrier(t, logger)
 	view := barrier.NewView(barr, "logical/")
 
@@ -327,7 +331,7 @@ func TestRouter_RootPath(t *testing.T) {
 }
 
 func TestRouter_LoginPath(t *testing.T) {
-	r := NewRouter(nil)
+	r := NewRouter(nil, false)
 	_, barr, _ := barrier.MockBarrier(t, logger)
 	view := barrier.NewView(barr, "auth/")
 
@@ -435,7 +439,7 @@ func TestRouter_LoginPath(t *testing.T) {
 }
 
 func TestRouter_Taint(t *testing.T) {
-	r := NewRouter(nil)
+	r := NewRouter(nil, false)
 	_, barr, _ := barrier.MockBarrier(t, logger)
 	view := barrier.NewView(barr, "logical/")
 
@@ -468,7 +472,7 @@ func TestRouter_Taint(t *testing.T) {
 }
 
 func TestRouter_Untaint(t *testing.T) {
-	r := NewRouter(nil)
+	r := NewRouter(nil, false)
 	_, barr, _ := barrier.MockBarrier(t, logger)
 	view := barrier.NewView(barr, "logical/")
 
@@ -591,5 +595,153 @@ func TestParseUnauthenticatedPaths_Error(t *testing.T) {
 		if err == nil || !strings.Contains(err.Error(), tc.err) {
 			t.Fatalf("bad: path: %s expect: %v got %v", tc.paths, tc.err, err)
 		}
+	}
+}
+
+func TestRouter_ResolvePath(t *testing.T) {
+	r := NewRouter(nil, false)
+	_, barr, _ := barrier.MockBarrier(t, logger)
+	view := barrier.NewView(barr, "logical/")
+
+	meUUID, err := uuid.GenerateUUID()
+	require.NoError(t, err)
+
+	mountEntry := &MountEntry{
+		Path:        "test/",
+		UUID:        meUUID,
+		Accessor:    "test",
+		NamespaceID: namespace.RootNamespaceID,
+		Namespace:   namespace.RootNamespace,
+	}
+
+	n, err := backend.NoopBackendFactory(t.Context(), nil)
+	require.NoError(t, err)
+
+	noop := n.(*backend.Noop)
+
+	noop.RequestHandler = func(ctx context.Context, req *logical.Request) (*logical.Response, error) {
+		pattern := "^a/" + framework.GenericNameRegex("object")
+		compiled := regexp.MustCompile(pattern)
+		results := compiled.FindStringSubmatch(req.Path)
+		if len(results) != 4 {
+			return nil, fmt.Errorf("invalid matches for pattern %q on path %q: %v", pattern, req.Path, results)
+		}
+
+		data := req.Data
+		if len(data) > 0 && data["param"] != "" {
+			data["param"] = strings.ToLower(data["param"].(string))
+		}
+
+		return logical.ResolvePathResponseWithData("a/"+strings.ToLower(results[1]), data)
+	}
+
+	err = r.Mount(n, "test/", mountEntry, view)
+	require.NoError(t, err)
+
+	ctx := namespace.RootContext(t.Context())
+
+	type testCase struct {
+		reqPath string
+		reqData map[string]any
+		reqOp   logical.Operation
+
+		expectedPath string
+		expectedData map[string]any
+		expectedErr  string
+	}
+
+	cases := []testCase{
+		{
+			"a/request",
+			nil,
+			logical.ReadOperation,
+			"a/request",
+			nil,
+			"",
+		},
+		{
+			"a/request/",
+			nil,
+			logical.ReadOperation,
+			"a/request",
+			nil,
+			"",
+		},
+		{
+			"a/request",
+			nil,
+			logical.ListOperation,
+			"a/request/",
+			nil,
+			"",
+		},
+		{
+			"a/request/",
+			nil,
+			logical.ListOperation,
+			"a/request/",
+			nil,
+			"",
+		},
+		{
+			"a/Request",
+			nil,
+			logical.ReadOperation,
+			"a/request",
+			nil,
+			"",
+		},
+		{
+			"a/Request/",
+			nil,
+			logical.ReadOperation,
+			"a/request",
+			nil,
+			"",
+		},
+		{
+			"a/Request",
+			nil,
+			logical.ListOperation,
+			"a/request/",
+			nil,
+			"",
+		},
+		{
+			"a/Request/",
+			nil,
+			logical.ListOperation,
+			"a/request/",
+			nil,
+			"",
+		},
+		{
+			"a/request",
+			map[string]any{
+				"param": "OpenBao",
+			},
+			logical.ReadOperation,
+			"a/request",
+			map[string]any{
+				"param": "openbao",
+			},
+			"",
+		},
+	}
+
+	for index, tc := range cases {
+		t.Run(fmt.Sprintf("tc-%v", index), func(t *testing.T) {
+			actualPath, actualData, actualErr := r.ResolvePath(ctx, "test/", "test/"+tc.reqPath, tc.reqData, tc.reqOp)
+			if actualErr != nil {
+				if tc.expectedErr == "" {
+					require.NoError(t, actualErr, "path: %v / data: %v / operation: %v", tc.reqPath, tc.reqData, tc.reqOp)
+				} else {
+					require.ErrorContains(t, actualErr, tc.expectedErr, "path: %v / data: %v / operation: %v", tc.reqPath, tc.reqData, tc.reqOp)
+				}
+			} else {
+				require.Equal(t, "test/"+tc.expectedPath, actualPath, "path: %v / data: %v / operation: %v", tc.reqPath, tc.reqData, tc.reqOp)
+				require.Equal(t, tc.expectedData, actualData, "path: %v / data: %v / operation: %v", tc.reqPath, tc.reqData, tc.reqOp)
+			}
+		})
 	}
 }

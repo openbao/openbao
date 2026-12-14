@@ -91,6 +91,9 @@ func buildOcspGetWithPath(b *backend, pattern string, displayAttrs *framework.Di
 			},
 		},
 		Operations: map[logical.Operation]framework.OperationHandler{
+			logical.ResolvePathOperation: &framework.PathOperation{
+				Callback: b.ocspSkipResolveHandler,
+			},
 			logical.ReadOperation: &framework.PathOperation{
 				Callback: b.ocspHandler,
 			},
@@ -126,6 +129,10 @@ func buildOcspPostWithPath(b *backend, pattern string, displayAttrs *framework.D
 		HelpSynopsis:    pathOcspHelpSyn,
 		HelpDescription: pathOcspHelpDesc,
 	}
+}
+
+func (b *backend) ocspSkipResolveHandler(ctx context.Context, request *logical.Request, data *framework.FieldData) (*logical.Response, error) {
+	return logical.ResolvePathSkipResponse()
 }
 
 func (b *backend) ocspHandler(ctx context.Context, request *logical.Request, data *framework.FieldData) (*logical.Response, error) {

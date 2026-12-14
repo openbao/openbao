@@ -4,10 +4,13 @@
 package policyutil
 
 import (
+	"errors"
+	"fmt"
 	"sort"
 	"strings"
 
 	"github.com/hashicorp/go-secure-stdlib/strutil"
+	"github.com/openbao/openbao/sdk/v2/logical"
 )
 
 const (
@@ -21,16 +24,16 @@ const (
 // all other policies will be ignored, the result will contain
 // just the 'root'. In cases where 'root' is not present, if
 // 'default' policy is not already present, it will be added.
-func ParsePolicies(policiesRaw any) []string {
+func ParsePolicies(policiesRaw any) ([]string, error) {
 	if policiesRaw == nil {
-		return []string{"default"}
+		return []string{"default"}, nil
 	}
 
 	var policies []string
 	switch pols := policiesRaw.(type) {
 	case string:
 		if pols == "" {
-			return []string{}
+			return []string{}, nil
 		}
 		policies = strings.Split(pols, ",")
 	case []string:
@@ -38,6 +41,29 @@ func ParsePolicies(policiesRaw any) []string {
 	}
 
 	return SanitizePolicies(policies, false)
+}
+
+// SanitizeName returns the fully canonicalized policy name or an error
+// if the policy name contains path traversal elements.
+func SanitizeName(name string) (string, error) {
+	name = strings.ToLower(name)
+
+	// Only perform sanitization 5 times: after this, return an error
+	// saying the values differed too much.
+	for range 5 {
+		next, err := logical.SafeClean(strings.TrimSpace(name))
+		if err != nil {
+			return "", err
+		}
+
+		if name == next {
+			return name, nil
+		}
+
+		name = next
+	}
+
+	return "", errors.New("error sanitizing name: too much redundancy")
 }
 
 // SanitizePolicies performs the common input validation tasks
@@ -48,10 +74,15 @@ func ParsePolicies(policiesRaw any) []string {
 // just the 'root'. In cases where 'root' is not present, if
 // 'default' policy is not already present, it will be added
 // if addDefault is set to true.
-func SanitizePolicies(policies []string, addDefault bool) []string {
+func SanitizePolicies(policies []string, addDefault bool) ([]string, error) {
+	var err error
 	defaultFound := false
 	for i, p := range policies {
-		policies[i] = strings.ToLower(strings.TrimSpace(p))
+		policies[i], err = SanitizeName(p)
+		if err != nil {
+			return nil, fmt.Errorf("policy %d: %w", i, err)
+		}
+
 		// Eliminate unnamed policies.
 		if policies[i] == "" {
 			continue
@@ -73,7 +104,7 @@ func SanitizePolicies(policies []string, addDefault bool) []string {
 		policies = append(policies, "default")
 	}
 
-	return strutil.RemoveDuplicates(policies, true)
+	return strutil.RemoveDuplicates(policies, true), nil
 }
 
 // EquivalentPolicies checks whether the given policy sets are equivalent, as in,

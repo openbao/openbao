@@ -105,6 +105,9 @@ func pathOIDC(b *jwtAuthBackend) []*framework.Path {
 				"error": {
 					Type:  framework.TypeString,
 					Query: true,
+					Canonicalizer: func(_ context.Context, errorRaw any) (any, error) {
+						return strings.ToLower(strings.TrimSpace(errorRaw.(string))), nil
+					},
 				},
 				"error_description": {
 					Type:  framework.TypeString,
@@ -314,7 +317,7 @@ func (b *jwtAuthBackend) pathCallback(ctx context.Context, req *logical.Request,
 
 	// error parameter per OpenID Connect Core 1.0 spec
 	// If present, the login has failed
-	oidcError := strings.ToLower(strings.TrimSpace(d.Get("error").(string)))
+	oidcError := d.Get("error").(string)
 	if oidcError != "" {
 		// strconv.Quote - for log-safe string output.
 		b.Logger().Warn(

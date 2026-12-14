@@ -197,39 +197,53 @@ certificate.`,
 			},
 
 			"policies": {
-				Type:        framework.TypeCommaStringSlice,
-				Description: tokenutil.DeprecationText("token_policies"),
-				Deprecated:  true,
+				Type:              framework.TypeCommaStringSlice,
+				Description:       tokenutil.DeprecationText("token_policies"),
+				Deprecated:        true,
+				Replacement:       "token_policies",
+				DirectReplacement: true,
 			},
 
 			"lease": {
 				Type:        framework.TypeInt,
 				Description: tokenutil.DeprecationText("token_ttl"),
 				Deprecated:  true,
+				Replacement: "token_ttl",
+				// We mark ttl as a direct replacement but the typing on lease
+				// differs and so cannot be a direct replacement.
+				DirectReplacement: false,
 			},
 
 			"ttl": {
-				Type:        framework.TypeDurationSecond,
-				Description: tokenutil.DeprecationText("token_ttl"),
-				Deprecated:  true,
+				Type:              framework.TypeDurationSecond,
+				Description:       tokenutil.DeprecationText("token_ttl"),
+				Deprecated:        true,
+				Replacement:       "token_ttl",
+				DirectReplacement: true,
 			},
 
 			"max_ttl": {
-				Type:        framework.TypeDurationSecond,
-				Description: tokenutil.DeprecationText("token_max_ttl"),
-				Deprecated:  true,
+				Type:              framework.TypeDurationSecond,
+				Description:       tokenutil.DeprecationText("token_max_ttl"),
+				Deprecated:        true,
+				Replacement:       "token_max_ttl",
+				DirectReplacement: true,
 			},
 
 			"period": {
-				Type:        framework.TypeDurationSecond,
-				Description: tokenutil.DeprecationText("token_period"),
-				Deprecated:  true,
+				Type:              framework.TypeDurationSecond,
+				Description:       tokenutil.DeprecationText("token_period"),
+				Deprecated:        true,
+				Replacement:       "token_period",
+				DirectReplacement: true,
 			},
 
 			"bound_cidrs": {
-				Type:        framework.TypeCommaStringSlice,
-				Description: tokenutil.DeprecationText("token_bound_cidrs"),
-				Deprecated:  true,
+				Type:              framework.TypeCommaStringSlice,
+				Description:       tokenutil.DeprecationText("token_bound_cidrs"),
+				Deprecated:        true,
+				Replacement:       "token_bound_cidrs",
+				DirectReplacement: true,
 			},
 		},
 
@@ -290,8 +304,23 @@ func (b *backend) Cert(ctx context.Context, s logical.Storage, n string) (*CertE
 }
 
 func (b *backend) pathCertResolvePath(ctx context.Context, req *logical.Request, d *framework.FieldData) (*logical.Response, error) {
+	data := d.Raw
+
+	// Because ttl->token_ttl is another deprecation, we'll manually handle
+	// lease as it is the lowest priority. At this point the other deprecation
+	// will already have run so we just need to select between lease and
+	// token_ttl.
+	if lease, ok := d.GetOk("lease"); ok {
+		if _, ok := data["token_ttl"]; !ok {
+			data["token_ttl"] = time.Duration(lease.(int)) * time.Second
+		} else {
+			// Lease will be ignored.
+			delete(data, "lease")
+		}
+	}
+
 	name := strings.ToLower(d.Get("name").(string))
-	return logical.ResolvePathResponse("certs/" + name)
+	return logical.ResolvePathResponseWithData("certs/"+name, data)
 }
 
 func (b *backend) pathCertDelete(ctx context.Context, req *logical.Request, d *framework.FieldData) (*logical.Response, error) {

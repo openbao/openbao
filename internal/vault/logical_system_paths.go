@@ -2875,7 +2875,7 @@ func (b *SystemBackend) leasePaths() []*framework.Path {
 
 			Fields: map[string]*framework.FieldSchema{
 				"type": {
-					Type:        framework.TypeString,
+					Type:        framework.TypeLowerCaseString,
 					Required:    true,
 					Description: "Type of leases to get counts for (currently only supporting irrevocable).",
 				},
@@ -2924,7 +2924,7 @@ func (b *SystemBackend) leasePaths() []*framework.Path {
 
 			Fields: map[string]*framework.FieldSchema{
 				"type": {
-					Type:        framework.TypeString,
+					Type:        framework.TypeLowerCaseString,
 					Required:    true,
 					Description: "Type of leases to retrieve (currently only supporting irrevocable).",
 				},
@@ -2934,7 +2934,7 @@ func (b *SystemBackend) leasePaths() []*framework.Path {
 					Description: "Set true if you want leases for this namespace and its children.",
 				},
 				"limit": {
-					Type:        framework.TypeString,
+					Type:        framework.TypeLowerCaseString,
 					Default:     "",
 					Description: "Set to a positive integer of the maximum number of entries to return. If you want all results, set to 'none'. If not set, you will get a maximum of 10,000 results returned.",
 				},

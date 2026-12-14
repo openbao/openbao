@@ -25,6 +25,9 @@ func pathIssuers(b *backend) *framework.Path {
 		Fields: fields,
 
 		Operations: map[logical.Operation]framework.OperationHandler{
+			logical.ResolvePathOperation: &framework.PathOperation{
+				Callback: b.resolvePathIssuer,
+			},
 			logical.ReadOperation: &framework.PathOperation{
 				Callback: b.pathReadIssuerHandler,
 				DisplayAttrs: &framework.DisplayAttributes{
@@ -87,6 +90,9 @@ func pathImportIssuer(b *backend) *framework.Path {
 
 		Fields: fields,
 
+		// While issuer_name is part of the fields, we don't implement
+		// logical.ResolvePathOperation as default (and its variants) is
+		// not valid here as a value so never should be ACL'd around.
 		Operations: map[logical.Operation]framework.OperationHandler{
 			logical.UpdateOperation: &framework.PathOperation{
 				Callback: b.pathWriteIssuerHandler,
@@ -177,6 +183,9 @@ func pathGetIssuerPublicKeyUnauthenticated(b *backend) *framework.Path {
 		Fields: fields,
 
 		Operations: map[logical.Operation]framework.OperationHandler{
+			logical.ResolvePathOperation: &framework.PathOperation{
+				Callback: b.resolvePathIssuer,
+			},
 			logical.ReadOperation: &framework.PathOperation{
 				Callback: b.pathGetIssuerPublicKeyHandler,
 				Responses: map[int][]framework.Response{

@@ -199,6 +199,15 @@ func extractRef(data *framework.FieldData, paramName string) string {
 	return value
 }
 
+func canonicalizeRef(_ context.Context, valueRaw any) (any, error) {
+	value := strings.TrimSpace(valueRaw.(string))
+	if strings.ToLower(value) == defaultRef {
+		value = defaultRef
+	}
+
+	return value, nil
+}
+
 func getIssuerName(sc *storageContext, data *framework.FieldData) (string, error) {
 	issuerName := ""
 	issuerNameIface, ok := data.GetOk("issuer_name")
@@ -224,6 +233,25 @@ func getIssuerName(sc *storageContext, data *framework.FieldData) (string, error
 	}
 
 	return issuerName, nil
+}
+
+func resolvePathIssuerHelper(path string, data *framework.FieldData) string {
+	prefix, value, suffix := framework.PathValueAfterSegment(path, "issuer")
+	if value == "" {
+		return path
+	}
+
+	if _, ok := data.Schema[issuerRefParam]; !ok {
+		return path
+	}
+
+	resolved := getIssuerRef(data)
+	return prefix + resolved + suffix
+}
+
+func (b *backend) resolvePathIssuer(ctx context.Context, req *logical.Request, data *framework.FieldData) (*logical.Response, error) {
+	path := resolvePathIssuerHelper(req.Path, data)
+	return logical.ResolvePathResponse(path)
 }
 
 // handleStorageContextErr is a small helper function to automatically return

@@ -41,7 +41,7 @@ func (b *backend) pathImport() *framework.Path {
 				Description: "The name of the key",
 			},
 			"type": {
-				Type:    framework.TypeString,
+				Type:    framework.TypeLowerCaseString,
 				Default: "aes256-gcm96",
 				Description: `
 The type of key being imported. Currently, "aes128-gcm96" , "aes256-gcm96",
@@ -56,6 +56,9 @@ The type of key being imported. Currently, "aes128-gcm96" , "aes256-gcm96",
 				Default: "SHA256",
 				Description: `The hash function used as a random oracle in the OAEP wrapping of the user-generated,
 ephemeral AES key. Can be one of "SHA1", "SHA224", "SHA256" (default), "SHA384", or "SHA512"`,
+				Canonicalizer: func(_ context.Context, valueRaw any) (any, error) {
+					return strings.ToUpper(valueRaw.(string)), nil
+				},
 			},
 			"ciphertext": {
 				Type: framework.TypeString,
@@ -146,6 +149,9 @@ with the wrapping key and then concatenated with the import key, wrapped by the 
 				Default: "SHA256",
 				Description: `The hash function used as a random oracle in the OAEP wrapping of the user-generated,
 ephemeral AES key. Can be one of "SHA1", "SHA224", "SHA256" (default), "SHA384", or "SHA512"`,
+				Canonicalizer: func(_ context.Context, valueRaw any) (any, error) {
+					return strings.ToUpper(valueRaw.(string)), nil
+				},
 			},
 			"version": {
 				Type: framework.TypeInt,

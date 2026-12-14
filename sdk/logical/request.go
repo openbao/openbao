@@ -87,6 +87,12 @@ type Request struct {
 	// Request data is an opaque map that must have string keys.
 	Data map[string]any `json:"map" structs:"data" mapstructure:"data"`
 
+	// Original Path is the path before canonicalization for auditing purposes.
+	OriginalPath string `json:"original_path" structs:"original_path" mapstructure:"original_path"`
+
+	// Original Data is the request data before canonicalization for auditing purposes.
+	OriginalData map[string]any `json:"original_data" structs:"original_data" mapstructure:"original_data"`
+
 	// Storage can be used to durably store and retrieve state.
 	Storage Storage `json:"-" sentinel:""`
 

@@ -160,7 +160,10 @@ func (ws *WorkflowStore) getLocked(ctx context.Context, path string) (*WorkflowE
 		return nil, err
 	}
 
-	path = ws.sanitizePath(path)
+	path, err = ws.sanitizePath(path)
+	if err != nil {
+		return nil, err
+	}
 	view := ws.getView(ns)
 
 	entry, err := view.Get(ctx, path)
@@ -188,7 +191,10 @@ func (ws *WorkflowStore) Set(ctx context.Context, workflow *WorkflowEntry, casVe
 		return err
 	}
 
-	path := ws.sanitizePath(workflow.Path)
+	path, err := ws.sanitizePath(workflow.Path)
+	if err != nil {
+		return err
+	}
 	view := ws.getView(ns)
 
 	defer ws.lockWithUnlock(ctx)()
@@ -239,7 +245,10 @@ func (ws *WorkflowStore) Delete(ctx context.Context, path string) error {
 		return err
 	}
 
-	path = ws.sanitizePath(path)
+	path, err = ws.sanitizePath(path)
+	if err != nil {
+		return err
+	}
 	view := ws.getView(ns)
 
 	defer ws.lockWithUnlock(ctx)()
@@ -253,7 +262,11 @@ func (ws *WorkflowStore) List(ctx context.Context, prefix string, recursive bool
 		return nil, err
 	}
 
-	prefix = ws.sanitizePath(prefix)
+	prefix, err = ws.sanitizePath(prefix)
+	if err != nil {
+		return nil, err
+	}
+
 	if prefix != "" {
 		prefix += "/"
 	}
@@ -419,11 +432,6 @@ func (ws *WorkflowStore) Execute(ctx context.Context, reqId string, path string,
 	return &logical.Response{}, nil
 }
 
-func (ws *WorkflowStore) sanitizePath(name string) string {
-	sanitized := path.Clean(strings.ToLower(strings.TrimSpace(name)))
-	if sanitized == "." {
-		return ""
-	}
-
-	return sanitized
+func (ws *WorkflowStore) sanitizePath(name string) (string, error) {
+	return logical.SafeClean(strings.ToLower(strings.TrimSpace(name)))
 }

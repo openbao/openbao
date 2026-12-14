@@ -14,6 +14,7 @@ import (
 	"github.com/openbao/openbao/sdk/v2/helper/policyutil"
 	"github.com/openbao/openbao/sdk/v2/helper/stepwise"
 	dockerEnvironment "github.com/openbao/openbao/sdk/v2/helper/stepwise/environments/docker"
+	"github.com/stretchr/testify/require"
 )
 
 func TestAccBackend_stepwise_UserCrud(t *testing.T) {
@@ -75,7 +76,9 @@ func testAccStepwiseReadUser(t *testing.T, name string, policies string) stepwis
 				return err
 			}
 
-			expectedPolicies := policyutil.ParsePolicies(policies)
+			expectedPolicies, pErr := policyutil.ParsePolicies(policies)
+			require.NoError(t, pErr)
+
 			if !reflect.DeepEqual(d.Policies, expectedPolicies) {
 				return fmt.Errorf("Actual policies: %#v\nExpected policies: %#v", d.Policies, expectedPolicies)
 			}

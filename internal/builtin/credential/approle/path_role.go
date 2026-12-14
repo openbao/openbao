@@ -2634,13 +2634,21 @@ func (b *backend) pathRolePoliciesUpdate(ctx context.Context, req *logical.Reque
 	if !ok {
 		policiesRaw, ok = data.GetOk("policies")
 		if ok {
-			role.Policies = policyutil.ParsePolicies(policiesRaw)
+			role.Policies, err = policyutil.ParsePolicies(policiesRaw)
+			if err != nil {
+				return nil, err
+			}
+
 			role.TokenPolicies = role.Policies
 		} else {
 			return logical.ErrorResponse("missing token_policies"), nil
 		}
 	} else {
-		role.TokenPolicies = policyutil.ParsePolicies(policiesRaw)
+		role.TokenPolicies, err = policyutil.ParsePolicies(policiesRaw)
+		if err != nil {
+			return nil, err
+		}
+
 		_, ok = data.GetOk("policies")
 		if ok {
 			role.Policies = role.TokenPolicies

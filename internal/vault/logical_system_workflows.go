@@ -305,7 +305,10 @@ func createWorkflowDataResponse(we *WorkflowEntry) map[string]any {
 func (b *SystemBackend) handleWorkflowsResolvePath(prefix string) framework.OperationFunc {
 	return func(ctx context.Context, req *logical.Request, data *framework.FieldData) (*logical.Response, error) {
 		path := data.Get("path").(string)
-		path = b.Core.workflowStore.sanitizePath(path)
+		path, err := b.Core.workflowStore.sanitizePath(path)
+		if err != nil {
+			return nil, err
+		}
 
 		if strings.HasSuffix(req.Path, "/") {
 			// GenericNameRegex does not include the trailing '/' present when

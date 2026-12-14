@@ -68,6 +68,9 @@ func (b *backend) pathImportCertChain() *framework.Path {
 				Type:        framework.TypeString,
 				Required:    true,
 				Description: "PEM encoded certificate chain. It should be composed by one or more concatenated PEM blocks and ordered starting from the end-entity certificate.",
+				Canonicalizer: func(_ context.Context, valueRaw any) (any, error) {
+					return strings.TrimSpace(valueRaw.(string)), nil
+				},
 			},
 		},
 		Operations: map[logical.Operation]framework.OperationHandler{

@@ -405,6 +405,14 @@ including wildcards). When multiple validations are specified, these take
 OR semantics (either email OR hostname are allowed). The special value
 'disabled' allows disabling all CN name validations, allowing for arbitrary
 non-Hostname, non-Email address CNs.`,
+			Canonicalizer: func(_ context.Context, valueRaw any) (any, error) {
+				var result []string
+				for _, value := range valueRaw.([]string) {
+					result = append(result, strings.ToLower(value))
+				}
+
+				return result, nil
+			},
 		},
 
 		"policy_identifiers": {

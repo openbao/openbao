@@ -140,9 +140,11 @@ func rolePaths(b *backend) []*framework.Path {
 			},
 
 			"bound_cidr_list": {
-				Type:        framework.TypeCommaStringSlice,
-				Description: `Use "secret_id_bound_cidrs" instead.`,
-				Deprecated:  true,
+				Type:              framework.TypeCommaStringSlice,
+				Description:       `Use "secret_id_bound_cidrs" instead.`,
+				Deprecated:        true,
+				Replacement:       "secret_id_bound_cidrs",
+				DirectReplacement: true,
 			},
 
 			"secret_id_bound_cidrs": {
@@ -152,9 +154,11 @@ IP addresses which can perform the login operation.`,
 			},
 
 			"policies": {
-				Type:        framework.TypeCommaStringSlice,
-				Description: tokenutil.DeprecationText("token_policies"),
-				Deprecated:  true,
+				Type:              framework.TypeCommaStringSlice,
+				Description:       tokenutil.DeprecationText("token_policies"),
+				Deprecated:        true,
+				Replacement:       "token_policies",
+				DirectReplacement: true,
 			},
 
 			"secret_id_num_uses": {
@@ -170,9 +174,11 @@ to 0, meaning no expiration.`,
 			},
 
 			"period": {
-				Type:        framework.TypeDurationSecond,
-				Description: tokenutil.DeprecationText("token_period"),
-				Deprecated:  true,
+				Type:              framework.TypeDurationSecond,
+				Description:       tokenutil.DeprecationText("token_period"),
+				Deprecated:        true,
+				Replacement:       "token_period",
+				DirectReplacement: true,
 			},
 
 			"role_id": {
@@ -392,13 +398,18 @@ can only be set during role creation and once set, it can't be reset later.`,
 					Description: fmt.Sprintf("Name of the role. Must be less than %d bytes.", maxHmacInputLength),
 				},
 				"policies": {
-					Type:        framework.TypeCommaStringSlice,
-					Description: tokenutil.DeprecationText("token_policies"),
-					Deprecated:  true,
+					Type:              framework.TypeCommaStringSlice,
+					Description:       tokenutil.DeprecationText("token_policies"),
+					Deprecated:        true,
+					Replacement:       "token_policies",
+					DirectReplacement: true,
 				},
 				"token_policies": {
 					Type:        framework.TypeCommaStringSlice,
 					Description: defTokenFields["token_policies"].Description,
+					Canonicalizer: func(_ context.Context, policiesRaw any) (any, error) {
+						return policyutil.ParsePolicies(policiesRaw)
+					},
 				},
 			},
 			Operations: map[logical.Operation]framework.OperationHandler{
@@ -737,9 +748,11 @@ to 0, meaning no expiration.`,
 					Description: fmt.Sprintf("Name of the role. Must be less than %d bytes.", maxHmacInputLength),
 				},
 				"period": {
-					Type:        framework.TypeDurationSecond,
-					Description: tokenutil.DeprecationText("token_period"),
-					Deprecated:  true,
+					Type:              framework.TypeDurationSecond,
+					Description:       tokenutil.DeprecationText("token_period"),
+					Deprecated:        true,
+					Replacement:       "token_period",
+					DirectReplacement: true,
 				},
 				"token_period": {
 					Type:        framework.TypeDurationSecond,

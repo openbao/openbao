@@ -126,7 +126,7 @@ func TestCallbackHandler_FormPost(t *testing.T) {
 
 	newClient := func(t *testing.T, srv *httptest.Server, trustCA bool) *api.Client {
 		t.Helper()
-		cfg := api.DefaultConfig()
+		cfg := api.NewConfig()
 		cfg.Address = srv.URL
 		if trustCA {
 			cfg.HttpClient = srv.Client()

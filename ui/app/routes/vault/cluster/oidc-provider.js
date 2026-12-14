@@ -141,8 +141,9 @@ export default class VaultClusterOidcProviderRoute extends Route {
       }
       return this._handleSuccess(response, decodedRedirect, qp.state);
     } catch (errorRes) {
-      const resp = await errorRes.json();
+      const { redirect_uri: uri, ...resp } = await errorRes.json();
       const code = resp.error;
+      const desc = resp.error_description;
       if (code === 'max_age_violation' || resp?.errors?.includes('permission denied')) {
         this._redirectToAuth({ ...routeParams, qp, logout: true });
       } else if (code === 'invalid_redirect_uri') {
@@ -167,8 +168,15 @@ export default class VaultClusterOidcProviderRoute extends Route {
             message: 'Unable to find the requested namespace. Please verify the URL and try again.',
           },
         };
+      } else if (!uri) {
+        return {
+          error: {
+            title: code || 'Authorization failed',
+            message: desc || resp.errors?.join(', '),
+          },
+        };
       } else {
-        return this._handleError(resp, decodedRedirect);
+        return this._handleError(resp, uri);
       }
     }
   }

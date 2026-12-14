@@ -7,7 +7,7 @@ description: |-
 # OpenTelemetry metrics conventions
 
 ## Summary
-This RFC proposes to establish consistent naming convention for metrics as part
+This RFC proposes to establish a consistent naming convention for metrics as part
 of the [switch to OpenTelemetry](opentelemetry.mdx).
 
 ## Problem Statement
@@ -21,7 +21,7 @@ The current metrics have the following issues with naming and structure:
 2. **Dynamic metric names:** Variable values are embedded dynamically in the name
 instead of being added as attributes (see https://github.com/orgs/openbao/discussions/1663).
 3. **Deployment-dependent prefix:** The legacy default prefix `vault_` is
-configurable via `metrics_prefix`, so metrics across differ between deployments.
+configurable via `metrics_prefix`, so metric names differ between deployments.
 4. **Inconsistent representation of units:** Units are included in some metric
 names e.g. `runtime.gc_pause_ns` and `runtime.alloc_bytes` but remain implicit
 in others, such as `core.handle_request`.
@@ -33,70 +33,93 @@ transition to OpenTelemetry provides an opportunity to establish a consistent
 metric naming convention.
 
 ## User-facing Description
+For end users of OpenBao, no changes are expected.
 
+Operators have to adapt their monitoring setup to new metric names as part of
+the [switch to OpenTelemetry](opentelemetry.mdx). For each existing metric, a
+migration mapping will be documented with its OpenTelemetry equivalent,
+including the instrument, unit and attributes.
+
+New OpenTelemetry metrics will be introduced incrementally alongside existing
+go-metrics, giving operators time to evaluate the new metrics and provide
+feedback.
+
+Existing go-metrics remain unchanged by this proposal. Their deprecation and
+removal are out of scope for this RFC and would follow the [deprecation process](../deprecation/index.mdx).
 
 ## Technical Description
 The naming suggestion covers three aspects of each metric:
 
 ### Metric naming
 1. Use the `openbao.` prefix.
-2. Use lowercase names
+2. Use lowercase names.
 3. Separate namespaces with dots and words within a component with underscores.
 4. Keep names constant. Represent variable values through [attributes](#attributes).
-5. Name the measured quantity, not the unit: e.g. `.duration` instead of `time`,
-`_ms` or `_seconds`. The unit is set on the instrument
-(see [Instruments and units](#instruments-and-units)).
+5. Do not include units in metric names, such as `_ms`, `_ns` or `_seconds`. The unit is
+set on the instrument (see [Instruments and units](#instruments-and-units)).
 
 The proposed naming follows the OpenTelemetry semantic conventions for [naming](https://opentelemetry.io/docs/specs/semconv/general/naming/) and
 [metrics](https://opentelemetry.io/docs/specs/semconv/general/metrics/).
  
 ### Instruments and units
-The instrument and unit of a metric are not part of its name.
-In the [OTLP data model]https://opentelemetry.io/docs/specs/otel/metrics/data-model/#opentelemetry-protocol-data-model
-the unit is exported in `unit` field and intruments as the data type of the metric
-with e.g. `Sum`, `Gauge`, `Histogram`, `ExponentialHistogram`, `Summary`.
+The instrument type and unit of a metric are not part of its name.
+In the [OTLP data model](https://opentelemetry.io/docs/specs/otel/metrics/data-model/#opentelemetry-protocol-data-model)
+the unit is exported in the `unit` field. Measurements are represented by a data
+type such as `Sum`, `Gauge`, `Histogram`, `ExponentialHistogram`.
+
+Use seconds (`s`) for durations and bytes (`By`) for data sizes.
 
 ### Attributes
 Attributes describe variable values in the measurement, while the metric name
 remains constant. For example, `openbao.route.operation.duration` could use
 the following attributes:
 
-| Attribute              | Example value | Meaning                             |
-| ---                    | ---           | ---                                 |
-| `openbao.operation`    | `read`        | The operation being performed.      |
-| `openbao.mount.path`   | `secret/`     | The mount handling the operation.   |
+| Attribute                   | Example value | Meaning                             |
+| ---                         | ---           | ---                                 |
+| `openbao.request.operation` | `read`        | The operation being performed.      |
+| `openbao.mount.path`        | `secret/`     | The mount handling the operation.   |
 
 ### Mapping of existing metrics
 The following examples illustrate how the proposed convention could apply to
 existing metrics. Migration plan and mappings for individual metrics should be
 documented when their OpenTelemetry equivalents are introduced.
 
-| Current go-metrics name                                                                            | Proposed OpenTelemetry name          | Attributes                                          |
-| ---                                                                                                | ---                                  | ---                                                 |
-| [`vault.route.<operation>.<mount>`](/docs/internals/telemetry/metrics/core-system/#route-metrics)  | `openbao.route.operation.duration`   | `openbao.request.operation`,  `openbao.mount.path`  |
-| `vault.seal.<type>.encrypt.time`                                                                   | `openbao.seal.encrypt.duration`      | `openbao.seal.type`                                 |
-| `vault.audit.<device>.log_request`                                                                 | `openbao.audit.log_request.duration` | `openbao.audit.device`                              |
-| `vault.database.NewUser` (counter and timing)                                                      | `openbao.database.new_user.duration` | `openbao.database.type`                             |
+| Current go-metrics name                                                                                       | Proposed OpenTelemetry name          | Attributes                                          |
+| ---                                                                                                           | ---                                  | ---                                                 |
+| [`vault.route.<operation>.<mount>`](/docs/internals/telemetry/metrics/core-system/#route-metrics)             | `openbao.route.operation.duration`   | `openbao.request.operation`,  `openbao.mount.path`  |
+| [`vault.audit.<device>.log_request`](/docs/internals/telemetry/metrics/audit/#vault-audit-device-log_request) | `openbao.audit.log_request.duration` | `openbao.audit.device`                              |
 
 ## Rationale and Alternatives
-Unlike the current go-metrics, which follows no common naming scheme the
-[OpenTelemetry semantic conventions](https://opentelemetry.io/docs/specs/semconv/general/naming/)
-define a shared standard for how the metrics should be structured.
+Existing OpenBao metrics emitted via `go-metrics` follow no common naming scheme.
+The [OpenTelemetry semantic conventions](https://opentelemetry.io/docs/specs/semconv/general/naming/)
+define a shared standard for how the metrics should be structured, which this
+RFC applies to new metrics.
 
-Alternatively, OpenBao could define its own naming scheme.
+Alternatively, the current go-metrics names could be kept. However, retaining
+the current state would preserve all issues described in [Problem Statement](#problem-statement).
+
+Another alternative would be to define OpenBao's own naming scheme.
+This would require specifying conventions for naming, units and attribute
+handling. An independent naming scheme would still require migration effort
+and differ from the metric names collected by OpenTelemetry instrumentation
+libraries such as [`otelhttp`](https://pkg.go.dev/go.opentelemetry.io/contrib/instrumentation/net/http/otelhttp).
 
 ## Downsides
-Renaming of metrics would require operators to update queries, dashboards and further integrations...
+Renaming metrics requires operators to update queries, dashboards and other
+integrations. Queries based on current `go-metrics` names will stop
+working once go-metrics are removed.
 
 ## Security Implications
-Metric names and attribute values are exported to external monitoring systems and must therefore not contain sensitive information...
+Metric names and attribute values are exported to external monitoring systems
+and must therefore not contain sensitive information (e.g. tokens, credentials
+or secret values).
 
 ## User/Developer Experience
-
+End users are not affected. For operators and developers, consistent names and
+attributes make metrics easier to discover and query.  
 
 ## Unresolved Questions
 - Should `openbao.` prefix be fixed or should we leave it configurable?
-- Should histogram bucket boundaries be configurable?
 
 ## Related Issues
 RFCs:
@@ -108,3 +131,4 @@ Issues:
 - https://github.com/openbao/openbao/issues/1610
 
 ## Proof of Concept
+[#4659](https://github.com/openbao/openbao/pull/4659)

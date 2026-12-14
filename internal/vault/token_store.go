@@ -176,9 +176,11 @@ func (ts *TokenStore) paths() []*framework.Path {
 			Description: "Time to live for this token",
 		},
 		"lease": {
-			Type:        framework.TypeString,
-			Description: "Use 'ttl' instead",
-			Deprecated:  true,
+			Type:              framework.TypeString,
+			Description:       "Use 'ttl' instead",
+			Deprecated:        true,
+			Replacement:       "ttl",
+			DirectReplacement: true,
 		},
 		"type": {
 			Type:        framework.TypeString,
@@ -201,8 +203,9 @@ func (ts *TokenStore) paths() []*framework.Path {
 			Description: "Create the token with no parent",
 		},
 		"policies": {
-			Type:        framework.TypeStringSlice,
-			Description: "List of policies for the token",
+			Type:          framework.TypeStringSlice,
+			Description:   "List of policies for the token",
+			Canonicalizer: tokenutil.CanonicalizePolicies,
 		},
 	}
 
@@ -666,23 +669,27 @@ func (ts *TokenStore) paths() []*framework.Path {
 			},
 
 			"allowed_policies": {
-				Type:        framework.TypeCommaStringSlice,
-				Description: tokenAllowedPoliciesHelp,
+				Type:          framework.TypeCommaStringSlice,
+				Description:   tokenAllowedPoliciesHelp,
+				Canonicalizer: policyutil.CanonicalizeGlobs,
 			},
 
 			"disallowed_policies": {
-				Type:        framework.TypeCommaStringSlice,
-				Description: tokenDisallowedPoliciesHelp,
+				Type:          framework.TypeCommaStringSlice,
+				Description:   tokenDisallowedPoliciesHelp,
+				Canonicalizer: policyutil.CanonicalizeGlobs,
 			},
 
 			"allowed_policies_glob": {
-				Type:        framework.TypeCommaStringSlice,
-				Description: tokenAllowedPoliciesGlobHelp,
+				Type:          framework.TypeCommaStringSlice,
+				Description:   tokenAllowedPoliciesGlobHelp,
+				Canonicalizer: policyutil.CanonicalizeGlobs,
 			},
 
 			"disallowed_policies_glob": {
-				Type:        framework.TypeCommaStringSlice,
-				Description: tokenDisallowedPoliciesGlobHelp,
+				Type:          framework.TypeCommaStringSlice,
+				Description:   tokenDisallowedPoliciesGlobHelp,
+				Canonicalizer: policyutil.CanonicalizeGlobs,
 			},
 
 			"orphan": {
@@ -691,9 +698,11 @@ func (ts *TokenStore) paths() []*framework.Path {
 			},
 
 			"period": {
-				Type:        framework.TypeDurationSecond,
-				Description: "Use 'token_period' instead.",
-				Deprecated:  true,
+				Type:              framework.TypeDurationSecond,
+				Description:       "Use 'token_period' instead.",
+				Deprecated:        true,
+				Replacement:       "token_period",
+				DirectReplacement: true,
 			},
 
 			"path_suffix": {
@@ -702,9 +711,11 @@ func (ts *TokenStore) paths() []*framework.Path {
 			},
 
 			"explicit_max_ttl": {
-				Type:        framework.TypeDurationSecond,
-				Description: "Use 'token_explicit_max_ttl' instead.",
-				Deprecated:  true,
+				Type:              framework.TypeDurationSecond,
+				Description:       "Use 'token_explicit_max_ttl' instead.",
+				Deprecated:        true,
+				Replacement:       "token_explicit_max_ttl",
+				DirectReplacement: true,
 			},
 
 			"renewable": {
@@ -714,14 +725,19 @@ func (ts *TokenStore) paths() []*framework.Path {
 			},
 
 			"bound_cidrs": {
-				Type:        framework.TypeCommaStringSlice,
-				Description: "Use 'token_bound_cidrs' instead.",
-				Deprecated:  true,
+				Type:              framework.TypeCommaStringSlice,
+				Description:       "Use 'token_bound_cidrs' instead.",
+				Deprecated:        true,
+				Replacement:       "token_bound_cidrs",
+				DirectReplacement: true,
 			},
 
 			"allowed_entity_aliases": {
 				Type:        framework.TypeCommaStringSlice,
 				Description: "String or JSON list of allowed entity aliases. If set, specifies the entity aliases which are allowed to be used during token generation. This field supports globbing.",
+				Canonicalizer: func(_ context.Context, allowedEntityAliasesRaw any) (any, error) {
+					return strutil.RemoveDuplicates(allowedEntityAliasesRaw.([]string), true), nil
+				},
 			},
 		},
 
@@ -744,6 +760,7 @@ func (ts *TokenStore) paths() []*framework.Path {
 	}
 
 	tokenutil.AddTokenFieldsWithAllowList(rolesPath.Fields, []string{"token_bound_cidrs", "token_explicit_max_ttl", "token_period", "token_type", "token_no_default_policy", "token_num_uses"})
+
 	p = append(p, rolesPath)
 
 	return p
@@ -3558,12 +3575,9 @@ func (ts *TokenStore) tokenStoreRoleRead(ctx context.Context, req *logical.Reque
 		return nil, nil
 	}
 
-	// TODO (1.4): Remove "period" and "explicit_max_ttl" if they're zero
 	resp := &logical.Response{
 		Data: map[string]any{
-			"period":                   int64(role.Period.Seconds()),
 			"token_period":             int64(role.TokenPeriod.Seconds()),
-			"explicit_max_ttl":         int64(role.ExplicitMaxTTL.Seconds()),
 			"token_explicit_max_ttl":   int64(role.TokenExplicitMaxTTL.Seconds()),
 			"disallowed_policies":      role.DisallowedPolicies,
 			"allowed_policies":         role.AllowedPolicies,
@@ -3581,9 +3595,6 @@ func (ts *TokenStore) tokenStoreRoleRead(ctx context.Context, req *logical.Reque
 
 	if len(role.TokenBoundCIDRs) > 0 {
 		resp.Data["token_bound_cidrs"] = role.TokenBoundCIDRs
-	}
-	if len(role.BoundCIDRs) > 0 {
-		resp.Data["bound_cidrs"] = role.BoundCIDRs
 	}
 	if role.TokenNumUses > 0 {
 		resp.Data["token_num_uses"] = role.TokenNumUses

@@ -3,18 +3,27 @@
 
 package policyutil
 
-import "testing"
+import (
+	"testing"
+
+	"github.com/stretchr/testify/require"
+)
 
 func TestSanitizePolicies(t *testing.T) {
 	expected := []string{"foo", "bar"}
-	actual := SanitizePolicies([]string{"foo", "bar"}, false)
+
+	actual, err := SanitizePolicies([]string{"foo", "bar"}, false)
+	require.NoError(t, err)
+
 	if !EquivalentPolicies(expected, actual) {
 		t.Fatalf("bad: expected:%s\ngot:%s\n", expected, actual)
 	}
 
 	// If 'default' is already added, do not remove it.
 	expected = []string{"foo", "bar", "default"}
-	actual = SanitizePolicies([]string{"foo", "bar", "default"}, false)
+	actual, err = SanitizePolicies([]string{"foo", "bar", "default"}, false)
+	require.NoError(t, err)
+
 	if !EquivalentPolicies(expected, actual) {
 		t.Fatalf("bad: expected:%s\ngot:%s\n", expected, actual)
 	}
@@ -22,34 +31,44 @@ func TestSanitizePolicies(t *testing.T) {
 
 func TestParsePolicies(t *testing.T) {
 	expected := []string{"foo", "bar", "default"}
-	actual := ParsePolicies("foo,bar")
+	actual, err := ParsePolicies("foo,bar")
+	require.NoError(t, err)
+
 	// add default if not present.
 	if !EquivalentPolicies(expected, actual) {
 		t.Fatalf("bad: expected:%s\ngot:%s\n", expected, actual)
 	}
 
 	// do not add default more than once.
-	actual = ParsePolicies("foo,bar,default")
+	actual, err = ParsePolicies("foo,bar,default")
+	require.NoError(t, err)
+
 	if !EquivalentPolicies(expected, actual) {
 		t.Fatalf("bad: expected:%s\ngot:%s\n", expected, actual)
 	}
 
 	// handle spaces and tabs.
-	actual = ParsePolicies(" foo ,	bar	,   default")
+	actual, err = ParsePolicies(" foo ,	bar	,   default")
+	require.NoError(t, err)
+
 	if !EquivalentPolicies(expected, actual) {
 		t.Fatalf("bad: expected:%s\ngot:%s\n", expected, actual)
 	}
 
 	// ignore all others if root is present.
 	expected = []string{"root"}
-	actual = ParsePolicies("foo,bar,root")
+	actual, err = ParsePolicies("foo,bar,root")
+	require.NoError(t, err)
+
 	if !EquivalentPolicies(expected, actual) {
 		t.Fatalf("bad: expected:%s\ngot:%s\n", expected, actual)
 	}
 
 	// with spaces and tabs.
 	expected = []string{"root"}
-	actual = ParsePolicies("foo ,bar, root		")
+	actual, err = ParsePolicies("foo ,bar, root		")
+	require.NoError(t, err)
+
 	if !EquivalentPolicies(expected, actual) {
 		t.Fatalf("bad: expected:%s\ngot:%s\n", expected, actual)
 	}

@@ -377,7 +377,10 @@ func testAccStepReadUser(t *testing.T, name string, policies string) logicaltest
 				return err
 			}
 
-			if !reflect.DeepEqual(d.Policies, policyutil.ParsePolicies(policies)) {
+			parsed, err := policyutil.ParsePolicies(policies)
+			require.NoError(t, err)
+
+			if !reflect.DeepEqual(d.Policies, parsed) {
 				return fmt.Errorf("bad: %#v", resp)
 			}
 

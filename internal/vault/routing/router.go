@@ -15,6 +15,7 @@ import (
 	"time"
 
 	"github.com/armon/go-radix"
+	"github.com/go-viper/mapstructure/v2"
 	"github.com/hashicorp/go-hclog"
 	metrics "github.com/hashicorp/go-metrics/compat"
 	"github.com/hashicorp/go-secure-stdlib/strutil"
@@ -46,10 +47,12 @@ type Router struct {
 	// For example, logical/uuid1/foobar -> secrets/ (kv backend) + foobar
 	storagePrefix *radix.Tree
 	logger        hclog.Logger
+
+	relativePaths bool
 }
 
 // NewRouter returns a new router
-func NewRouter(logger hclog.Logger) *Router {
+func NewRouter(logger hclog.Logger, relativePaths bool) *Router {
 	if logger == nil {
 		logger = hclog.NewNullLogger()
 	}
@@ -61,6 +64,7 @@ func NewRouter(logger hclog.Logger) *Router {
 		mountAccessorCache: radix.New(),
 		storagePrefix:      radix.New(),
 		logger:             logger,
+		relativePaths:      relativePaths,
 	}
 	return r
 }
@@ -903,6 +907,12 @@ func (r *Router) routeCommon(ctx context.Context, req *logical.Request, existenc
 	// request during token creation isn't sent to backends
 	req.InboundSSCToken = ""
 
+	// Cache and remove original request data.
+	reqOriginalPath := req.OriginalPath
+	reqOriginalData := req.OriginalData
+	req.OriginalPath = ""
+	req.OriginalData = nil
+
 	// Filter and add passthrough headers to the backend
 	var passthroughRequestHeaders []string
 	if rawVal, ok := re.MountEntry.SynthesizedConfigCache.Load("passthrough_request_headers"); ok {
@@ -966,6 +976,9 @@ func (r *Router) routeCommon(ctx context.Context, req *logical.Request, existenc
 		}
 
 		req.SetTokenEntry(reqTokenEntry)
+
+		req.OriginalPath = reqOriginalPath
+		req.OriginalData = reqOriginalData
 	}()
 
 	// Invoke the backend
@@ -1301,18 +1314,27 @@ func (r *Router) SetTokenStoreSaltFunc(fn func(context.Context) (*salt.Salt, err
 //
 // We need to preserve this on the return i.e., the resulting path should
 // contain the mount point but not the namespace path.
-func (r *Router) ResolvePath(ctx context.Context, mount string, path string, data map[string]any) (string, error) {
+//
+// Our results are:
+//
+//   - The cleaned and canonicalized request path
+//   - The cleaned and canonicalized request data
+//   - Any error which occurred
+func (r *Router) ResolvePath(ctx context.Context, mount string, path string, data map[string]any, operation logical.Operation) (string, map[string]any, error) {
 	matchingBackend := r.matchingBackend(mount)
 	if matchingBackend == nil {
 		// If the path does not exist, we'll wait later to err.
-		return path, nil
+		return r.maybeCanonicalizeList(path, operation, data)
 	}
 
 	ns, err := namespace.FromContext(ctx)
 	if err != nil {
-		return "", err
+		return "", nil, err
 	}
 
+	// Invariant: we know nsPath and reqPath should be clean when
+	// provided to us, so we should be able to join them explicitly
+	// with `/`. We want to handle slashes gracefully.
 	nsPath := ns.Path
 	nsPath = strings.TrimPrefix(nsPath, "/")
 	nsPath = strings.TrimSuffix(nsPath, "/")
@@ -1329,11 +1351,19 @@ func (r *Router) ResolvePath(ctx context.Context, mount string, path string, dat
 
 	reqPath = strings.TrimPrefix(reqPath, mountPath)
 
+	var reqData map[string]any
+	if data != nil {
+		reqData = make(map[string]any, len(data))
+		if err := mapstructure.Decode(data, &reqData); err != nil {
+			return "", nil, fmt.Errorf("failed to re-decode request data: %w", err)
+		}
+	}
+
 	resp, err := matchingBackend.HandleRequest(ctx, &logical.Request{
 		MountPoint: mount,
 		Path:       reqPath,
 		Operation:  logical.ResolvePathOperation,
-		Data:       data,
+		Data:       reqData,
 		Storage:    r.MatchingStorageByAPIPath(ctx, path),
 	})
 	if err != nil {
@@ -1341,24 +1371,91 @@ func (r *Router) ResolvePath(ctx context.Context, mount string, path string, dat
 		// path, it means that the path should be treated as-is for ACL
 		// purposes.
 		if errors.Is(err, logical.ErrUnsupportedOperation) || errors.Is(err, logical.ErrUnsupportedPath) {
-			return path, nil
+			return r.maybeCanonicalizeList(path, operation, data)
 		}
 
-		return "", err
-	}
-	if resp == nil || resp.Data == nil || resp.Data["path"] == nil {
-		return path, nil
+		return "", nil, err
 	}
 
-	respPath, ok := resp.Data["path"].(string)
-	if !ok {
-		return "", fmt.Errorf("unknown type for 'path' from resolve-path operation: %T", resp.Data["path"])
+	if resp == nil || resp.Data == nil {
+		return r.maybeCanonicalizeList(path, operation, data)
+	}
+
+	if resp.IsError() {
+		return "", nil, resp.Error()
+	}
+
+	// When told to skip canonicalization, respond accordingly. This differs
+	// from a missing handler as that still performs certain canonicalization
+	// events.
+	if resp.Data["skip"] != nil {
+		return path, data, nil
+	}
+
+	respData := data
+	if canonData, ok := resp.Data["data"]; ok {
+		respData, ok = canonData.(map[string]any)
+		if !ok {
+			return "", nil, fmt.Errorf("unknown type for 'data' from resolve-path operation: %T", canonData)
+		}
+	}
+
+	var respPath string
+	if canonPath, ok := resp.Data["path"]; ok {
+		respPath, ok = canonPath.(string)
+		if !ok {
+			return "", nil, fmt.Errorf("unknown type for 'path' from resolve-path operation: %T", canonPath)
+		}
+	} else {
+		// No new path so canonicalize the original one.
+		return r.maybeCanonicalizeList(path, operation, respData)
 	}
 
 	respPath = strings.TrimPrefix(respPath, "/")
 	respPath = mountPath + respPath
+
+	// Validate path response to ensure plugin does not try to canonicalize
+	// out of its mount when relative paths are allowed. Otherwise,
+	// maybeCanonicalizeList handles this for the safer condition when
+	// relative paths are disallowed.
+	if r.relativePaths {
+		// Use path.Clean(...) to validate prefix but discard the
+		// result. The plugin itself may not expose a path (canonPath above
+		// being the empty string) and thus path.Clean will not preserve that
+		// trailing slash.
+		cleaned := logical.UnsafeClean(respPath)
+		if !strings.HasPrefix(cleaned, mountPath) && cleaned+"/" != mountPath {
+			// Escaping.
+			return "", nil, errors.New("backend returned unsafe relative path on resolve-path operation")
+		}
+	}
+
 	respPath = strings.TrimPrefix(respPath, nsPath)
 	respPath = strings.TrimPrefix(respPath, "/")
 
-	return respPath, nil
+	return r.maybeCanonicalizeList(respPath, operation, respData)
+}
+
+// handle canonicalizing a request path to ensure it either ends in a
+// trailing slash (if it a list operation) or explicitly does not end in
+// a trailing slash (if it is not a list operation).
+func (r *Router) maybeCanonicalizeList(respPath string, operation logical.Operation, data map[string]any) (string, map[string]any, error) {
+	if !r.relativePaths {
+		var err error
+		respPath, err = logical.SafeClean(respPath)
+		if err != nil {
+			return "", nil, fmt.Errorf("backend returned relative path on clean operation: %q: %w", respPath, err)
+		}
+	}
+
+	trailingSlash := strings.HasSuffix(respPath, "/")
+	isList := operation == logical.ListOperation || operation == logical.ScanOperation
+
+	if trailingSlash && !isList {
+		respPath = strings.TrimSuffix(respPath, "/")
+	} else if !trailingSlash && isList {
+		respPath += "/"
+	}
+
+	return respPath, data, nil
 }

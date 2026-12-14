@@ -83,6 +83,20 @@ func HashRequest(salter *salt.Salt, in *logical.Request, HMACAccessor bool, nonH
 		req.Data = reqData
 	}
 
+	if req.OriginalData != nil {
+		reqData, err := getUnmarshaledCopy(req.OriginalData)
+		if err != nil {
+			return nil, err
+		}
+
+		err = hashMap(fn, reqData, nonHMACDataKeys, false)
+		if err != nil {
+			return nil, err
+		}
+
+		req.OriginalData = reqData
+	}
+
 	return &req, nil
 }
 

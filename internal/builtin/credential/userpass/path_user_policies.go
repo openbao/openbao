@@ -74,11 +74,19 @@ func (b *backend) pathUserPoliciesUpdate(ctx context.Context, req *logical.Reque
 	if !ok {
 		policiesRaw, ok = d.GetOk("policies")
 		if ok {
-			userEntry.Policies = policyutil.ParsePolicies(policiesRaw)
+			userEntry.Policies, err = policyutil.ParsePolicies(policiesRaw)
+			if err != nil {
+				return nil, err
+			}
+
 			userEntry.TokenPolicies = userEntry.Policies
 		}
 	} else {
-		userEntry.TokenPolicies = policyutil.ParsePolicies(policiesRaw)
+		userEntry.TokenPolicies, err = policyutil.ParsePolicies(policiesRaw)
+		if err != nil {
+			return nil, err
+		}
+
 		_, ok = d.GetOk("policies")
 		if ok {
 			userEntry.Policies = userEntry.TokenPolicies

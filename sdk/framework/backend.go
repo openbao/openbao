@@ -13,6 +13,7 @@ import (
 	"maps"
 	"net/http"
 	"regexp"
+	"slices"
 	"sort"
 	"strings"
 	"sync"
@@ -241,7 +242,6 @@ func (b *Backend) HandleRequest(ctx context.Context, req *logical.Request) (*log
 
 	if path.Operations != nil {
 		if op, ok := path.Operations[req.Operation]; ok {
-
 			// Check whether this operation should be forwarded
 			if sysView := b.System(); sysView != nil {
 				replState := sysView.ReplicationState()
@@ -261,6 +261,13 @@ func (b *Backend) HandleRequest(ctx context.Context, req *logical.Request) (*log
 	} else {
 		callback = path.Callbacks[req.Operation]
 	}
+
+	if req.Operation == logical.ResolvePathOperation && callback == nil {
+		callback = func(ctx context.Context, req *logical.Request, d *FieldData) (*logical.Response, error) {
+			return logical.ResolvePathResponse(req.Path)
+		}
+	}
+
 	ok := callback != nil
 
 	if !ok {
@@ -278,7 +285,22 @@ func (b *Backend) HandleRequest(ctx context.Context, req *logical.Request) (*log
 		Schema: path.Fields,
 	}
 
-	if req.Operation != logical.HelpOperation {
+	// Any parameters specified with a help operation are ignored. During
+	// resolve path operations, we handle certain problematic fields manually
+	// and then run validation once after canonicalization when the final
+	// request is being executed.
+	haveMaxLimit := false
+	switch req.Operation {
+	case logical.HelpOperation:
+	case logical.ResolvePathOperation:
+		var err error
+
+		// Canonicalize field data before calling the plugin.
+		haveMaxLimit, err = fd.Canonicalize(ctx)
+		if err != nil {
+			return logical.ErrorResponse("Field canonicalization failed: %s", err.Error()), nil
+		}
+	default:
 		err := fd.Validate()
 		if err != nil {
 			return logical.ErrorResponse("Field validation failed: %s", err.Error()), nil
@@ -288,6 +310,42 @@ func (b *Backend) HandleRequest(ctx context.Context, req *logical.Request) (*log
 	resp, err := callback(ctx, req, &fd)
 	if err != nil {
 		return resp, err
+	}
+
+	if req.Operation == logical.ResolvePathOperation && resp != nil {
+		if resp.Data == nil {
+			resp.Data = map[string]any{}
+		}
+
+		// If the plugin hasn't done any of their own request data
+		// canonicalization, prefer ours. This at least handles the various
+		// massaging that mapstructure does.
+		canonicalizedRaw, ok := resp.Data["data"]
+		if !ok {
+			canonicalizedRaw = fd.Raw
+		}
+
+		canonicalized, ok := canonicalizedRaw.(map[string]any)
+		if !ok {
+			return nil, fmt.Errorf("unknown type for resolve-path operation data response: %T", canonicalizedRaw)
+		}
+
+		// Remove any path captures to avoid duplicating them, unless they
+		// were part of the original field data.
+		for k := range captures {
+			if !slices.Contains(replaced, k) {
+				delete(canonicalized, k)
+			}
+		}
+
+		// Reset any value of "limit" to "max" if this was specified in the
+		// original request. Note that canonicalization runs before ACLing
+		// and generally the plugin shouldn't touch limit values.
+		if haveMaxLimit {
+			canonicalized["limit"] = "max"
+		}
+
+		resp.Data["data"] = canonicalized
 	}
 
 	switch resp {
@@ -678,6 +736,10 @@ func (b *Backend) handleWALRollback(ctx context.Context, req *logical.Request) (
 	return logical.ErrorResponse(merr.Error()), nil
 }
 
+// FieldCanonicalizer takes a Field value and yields it back in canonical
+// form, potentially erring if this is not possible.
+type FieldCanonicalizer func(ctx context.Context, value any) (any, error)
+
 // FieldSchema is a basic schema to describe the format of a path field.
 type FieldSchema struct {
 	Type        FieldType
@@ -689,6 +751,15 @@ type FieldSchema struct {
 
 	// Whether this field is deprecated. This only shows in the help text.
 	Deprecated bool
+
+	// Replacement field name when deprecated.
+	Replacement string
+
+	// When deprecated and a replacement provided, asserts that the replacement
+	// is a strict superset of this field. When true and this field is provided
+	// but the replacement isn't, canonicalization will make an effort to merge
+	// this field into the replacement.
+	DirectReplacement bool
 
 	// Query indicates this field will be sent as a query parameter:
 	//
@@ -706,6 +777,12 @@ type FieldSchema struct {
 	// DisplayAttrs provides hints for UI and documentation generators. They
 	// will be included in OpenAPI output if set.
 	DisplayAttrs *DisplayAttributes
+
+	// Canonicalizer allows canonicalizing the fields without writing a custom
+	// logical.ResolvePathOperation handler. If specified, these will always
+	// be run even if such a handler exists. Any handler can of course do
+	// further canonicalization if needed.
+	Canonicalizer FieldCanonicalizer
 }
 
 // DefaultOrZero returns the default value if it is set, or otherwise

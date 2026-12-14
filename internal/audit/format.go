@@ -139,6 +139,8 @@ func (f *AuditFormatter) FormatRequest(ctx context.Context, w io.Writer, config 
 			ReplicationCluster:            req.ReplicationCluster,
 			Headers:                       req.Headers,
 			ClientCertificateSerialNumber: getClientCertificateSerialNumber(connState),
+			OriginalPath:                  req.OriginalPath,
+			OriginalData:                  req.OriginalData,
 		},
 	}
 
@@ -353,6 +355,8 @@ func (f *AuditFormatter) FormatResponse(ctx context.Context, w io.Writer, config
 			ClientCertificateSerialNumber: getClientCertificateSerialNumber(connState),
 			ReplicationCluster:            req.ReplicationCluster,
 			Headers:                       req.Headers,
+			OriginalPath:                  req.OriginalPath,
+			OriginalData:                  req.OriginalData,
 		},
 
 		Response: &AuditResponse{
@@ -447,6 +451,8 @@ type AuditRequest struct {
 	WrapTTL                       int                 `json:"wrap_ttl,omitempty"`
 	Headers                       map[string][]string `json:"headers,omitempty"`
 	ClientCertificateSerialNumber string              `json:"client_certificate_serial_number,omitempty"`
+	OriginalPath                  string              `json:"original_path,omitempty"`
+	OriginalData                  map[string]any      `json:"original_data,omitempty"`
 }
 
 type AuditResponse struct {

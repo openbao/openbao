@@ -933,7 +933,7 @@ func CreateCore(conf *CoreConfig) (*Core, error) {
 		redirectAddr:        conf.RedirectAddr,
 		seal:                conf.Seal,
 		stateLock:           stateLock,
-		router:              routing.NewRouter(routerLogger),
+		router:              routing.NewRouter(routerLogger, conf.UnsafeRelativePaths),
 		baseLogger:          conf.Logger,
 		logger:              coreLogger,
 		logLevel:            conf.LogLevel,

@@ -1783,39 +1783,39 @@ func (i *IdentityStore) pathOIDCAuthorize(ctx context.Context, req *logical.Requ
 	// Validate the client ID
 	clientID := d.Get("client_id").(string)
 	if clientID == "" {
-		return authResponse("", state, ErrAuthInvalidClientID, "client_id parameter is required")
+		return authResponse("", state, ErrAuthInvalidClientID, "client_id parameter is required", "")
 	}
 	client, err := i.clientByID(ctx, req.Storage, clientID)
 	if err != nil {
-		return authResponse("", state, ErrAuthServerError, err.Error())
+		return authResponse("", state, ErrAuthServerError, err.Error(), "")
 	}
 	if client == nil {
-		return authResponse("", state, ErrAuthInvalidClientID, "client with client_id not found")
+		return authResponse("", state, ErrAuthInvalidClientID, "client with client_id not found", "")
 	}
 	if !client.isAuthorizationCodeFlow() {
-		return authResponse("", state, ErrTokenInvalidGrant, "client not allowed to perform authorization code credential flow")
+		return authResponse("", state, ErrTokenInvalidGrant, "client not allowed to perform authorization code credential flow", "")
 	}
 
 	// Validate the redirect URI
 	redirectURI := d.Get("redirect_uri").(string)
 	if redirectURI == "" {
-		return authResponse("", state, ErrAuthInvalidRequest, "redirect_uri parameter is required")
+		return authResponse("", state, ErrAuthInvalidRequest, "redirect_uri parameter is required", "")
 	}
 	if !validRedirect(redirectURI, client.RedirectURIs) {
-		return authResponse("", state, ErrAuthInvalidRedirectURI, "redirect_uri is not allowed for the client")
+		return authResponse("", state, ErrAuthInvalidRedirectURI, "redirect_uri is not allowed for the client", "")
 	}
 
 	// Get the OIDC provider
 	name := d.Get("name").(string)
 	provider, err := i.getOIDCProvider(ctx, req.Storage, name)
 	if err != nil {
-		return authResponse("", state, ErrAuthServerError, err.Error())
+		return authResponse("", state, ErrAuthServerError, err.Error(), redirectURI)
 	}
 	if provider == nil {
-		return authResponse("", state, ErrAuthInvalidRequest, "provider not found")
+		return authResponse("", state, ErrAuthInvalidRequest, "provider not found", redirectURI)
 	}
 	if !provider.allowedClientID(clientID) {
-		return authResponse("", state, ErrAuthUnauthorizedClient, "client is not authorized to use the provider")
+		return authResponse("", state, ErrAuthUnauthorizedClient, "client is not authorized to use the provider", redirectURI)
 	}
 
 	// We don't support the request or request_uri parameters. If they're provided,
@@ -1823,46 +1823,46 @@ func (i *IdentityStore) pathOIDCAuthorize(ctx context.Context, req *logical.Requ
 	// https://openid.net/specs/openid-connect-core-1_0.html#RequestObject
 	// https://openid.net/specs/openid-connect-core-1_0.html#RequestUriParameter
 	if _, ok := d.Raw["request"]; ok {
-		return authResponse("", "", ErrAuthRequestNotSupported, "request parameter is not supported")
+		return authResponse("", "", ErrAuthRequestNotSupported, "request parameter is not supported", redirectURI)
 	}
 	if _, ok := d.Raw["request_uri"]; ok {
-		return authResponse("", "", ErrAuthRequestURINotSupported, "request_uri parameter is not supported")
+		return authResponse("", "", ErrAuthRequestURINotSupported, "request_uri parameter is not supported", redirectURI)
 	}
 
 	scopes := validateScopes(d, provider)
 	if scopes == nil {
 		return authResponse("", state, ErrAuthInvalidRequest,
-			fmt.Sprintf("scope parameter must contain the %q value", openIDScope))
+			fmt.Sprintf("scope parameter must contain the %q value", openIDScope), redirectURI)
 	}
 
 	// Validate the response type
 	responseType := d.Get("response_type").(string)
 	if responseType == "" {
-		return authResponse("", state, ErrAuthInvalidRequest, "response_type parameter is required")
+		return authResponse("", state, ErrAuthInvalidRequest, "response_type parameter is required", redirectURI)
 	}
 	if responseType != "code" {
-		return authResponse("", state, ErrAuthUnsupportedResponseType, "unsupported response_type value")
+		return authResponse("", state, ErrAuthUnsupportedResponseType, "unsupported response_type value", redirectURI)
 	}
 
 	// Validate that there is an identity entity associated with the request
 	if req.EntityID == "" {
-		return authResponse("", state, ErrAuthAccessDenied, "identity entity must be associated with the request")
+		return authResponse("", state, ErrAuthAccessDenied, "identity entity must be associated with the request", redirectURI)
 	}
 	entity, err := i.MemDBEntityByID(ctx, req.EntityID, false)
 	if err != nil {
-		return authResponse("", state, ErrAuthServerError, err.Error())
+		return authResponse("", state, ErrAuthServerError, err.Error(), redirectURI)
 	}
 	if entity == nil {
-		return authResponse("", state, ErrAuthAccessDenied, "identity entity associated with the request not found")
+		return authResponse("", state, ErrAuthAccessDenied, "identity entity associated with the request not found", redirectURI)
 	}
 
 	// Validate that the entity is a member of the client's assignments
 	isMember, err := i.entityHasAssignment(ctx, req.Storage, entity, client.Assignments)
 	if err != nil {
-		return authResponse("", state, ErrAuthServerError, err.Error())
+		return authResponse("", state, ErrAuthServerError, err.Error(), redirectURI)
 	}
 	if !isMember {
-		return authResponse("", state, ErrAuthAccessDenied, "identity entity not authorized by client assignment")
+		return authResponse("", state, ErrAuthAccessDenied, "identity entity not authorized by client assignment", redirectURI)
 	}
 
 	// A nonce is optional for the authorization code flow. If not
@@ -1884,7 +1884,7 @@ func (i *IdentityStore) pathOIDCAuthorize(ctx context.Context, req *logical.Requ
 	// See details at https://datatracker.ietf.org/doc/html/rfc7636.
 	codeChallengeRaw, okCodeChallenge := d.GetOk("code_challenge")
 	if !okCodeChallenge && client.Type == Public {
-		return authResponse("", state, ErrAuthInvalidRequest, "PKCE is required for public clients")
+		return authResponse("", state, ErrAuthInvalidRequest, "PKCE is required for public clients", redirectURI)
 	}
 	if okCodeChallenge {
 		codeChallenge := codeChallengeRaw.(string)
@@ -1896,12 +1896,12 @@ func (i *IdentityStore) pathOIDCAuthorize(ctx context.Context, req *logical.Requ
 		case "":
 			codeChallengeMethod = codeChallengeMethodPlain
 		default:
-			return authResponse("", state, ErrAuthInvalidRequest, "invalid code_challenge_method")
+			return authResponse("", state, ErrAuthInvalidRequest, "invalid code_challenge_method", redirectURI)
 		}
 
 		// Validate the code challenge
 		if len(codeChallenge) < 43 || len(codeChallenge) > 128 {
-			return authResponse("", state, ErrAuthInvalidRequest, "invalid code_challenge")
+			return authResponse("", state, ErrAuthInvalidRequest, "invalid code_challenge", redirectURI)
 		}
 
 		// Associate the code challenge and method with the authorization code.
@@ -1917,16 +1917,16 @@ func (i *IdentityStore) pathOIDCAuthorize(ctx context.Context, req *logical.Requ
 	if maxAgeRaw, ok := d.GetOk("max_age"); ok {
 		maxAge := maxAgeRaw.(int)
 		if maxAge < 1 {
-			return authResponse("", state, ErrAuthInvalidRequest, "max_age must be greater than zero")
+			return authResponse("", state, ErrAuthInvalidRequest, "max_age must be greater than zero", redirectURI)
 		}
 
 		// Look up the token associated with the request
 		te, err := i.tokenStorer.LookupToken(ctx, req.ClientToken)
 		if err != nil {
-			return authResponse("", state, ErrAuthServerError, err.Error())
+			return authResponse("", state, ErrAuthServerError, err.Error(), redirectURI)
 		}
 		if te == nil {
-			return authResponse("", state, ErrAuthAccessDenied, "token associated with request not found")
+			return authResponse("", state, ErrAuthAccessDenied, "token associated with request not found", redirectURI)
 		}
 
 		// Check if the token creation time violates the max age requirement
@@ -1934,7 +1934,7 @@ func (i *IdentityStore) pathOIDCAuthorize(ctx context.Context, req *logical.Requ
 		lastAuthTime := time.Unix(te.CreationTime, 0).UTC()
 		secondsSince := int(now.Sub(lastAuthTime).Seconds())
 		if secondsSince > maxAge {
-			return authResponse("", state, ErrAuthMaxAgeReAuthenticate, "active re-authentication is required by max_age")
+			return authResponse("", state, ErrAuthMaxAgeReAuthenticate, "active re-authentication is required by max_age", redirectURI)
 		}
 
 		// Set the auth time to use for the auth_time claim in the token exchange
@@ -1944,28 +1944,28 @@ func (i *IdentityStore) pathOIDCAuthorize(ctx context.Context, req *logical.Requ
 	// Generate the authorization code
 	code, err := base62.Random(32)
 	if err != nil {
-		return authResponse("", state, ErrAuthServerError, err.Error())
+		return authResponse("", state, ErrAuthServerError, err.Error(), redirectURI)
 	}
 
 	// Get the namespace
 	ns, err := namespace.FromContext(ctx)
 	if err != nil {
-		return authResponse("", state, ErrAuthServerError, err.Error())
+		return authResponse("", state, ErrAuthServerError, err.Error(), redirectURI)
 	}
 
 	// Cache the authorization code for a subsequent token exchange
 	if err := i.oidcAuthCodeCache.Set(ns, code, authCodeEntry); err != nil {
-		return authResponse("", state, ErrAuthServerError, err.Error())
+		return authResponse("", state, ErrAuthServerError, err.Error(), redirectURI)
 	}
 
-	return authResponse(code, state, "", "")
+	return authResponse(code, state, "", "", redirectURI)
 }
 
 // authResponse returns the OIDC Authentication Response. An error response is
 // returned if the given error code is non-empty. For details, see spec at
 //   - https://openid.net/specs/openid-connect-core-1_0.html#AuthResponse
 //   - https://openid.net/specs/openid-connect-core-1_0.html#AuthError
-func authResponse(code, state, errorCode, errorDescription string) (*logical.Response, error) {
+func authResponse(code, state, errorCode, errorDescription string, redirectURI string) (*logical.Response, error) {
 	statusCode := http.StatusOK
 	response := map[string]any{
 		"code":  code,
@@ -1982,6 +1982,7 @@ func authResponse(code, state, errorCode, errorDescription string) (*logical.Res
 		response = map[string]any{
 			"error":             errorCode,
 			"error_description": errorDescription,
+			"redirect_uri":      redirectURI,
 			"state":             state,
 		}
 	}

@@ -120,6 +120,9 @@ func pathAcmeConfig(b *backend) *framework.Path {
 				Type:        framework.TypeString,
 				Description: `Specify the policy to use for external account binding behaviour, 'not-required', 'new-account-required' or 'always-required'`,
 				Default:     "always-required",
+				Canonicalizer: func(_ context.Context, valueRaw any) (any, error) {
+					return strings.TrimSpace(strings.ToLower(valueRaw.(string))), nil
+				},
 			},
 		},
 

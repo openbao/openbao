@@ -174,7 +174,7 @@ func pathRoles(b *backend) *framework.Path {
 				},
 			},
 			"key_type": {
-				Type: framework.TypeString,
+				Type: framework.TypeLowerCaseString,
 				Description: `
 				[Required for all types]
 				Type of key used to login to hosts. It can be either 'otp' or 'ca'.
@@ -427,8 +427,9 @@ func pathRoles(b *backend) *framework.Path {
 				},
 			},
 			"issuer_ref": {
-				Type:        framework.TypeString,
-				Description: `Reference to the issuer used to sign requests serviced by this role.`,
+				Type:          framework.TypeString,
+				Description:   `Reference to the issuer used to sign requests serviced by this role.`,
+				Canonicalizer: canonicalizeRef,
 			},
 		},
 

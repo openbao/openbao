@@ -56,7 +56,7 @@ to the min_derivation_version configured on the key.`,
 			},
 
 			"derived_key_type": {
-				Type:    framework.TypeString,
+				Type:    framework.TypeLowerCaseString,
 				Default: "aes256-gcm96",
 				Description: `
 The type of the output derived key. Currently, "aes128-gcm96" , "aes256-gcm96", "chacha20-poly1305", "xchacha20-poly1305" are supported.

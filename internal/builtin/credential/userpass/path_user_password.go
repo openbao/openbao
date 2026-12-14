@@ -49,6 +49,9 @@ func pathUserPassword(b *backend) *framework.Path {
 		},
 
 		Operations: map[logical.Operation]framework.OperationHandler{
+			logical.ResolvePathOperation: &framework.PathOperation{
+				Callback: b.pathUserResolvePath("/password"),
+			},
 			logical.UpdateOperation: &framework.PathOperation{
 				Callback: b.pathUserPasswordUpdate,
 			},

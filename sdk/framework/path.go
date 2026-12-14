@@ -40,6 +40,44 @@ func MatchAllRegex(name string) string {
 	return fmt.Sprintf(`(?P<%s>.*)`, name)
 }
 
+// Helper to find the next path segment after the given path segment,
+// splitting into (prefix, value, suffix). This is useful for canonicalizing
+// GenericNameRegex which are single segments. Slashes are preserved outside
+// of value, i.e., if "<segment>/<value>/<extra>" is given as a path value,
+// prefix="<segment>/", value="<value>", and suffix="/<extra>".
+func PathValueAfterSegment(path string, segment string) (prefix string, value string, suffix string) {
+	var prefixB strings.Builder
+	var suffixB strings.Builder
+	parts := strings.Split(path, "/")
+
+	// 0: prefix -> 1: value -> 2: suffix
+	state := 0
+
+	for _, part := range parts {
+		switch state {
+		case 0:
+			// It is always safe to write a slash here: even if one doesn't
+			// exist in the path, we only return prefixB if we found a value
+			// and otherwise return the original path.
+			prefixB.WriteString(part + "/")
+			if part == segment {
+				state = 1
+			}
+		case 1:
+			value = part
+			state = 2
+		case 2:
+			suffixB.WriteString("/" + part)
+		}
+	}
+
+	if state != 2 {
+		return path, "", ""
+	}
+
+	return prefixB.String(), value, suffixB.String()
+}
+
 // PathAppend is a helper for appending lists of paths into a single
 // list.
 func PathAppend(paths ...[]*Path) []*Path {

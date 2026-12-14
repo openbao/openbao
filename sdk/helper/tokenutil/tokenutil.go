@@ -132,9 +132,7 @@ func TokenFields() map[string]*framework.FieldSchema {
 				Group:       "Tokens",
 				Description: "A list of policies that will apply to the generated token for this user.",
 			},
-			Canonicalizer: func(_ context.Context, policiesRaw any) (any, error) {
-				return policyutil.ParsePolicies(policiesRaw)
-			},
+			Canonicalizer: CanonicalizePolicies,
 		},
 
 		"token_type": {
@@ -452,6 +450,11 @@ func UpgradeValue(d *framework.FieldData, oldKey, newKey string, oldVal, newVal 
 	default:
 		return errors.New("unhandled type in tokenutil.UpgradeValue")
 	}
+}
+
+// A canonicalizer for policies.
+func CanonicalizePolicies(_ context.Context, policiesRaw any) (any, error) {
+	return policyutil.ParsePolicies(policiesRaw)
 }
 
 const (

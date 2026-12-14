@@ -4,6 +4,7 @@
 package policyutil
 
 import (
+	"context"
 	"errors"
 	"fmt"
 	"sort"
@@ -162,4 +163,40 @@ func EquivalentPolicies(a, b []string) bool {
 	}
 
 	return true
+}
+
+// A canonicalizer for policies which doesn't treat root specially and doesn't
+// try to add default. This is useful for allow/deny lists of policies, such
+// as in token store.
+func CanonicalizeGlobs(_ context.Context, policiesRaw any) (any, error) {
+	if policiesRaw == nil {
+		return []string{}, nil
+	}
+
+	var policies []string
+	switch pols := policiesRaw.(type) {
+	case string:
+		if pols == "" {
+			return []string{}, nil
+		}
+		policies = strings.Split(pols, ",")
+	case []string:
+		policies = pols
+	}
+
+	var sanitized []string
+	for i, p := range policies {
+		policy, err := SanitizeName(p)
+		if err != nil {
+			return nil, fmt.Errorf("policy %d: %w", i, err)
+		}
+
+		if policy == "" {
+			continue
+		}
+
+		sanitized = append(sanitized, policy)
+	}
+
+	return strutil.RemoveDuplicates(sanitized, true), nil
 }

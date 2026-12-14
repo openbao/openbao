@@ -95,7 +95,7 @@ func (b *backend) pathEncrypt() *framework.Path {
 			},
 
 			"type": {
-				Type:    framework.TypeString,
+				Type:    framework.TypeLowerCaseString,
 				Default: "aes256-gcm96",
 				Description: `
 This parameter is required when encryption key is expected to be created.

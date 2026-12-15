@@ -765,21 +765,6 @@ func (c *DebugCommand) collectPprof(ctx context.Context) {
 			}(target)
 		}
 
-		// As a convenience, we'll also fetch the goroutine target using debug=2, which yields a text
-		// version of the stack traces that don't require using `go tool pprof` to view.
-		wg.Go(func() {
-			data, err := pprofTarget(ctx, c.cachedClient, "goroutine", url.Values{"debug": []string{"2"}})
-			if err != nil {
-				c.captureError("pprof.goroutines-text", err)
-				return
-			}
-
-			err = os.WriteFile(filepath.Join(dirName, "goroutines.txt"), data, 0o600)
-			if err != nil {
-				c.captureError("pprof.goroutines-text", err)
-			}
-		})
-
 		// If the our remaining duration is less than the interval value
 		// skip profile and trace.
 		runDuration := currentTimestamp.Sub(startTime)

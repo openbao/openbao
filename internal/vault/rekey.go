@@ -18,7 +18,6 @@ import (
 	"github.com/openbao/openbao/sdk/v2/logical"
 	"github.com/openbao/openbao/sdk/v2/physical"
 	"github.com/openbao/openbao/v2/internal/helper/pgpkeys"
-	"github.com/openbao/openbao/v2/internal/vault/barrier"
 	"github.com/openbao/openbao/v2/internal/vault/seal"
 )
 
@@ -498,11 +497,7 @@ func (c *Core) performBarrierRekey(ctx context.Context, newSealKey []byte) logic
 	c.logger.Info("security barrier rekeyed", "shares", c.rootRotationConfig.SecretShares, "threshold", c.rootRotationConfig.SecretThreshold)
 
 	if isShamirSeal {
-		err := c.barrier.Put(ctx, &logical.StorageEntry{
-			Key:   barrier.ShamirKekPath,
-			Value: newSealKey,
-		})
-		if err != nil {
+		if err := c.barrier.StoreShamirKEK(ctx, newSealKey); err != nil {
 			c.logger.Error("failed to store new seal key", "error", err)
 			return logical.CodedError(http.StatusInternalServerError, "failed to store new seal key: %v", err)
 		}

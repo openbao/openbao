@@ -6,6 +6,7 @@ package vault
 import (
 	"encoding/hex"
 	"encoding/json"
+	"path"
 	"testing"
 
 	log "github.com/hashicorp/go-hclog"
@@ -18,6 +19,7 @@ import (
 	"github.com/openbao/openbao/v2/internal/helper/namespace"
 	"github.com/openbao/openbao/v2/internal/helper/pgpkeys"
 	"github.com/openbao/openbao/v2/internal/physical/inmem"
+	"github.com/openbao/openbao/v2/internal/vault/barrier"
 	vaultseal "github.com/openbao/openbao/v2/internal/vault/seal"
 )
 
@@ -194,12 +196,35 @@ func TestUpdateRotation(t *testing.T) {
 		SecretShares:    1,
 		SecretThreshold: 1,
 	}
+	ctx := t.Context()
 	c, rootKeys, _, root := TestCoreUnsealedWithConfigs(t, bc, nil)
 	testUpdateRotationCommon(t, c, namespace.RootNamespace, rootKeys, root, false)
 
+	prevRootKEK, err := c.barrier.Get(ctx, barrier.ShamirKekPath)
+	require.NoError(t, err)
+	require.NotNil(t, prevRootKEK)
+
 	ns := &namespace.Namespace{Path: "ns1/"}
 	keys := TestCoreCreateUnsealedNamespaces(t, c, ns)
+	nsBarrier := c.sealManager.NamespaceBarrier(ns.Path)
+	require.NotNil(t, nsBarrier)
+
+	nsKEKPath := path.Join(barrier.NamespacePrefix, ns.UUID, barrier.ShamirKekPath)
+	prevNsKEK, err := nsBarrier.Get(ctx, nsKEKPath)
+	require.NoError(t, err)
+	require.NotNil(t, prevNsKEK)
 	testUpdateRotationCommon(t, c, ns, keys["ns1/"], root, false)
+
+	rootKEK, err := c.barrier.Get(ctx, barrier.ShamirKekPath)
+	require.NoError(t, err)
+	require.NotNil(t, rootKEK)
+	require.Equal(t, prevRootKEK.Value, rootKEK.Value)
+
+	nsKEK, err := nsBarrier.Get(ctx, nsKEKPath)
+	require.NoError(t, err)
+	require.NotNil(t, nsKEK)
+	require.NotEqual(t, prevNsKEK.Value, nsKEK.Value)
+	require.NoError(t, c.reloadShamirKey(ctx))
 }
 
 func testUpdateRotationCommon(t *testing.T, c *Core, ns *namespace.Namespace, keys [][]byte, root string, recovery bool) {

@@ -87,11 +87,15 @@ func verifyCIDRRoleSecretIDSubset(secretIDCIDRs []string, roleBoundCIDRList []st
 		// If there are no CIDR blocks on the role, then the subset
 		// requirement would be satisfied
 		if len(roleBoundCIDRList) != 0 {
-			// Address blocks with /32 mask do not get stored with the CIDR mask
-			// Check if there are any /32 addresses and append CIDR mask
+			// A single-IP address is stored without a mask,
+			// so we append /32 (IPv4) or /128 (IPv6).
 			for i, block := range roleBoundCIDRList {
 				if !strings.Contains(block, "/") {
-					roleBoundCIDRList[i] = fmt.Sprint(block, "/32")
+					if strings.Contains(block, ":") {
+						roleBoundCIDRList[i] = fmt.Sprint(block, "/128")
+					} else {
+						roleBoundCIDRList[i] = fmt.Sprint(block, "/32")
+					}
 				}
 			}
 

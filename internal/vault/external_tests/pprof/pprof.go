@@ -114,6 +114,19 @@ func SysPprof_Test(t *testing.T, cluster testcluster.VaultCluster) {
 	}
 }
 
+func SysPprof_ErrorTest(t *testing.T, cluster testcluster.VaultCluster) {
+	nodes := cluster.Nodes()
+	client := nodes[0].APIClient()
+
+	t.Run("errors/goroutine_debug_2_forbidden", func(t *testing.T) {
+		resp, err := client.Logical().ReadWithData("sys/pprof/goroutine", map[string][]string{
+			"debug": {"2"},
+		})
+		require.Nil(t, resp)
+		require.ErrorContains(t, err, "illegal debug parameter: only 0 and 1 are allowed")
+	})
+}
+
 func SysPprof_Standby_Test(t *testing.T, cluster testcluster.VaultCluster) {
 	pprof := func(client *api.Client) (string, error) {
 		resp, err := client.Logical().ReadRaw("sys/pprof/cmdline")

@@ -500,6 +500,11 @@
       color: #c4c8cc;
     }
   }
+
+  // Raft storage cell text
+  .vlt-table td {
+    color: #e3e3e3;
+  }
 }
 
 :root[data-theme='dark'] {

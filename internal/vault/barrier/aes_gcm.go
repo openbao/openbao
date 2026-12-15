@@ -238,6 +238,19 @@ func (b *AESGCMBarrier) Initialize(ctx context.Context, key, sealKey []byte) err
 	return nil
 }
 
+// StoreShamirKEK persists the Shamir key-encryption key under the
+// barrier's metadata prefix to ensure namespace isolation.
+func (b *AESGCMBarrier) StoreShamirKEK(ctx context.Context, sealKey []byte) error {
+	if len(sealKey) == 0 {
+		return nil
+	}
+
+	return b.Put(ctx, &logical.StorageEntry{
+		Key:   b.metaPrefix + ShamirKekPath,
+		Value: sealKey,
+	})
+}
+
 // persistKeyring is used to write out the keyring using the
 // root key to encrypt it.
 func (b *AESGCMBarrier) persistKeyring(ctx context.Context, keyring *Keyring) error {

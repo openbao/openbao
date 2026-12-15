@@ -103,6 +103,10 @@ type SecurityBarrierCore interface {
 	// is to be stored using sealKey to encrypt it.
 	Initialize(ctx context.Context, rootKey []byte, sealKey []byte) error
 
+	// StoreShamirKEK stores the Shamir key-encryption key in the barrier's
+	// namespace. If sealKey is empty, the operation is a no-op.
+	StoreShamirKEK(ctx context.Context, sealKey []byte) error
+
 	// GenerateKey is used to generate a new key
 	GenerateKey() ([]byte, error)
 

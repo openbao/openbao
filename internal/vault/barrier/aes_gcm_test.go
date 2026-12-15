@@ -6,6 +6,7 @@ package barrier
 import (
 	"bytes"
 	"context"
+	"path"
 	"testing"
 	"time"
 
@@ -538,4 +539,56 @@ func TestAESGCMBarrier_Prefix_RotateRootKey(t *testing.T) {
 	require.NoError(t, err)
 	b := NewAESGCMBarrier(inm, &namespace.Namespace{UUID: "prefix"}).(*TransactionalAESGCMBarrier)
 	testBarrier_RotateRootKey(t, b)
+}
+
+func TestAESGCMBarrier_StoreShamirKEK(t *testing.T) {
+	ctx := t.Context()
+	inm, err := inmem.NewInmem(nil, logger)
+	require.NoError(t, err)
+	rootBarrier := NewAESGCMBarrier(inm, nil)
+	ns := &namespace.Namespace{UUID: "prefix"}
+	nsBarrier := NewAESGCMBarrier(inm, ns)
+
+	rootKey, err := rootBarrier.GenerateKey()
+	require.NoError(t, err)
+	require.NoError(t, rootBarrier.Initialize(ctx, rootKey, nil))
+	require.NoError(t, rootBarrier.Unseal(ctx, rootKey))
+
+	nsKey, err := nsBarrier.GenerateKey()
+	require.NoError(t, err)
+	require.NoError(t, nsBarrier.Initialize(ctx, nsKey, nil))
+	require.NoError(t, nsBarrier.Unseal(ctx, nsKey))
+
+	rootKEK, err := rootBarrier.GenerateKey()
+	require.NoError(t, err)
+	require.NoError(t, rootBarrier.StoreShamirKEK(ctx, rootKEK))
+
+	entry, err := rootBarrier.Get(ctx, ShamirKekPath)
+	require.NoError(t, err)
+	require.NotNil(t, entry)
+	require.Equal(t, rootKEK, entry.Value)
+
+	nsKEK, err := nsBarrier.GenerateKey()
+	require.NoError(t, err)
+	require.NoError(t, nsBarrier.StoreShamirKEK(ctx, nsKEK))
+
+	nsKEKPath := path.Join(NamespacePrefix, ns.UUID, ShamirKekPath)
+	entry, err = nsBarrier.Get(ctx, nsKEKPath)
+	require.NoError(t, err)
+	require.NotNil(t, entry)
+	require.Equal(t, nsKEK, entry.Value)
+
+	entry, err = rootBarrier.Get(ctx, ShamirKekPath)
+	require.NoError(t, err)
+	require.NotNil(t, entry)
+	require.Equal(t, rootKEK, entry.Value)
+
+	require.NoError(t, nsBarrier.StoreShamirKEK(ctx, nil))
+	entry, err = nsBarrier.Get(ctx, nsKEKPath)
+	require.NoError(t, err)
+	require.NotNil(t, entry)
+	require.Equal(t, nsKEK, entry.Value)
+
+	require.NoError(t, nsBarrier.Seal())
+	require.ErrorIs(t, nsBarrier.StoreShamirKEK(ctx, nsKEK), ErrBarrierSealed)
 }

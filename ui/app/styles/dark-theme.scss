@@ -491,6 +491,15 @@
       border-color: rgba(255, 255, 255, 0.12);
     }
   }
+
+  // Transit key hover
+  .transit-card:hover {
+    background-color: #2a2b2e;
+
+    .transit-action-description {
+      color: #c4c8cc;
+    }
+  }
 }
 
 :root[data-theme='dark'] {

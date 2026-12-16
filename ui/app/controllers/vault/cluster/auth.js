@@ -4,6 +4,7 @@
  */
 
 import { inject as service } from '@ember/service';
+import { computed } from '@ember/object';
 import { alias } from '@ember/object/computed';
 import Controller, { inject as controller } from '@ember/controller';
 import { task, timeout } from 'ember-concurrency';
@@ -22,6 +23,11 @@ export default Controller.extend({
   redirectTo: alias('vaultController.redirectTo'),
   authMethod: '',
   oidcProvider: '',
+
+  // Whether the user logs in to verify a device
+  isDeviceVerification: computed('redirectTo', function () {
+    return /\/identity\/oidc\/provider\/[^/?]+\/device(\?|$)/.test(this.redirectTo || '');
+  }),
 
   updateNamespace: task(function* (value) {
     // debounce

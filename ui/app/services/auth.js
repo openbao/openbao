@@ -184,10 +184,16 @@ export default Service.extend({
     }
     const opts = Object.assign(defaults, options);
 
-    return fetch(url, {
+    const init = {
       method: opts.method || 'GET',
       headers: opts.headers || {},
-    }).then((response) => {
+    };
+    if (opts.data) {
+      init.headers['Content-Type'] = 'application/json';
+      init.body = JSON.stringify(opts.data);
+    }
+
+    return fetch(url, init).then((response) => {
       if (response.status === 204) {
         return resolve();
       } else if (response.status >= 200 && response.status < 300) {

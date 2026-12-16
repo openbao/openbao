@@ -30,7 +30,7 @@
     "@mdx-js/react": "^3.1.1",
     "clsx": "^2.1.1",
     "lodash": "^4.18.1",
-    "openbao-ecosystem-logos": "github:openbao/openbao-ecosystem-logos#28d8344cd40c5ad3bef0eb7e7d01c236619ec6d7",
+    "openbao-ecosystem-logos": "github:openbao/openbao-ecosystem-logos#10a19d4f31c2f1564346b9a48986baa5f1082e0b",
     "prism-react-renderer": "^2.4.1",
     "react": "^19.3.1",
     "react-dom": "^19.3.1"

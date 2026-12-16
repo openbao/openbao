@@ -1547,15 +1547,12 @@ func TestVersionedKV_FailedFirstWrite_SaltPersisted(t *testing.T) {
 		require.NoError(t, err)
 		require.NoError(t, b.Initialize(t.Context(), &logical.InitializationRequest{Storage: storage}))
 
-		upgrading := b.(*versionedKVBackend).upgrading
-		require.Eventually(t, func() bool {
-			select {
-			case <-upgrading:
-				return true
-			default:
-				return false
-			}
-		}, 10*time.Second, 10*time.Millisecond, "timeout expired waiting for upgrade")
+		select {
+		case <-b.(*versionedKVBackend).upgrading:
+		case <-time.After(10 * time.Second):
+			t.Fatal("timeout expired waiting for upgrade")
+		}
+
 		return b
 	}
 

@@ -49,20 +49,15 @@ type Router struct {
 }
 
 // NewRouter returns a new router
-func NewRouter(logger hclog.Logger) *Router {
-	if logger == nil {
-		logger = hclog.NewNullLogger()
-	}
-	r := &Router{
+func NewRouter() *Router {
+	return &Router{
 		root:               radix.New(),
 		reserved:           radix.New(),
 		namespaces:         radix.New(),
 		mountUUIDCache:     radix.New(),
 		mountAccessorCache: radix.New(),
 		storagePrefix:      radix.New(),
-		logger:             logger,
 	}
-	return r
 }
 
 // RouteEntry is used to represent a mount point in the router
@@ -109,23 +104,34 @@ func (r *Router) Reset() {
 }
 
 func (r *Router) GetRecords(tag string) ([]map[string]any, error) {
-	r.l.RLock()
-	defer r.l.RUnlock()
-	var data []map[string]any
-	var tree *radix.Tree
-	switch tag {
-	case "root":
-		tree = r.root
-	case "uuid":
-		tree = r.mountUUIDCache
-	case "accessor":
-		tree = r.mountAccessorCache
-	case "storage":
-		tree = r.storagePrefix
-	default:
+	tree := func() map[string]any {
+		var tree *radix.Tree
+
+		r.l.RLock()
+		defer r.l.RUnlock()
+
+		switch tag {
+		case "root":
+			tree = r.root
+		case "uuid":
+			tree = r.mountUUIDCache
+		case "accessor":
+			tree = r.mountAccessorCache
+		case "storage":
+			tree = r.storagePrefix
+		default:
+			return nil
+		}
+
+		return tree.ToMap()
+	}()
+
+	if tree == nil {
 		return nil, logical.ErrUnsupportedPath
 	}
-	for _, v := range tree.ToMap() {
+
+	var data []map[string]any
+	for _, v := range tree {
 		info := v.(Deserializable).Deserialize()
 		data = append(data, info)
 	}
@@ -302,7 +308,7 @@ func (r *Router) insert(prefix string, re *RouteEntry) {
 	r.mountAccessorCache.Insert(re.MountEntry.Accessor, re.MountEntry)
 }
 
-// Unmount is used to remove a logical backend from a given prefix
+// Unmount is used to remove a logical backend from a given path.
 func (r *Router) Unmount(ctx context.Context, prefix string) error {
 	ns, err := namespace.FromContext(ctx)
 	if err != nil {
@@ -310,29 +316,44 @@ func (r *Router) Unmount(ctx context.Context, prefix string) error {
 	}
 	prefix = ns.Path + prefix
 
-	r.l.Lock()
-	defer r.l.Unlock()
-
-	// Fast-path out if the backend doesn't exist
+	r.l.RLock()
 	raw, ok := r.root.Get(prefix)
+	r.l.RUnlock()
+
+	// Fast-path out if the backend doesn't exist.
 	if !ok {
 		return nil
 	}
 
-	// Call backend's Cleanup routine
 	re := raw.(*RouteEntry)
 	re.Lock()
 	defer re.Unlock()
 
-	if re.Backend != nil {
-		re.Backend.Cleanup(ctx)
+	r.l.Lock()
+
+	raw, ok = r.root.Get(prefix)
+	switch {
+	case !ok:
+		r.l.Unlock()
+		return nil
+	case raw.(*RouteEntry) != re:
+		r.l.Unlock()
+		return errors.New("mount was replaced")
 	}
 
-	// Purge from the radix trees
+	// Purge from the radix trees.
 	r.root.Delete(prefix)
 	r.storagePrefix.Delete(re.StoragePrefix)
 	r.mountUUIDCache.Delete(re.MountEntry.UUID)
 	r.mountAccessorCache.Delete(re.MountEntry.Accessor)
+
+	r.l.Unlock()
+
+	// Call backend's Cleanup routine.
+	if re.Backend != nil {
+		re.Backend.Cleanup(ctx)
+		re.Backend = nil
+	}
 
 	return nil
 }
@@ -346,66 +367,77 @@ func (r *Router) Remount(ctx context.Context, src, dst string, callback func(*Ro
 	src = ns.Path + src
 	dst = ns.Path + dst
 
-	r.l.Lock()
-	defer r.l.Unlock()
-
-	// Check for existing mount
+	r.l.RLock()
 	raw, ok := r.root.Get(src)
+	r.l.RUnlock()
+
 	if !ok {
 		return fmt.Errorf("no mount at %q", src)
 	}
 
+	re := raw.(*RouteEntry)
+	re.Lock()
+	defer re.Unlock()
+
+	r.l.Lock()
+	defer r.l.Unlock()
+
+	raw, ok = r.root.Get(src)
+	if !ok || raw.(*RouteEntry) != re {
+		return errors.New("mount was moved")
+	}
+
 	if callback != nil {
-		err = callback(raw.(*RouteEntry))
-		if err != nil {
+		if err := callback(re); err != nil {
 			return fmt.Errorf("unable to update route entry: %w", err)
 		}
 	}
 
-	// Update the mount point
+	// Update the mount point.
 	r.root.Delete(src)
-	r.root.Insert(dst, raw)
+	r.root.Insert(dst, re)
 	return nil
 }
 
 // Taint is used to mark a path as tainted. This means only RollbackOperation
-// RevokeOperation requests are allowed to proceed
+// RevokeOperation requests are allowed to proceed.
 func (r *Router) Taint(ctx context.Context, path string) error {
-	ns, err := namespace.FromContext(ctx)
-	if err != nil {
-		return err
-	}
-	path = ns.Path + path
-
-	r.l.Lock()
-	defer r.l.Unlock()
-	_, raw, ok := r.root.LongestPrefix(path)
-	if ok {
-		re := raw.(*RouteEntry)
-		re.Lock()
-		re.tainted = true
-		re.Unlock()
-	}
-	return nil
+	return r.setTaint(ctx, path, true)
 }
 
 // Untaint is used to unmark a path as tainted.
 func (r *Router) Untaint(ctx context.Context, path string) error {
+	return r.setTaint(ctx, path, false)
+}
+
+func (r *Router) setTaint(ctx context.Context, path string, tainted bool) error {
 	ns, err := namespace.FromContext(ctx)
 	if err != nil {
 		return err
 	}
 	path = ns.Path + path
 
-	r.l.Lock()
-	defer r.l.Unlock()
+	r.l.RLock()
 	_, raw, ok := r.root.LongestPrefix(path)
-	if ok {
-		re := raw.(*RouteEntry)
-		re.Lock()
-		re.tainted = false
-		re.Unlock()
+	r.l.RUnlock()
+
+	if !ok {
+		return nil
 	}
+
+	re := raw.(*RouteEntry)
+	re.Lock()
+	defer re.Unlock()
+
+	r.l.RLock()
+	defer r.l.RUnlock()
+
+	_, raw, ok = r.root.LongestPrefix(path)
+	if !ok || raw.(*RouteEntry) != re {
+		return errors.New("mount was moved")
+	}
+
+	re.tainted = tainted
 	return nil
 }
 
@@ -458,14 +490,13 @@ func (r *Router) MatchingMountByUUID(mountID string) *MountEntry {
 	}
 
 	r.l.RLock()
-
 	_, raw, ok := r.mountUUIDCache.LongestPrefix(mountID)
+	r.l.RUnlock()
+
 	if !ok {
-		r.l.RUnlock()
 		return nil
 	}
 
-	r.l.RUnlock()
 	return raw.(*MountEntry)
 }
 
@@ -476,14 +507,13 @@ func (r *Router) MatchingMountByAccessor(mountAccessor string) *MountEntry {
 	}
 
 	r.l.RLock()
-
 	_, raw, ok := r.mountAccessorCache.LongestPrefix(mountAccessor)
+	r.l.RUnlock()
+
 	if !ok {
-		r.l.RUnlock()
 		return nil
 	}
 
-	r.l.RUnlock()
 	return raw.(*MountEntry)
 }
 
@@ -672,10 +702,20 @@ func (r *Router) MatchingSystemView(ctx context.Context, path string) logical.Sy
 	r.l.RLock()
 	_, raw, ok := r.root.LongestPrefix(path)
 	r.l.RUnlock()
-	if !ok || raw.(*RouteEntry).Backend == nil {
+
+	if !ok {
 		return nil
 	}
-	return raw.(*RouteEntry).Backend.System()
+
+	re := raw.(*RouteEntry)
+	re.RLock()
+	defer re.RUnlock()
+
+	if re.Backend == nil {
+		return nil
+	}
+
+	return re.Backend.System()
 }
 
 func (r *Router) MatchingMountByAPIPath(ctx context.Context, path string) string {
@@ -1267,13 +1307,18 @@ func filteredHeaders(origHeaders map[string][]string, candidateHeaders, deniedHe
 // Invalidate is used to route a cache invalidation request to the correct plugin
 func (r *Router) Invalidate(ctx context.Context, key string) bool {
 	re, ok := r.matchingRouteEntryByPath(ctx, key, false)
-	if ok && strings.HasPrefix(key, re.StoragePrefix) {
-		re.RLock()
-		defer re.RUnlock()
-		re.Backend.InvalidateKey(ctx, strings.TrimPrefix(key, re.StoragePrefix))
-		return true
+	if !ok || !strings.HasPrefix(key, re.StoragePrefix) {
+		return false
 	}
-	return false
+
+	re.RLock()
+	defer re.RUnlock()
+
+	if re.Backend != nil {
+		re.Backend.InvalidateKey(ctx, strings.TrimPrefix(key, re.StoragePrefix))
+	}
+
+	return true
 }
 
 func (r *Router) Get(path string) (*RouteEntry, bool) {

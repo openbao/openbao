@@ -118,6 +118,12 @@
   // "..." menu trigger
   .popup-menu-trigger {
     color: #e3e3e3;
+    &:hover,
+    &.is-active,
+    &[aria-expanded='true'] {
+      background-color: #2a2b2e;
+      color: #e3e3e3;
+    }
   }
 
   // Display name heading in the user menu
@@ -141,6 +147,16 @@
         background-color: #2e2f31;
         color: #ffffff;
       }
+    }
+  }
+
+  // Delete option on menu
+  .popup-menu-content button.link.is-destroy {
+    color: #ff3d3d;
+    &:hover,
+    &:focus-visible {
+      background: #ff3d3d;
+      color: #fff;
     }
   }
 

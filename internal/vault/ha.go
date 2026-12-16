@@ -197,9 +197,8 @@ func (c *Core) LeaderLocked() (isLeader bool, leaderAddr, clusterAddr string, er
 		return false, localRedirectAddr, localClusterAddr, nil
 	}
 
-	key := coreLeaderPrefix + leaderUUID
-	// Use background because postUnseal isn't run on standby
-	entry, err := c.barrier.Get(context.Background(), key)
+	// Using cache refresh context as leader discovery must work independently of cache invalidation.
+	entry, err := c.barrier.Get(physical.CacheRefreshContext(context.Background(), true), coreLeaderPrefix+leaderUUID)
 	if err != nil {
 		return false, "", "", err
 	}

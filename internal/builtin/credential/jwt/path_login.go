@@ -267,7 +267,16 @@ func (b *jwtAuthBackend) createIdentity(ctx context.Context, allClaims map[strin
 		return nil, nil, fmt.Errorf("claim %q could not be converted to string", role.UserClaim)
 	}
 
-	pConfig, err := NewProviderConfig(ctx, b.cachedConfig, ProviderMap())
+	// Read the cached config under the backend lock: reset() nils it on
+	// every config write or delete, and reading it without the lock let a
+	// concurrent reconfiguration turn into a nil-pointer panic here.
+	b.l.Lock()
+	cachedConfig := b.cachedConfig
+	b.l.Unlock()
+	if cachedConfig == nil {
+		return nil, nil, errors.New("jwt auth backend is not configured")
+	}
+	pConfig, err := NewProviderConfig(ctx, cachedConfig, ProviderMap())
 	if err != nil {
 		return nil, nil, fmt.Errorf("failed to load custom provider config: %s", err)
 	}

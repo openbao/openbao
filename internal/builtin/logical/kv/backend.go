@@ -266,9 +266,8 @@ func (b *versionedKVBackend) Invalidate(ctx context.Context, key string) {
 
 // ensureSalt ensures the salt exists, loading it from storage or creating
 // and persisting a new one if none exists.
-//
 // It must only be called with non-transactional storage, outside of request
-// handling: from Initialize (on mount, unseal and reload) and from the
+// handling: on Initialize (mount, unseal and reload) and during the
 // upgrade process before any keys are migrated. Request paths must use
 // loadSalt instead, which never creates the salt.
 func (b *versionedKVBackend) ensureSalt(ctx context.Context, s logical.Storage) error {

@@ -522,8 +522,14 @@
     color: #e3e3e3;
   }
 
+  // Current breadcrumb being navigated
   .breadcrumb li.is-active a {
     color: #e3e3e3;
+  }
+
+  // Confirm overlay in menus
+  .confirm-action-message {
+    background-color: #2a2b2e;
   }
 }
 

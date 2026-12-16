@@ -49,7 +49,7 @@
             @route={{this.link}}
             @models={{this.models}}
             @query={{hash page=p}}
-            class={{concat (if (eq this.page 1) "is-current ") "pagination-link"}}
+            class={{concat (if (eq this.page p) "is-current ") "pagination-link"}}
             aria-label={{concat "Go to page " p}}
           >
             {{p}}

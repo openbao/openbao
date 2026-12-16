@@ -8,17 +8,27 @@ import { action } from '@ember/object';
 import { tracked } from '@glimmer/tracking';
 import { createCache, getValue } from '@glimmer/tracking/primitives/cache';
 import { dropTask } from 'ember-concurrency';
+import clamp from 'vault/utils/clamp';
+import config from 'vault/config/environment';
+
+const { DEFAULT_PAGE_SIZE } = config.APP;
 
 export default class VaultClusterSecretsBackendController extends Controller {
   @service flashMessages;
 
+  queryParams = ['page'];
+
+  @tracked page = 1;
   @tracked secretEngineOptions = [];
   @tracked selectedEngineType = null;
   @tracked selectedEngineName = null;
   @tracked showInternalEngines = false;
 
   #displayableBackendsCache = createCache(() =>
-    this.model.filter((be) => be.shouldIncludeInList && (this.showInternalEngines || !be.isInternal))
+    this.model
+      .filter((be) => be.shouldIncludeInList && (this.showInternalEngines || !be.isInternal))
+      // show supported secret engines first and then organize those by id.
+      .sort((a, b) => b.isSupportedBackend - a.isSupportedBackend || a.id.localeCompare(b.id))
   );
   get displayableBackends() {
     return getValue(this.#displayableBackendsCache);
@@ -27,13 +37,11 @@ export default class VaultClusterSecretsBackendController extends Controller {
   @action
   toggleShowInternalEngines(checked) {
     this.showInternalEngines = checked;
+    this.page = 1;
   }
 
   get sortedDisplayableBackends() {
-    // show supported secret engines first and then organize those by id.
-    const sortedBackends = this.displayableBackends.sort(
-      (a, b) => b.isSupportedBackend - a.isSupportedBackend || a.id - b.id
-    );
+    const sortedBackends = this.displayableBackends;
 
     // return an options list to filter by engine type, ex: 'kv'
     if (this.selectedEngineType) {
@@ -51,6 +59,20 @@ export default class VaultClusterSecretsBackendController extends Controller {
     }
     // no filters, return full sorted list.
     return sortedBackends;
+  }
+
+  get lastPage() {
+    return Math.ceil(this.sortedDisplayableBackends.length / DEFAULT_PAGE_SIZE);
+  }
+
+  get currentPage() {
+    return clamp(this.page, 1, this.lastPage);
+  }
+
+  // only the current page is rendered, rendering every mount is slow
+  get paginatedBackends() {
+    const end = this.currentPage * DEFAULT_PAGE_SIZE;
+    return this.sortedDisplayableBackends.slice(end - DEFAULT_PAGE_SIZE, end);
   }
 
   get secretEngineArrayByType() {
@@ -74,11 +96,13 @@ export default class VaultClusterSecretsBackendController extends Controller {
   @action
   filterEngineType([type]) {
     this.selectedEngineType = type;
+    this.page = 1;
   }
 
   @action
   filterEngineName([name]) {
     this.selectedEngineName = name;
+    this.page = 1;
   }
 
   @dropTask

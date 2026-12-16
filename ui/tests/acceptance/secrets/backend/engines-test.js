@@ -3,7 +3,8 @@
  * SPDX-License-Identifier: MPL-2.0
  */
 
-import { currentRouteName, settled } from '@ember/test-helpers';
+import { click, currentRouteName, currentURL, settled, visit } from '@ember/test-helpers';
+import config from 'vault/config/environment';
 import { clickTrigger } from 'ember-power-select/test-support/helpers';
 import { create } from 'ember-cli-page-object';
 import { module, test } from 'qunit';
@@ -86,6 +87,32 @@ module('Acceptance | secret-engine list view', function (hooks) {
     // cleanup
     await consoleComponent.runCommands([`delete sys/mounts/${enginePath1}`]);
     await consoleComponent.runCommands([`delete sys/mounts/${enginePath2}`]);
+  });
+
+  test('it paginates the engine list', async function (assert) {
+    const { DEFAULT_PAGE_SIZE } = config.APP;
+    const paths = Array.from({ length: DEFAULT_PAGE_SIZE + 1 }, (_, i) => `page-${i}-${this.uid}`);
+    for (const path of paths) {
+      await consoleComponent.runCommands([`write sys/mounts/${path} type=kv`]);
+    }
+    // leave the list first so that coming back loads the new mounts
+    await visit('/vault/access');
+    await backendsPage.visit();
+    await settled();
+    assert.strictEqual(backendsPage.rows.length, DEFAULT_PAGE_SIZE,'renders a single page of engines');
+
+    await click('.pagination-next');
+    assert.strictEqual(currentURL(), '/vault/secrets?page=2', 'page is kept in the url');
+    assert.ok(backendsPage.rows.length > 0, 'renders the next page');
+
+    await clickTrigger('#filter-by-engine-type');
+    await searchSelect.options[0].click();
+    assert.strictEqual(currentURL(), '/vault/secrets', 'filtering goes back to the first page');
+
+    // cleanup
+    for (const path of paths) {
+      await consoleComponent.runCommands([`delete sys/mounts/${path}`]);
+    }
   });
 
   test('it hides internal engines by default and shows them when toggled', async function (assert) {

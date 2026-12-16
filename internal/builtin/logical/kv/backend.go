@@ -13,6 +13,7 @@ import (
 	"time"
 
 	"github.com/openbao/openbao/sdk/v2/framework"
+	"github.com/openbao/openbao/sdk/v2/helper/consts"
 	"github.com/openbao/openbao/sdk/v2/helper/keysutil"
 	"github.com/openbao/openbao/sdk/v2/helper/locksutil"
 	"github.com/openbao/openbao/sdk/v2/helper/salt"
@@ -113,8 +114,9 @@ func VersionedKVFactory(ctx context.Context, conf *logical.BackendConfig) (logic
 		BackendType:    logical.TypeLogical,
 		RunningVersion: ReportedVersion,
 
-		Help:       backendHelp,
-		Invalidate: b.Invalidate,
+		Help:           backendHelp,
+		Invalidate:     b.Invalidate,
+		InitializeFunc: b.Initialize,
 
 		PathsSpecial: &logical.Paths{
 			SealWrapStorage: []string{
@@ -172,6 +174,22 @@ func VersionedKVFactory(ctx context.Context, conf *logical.BackendConfig) (logic
 	}
 
 	return b, nil
+}
+
+func (b *versionedKVBackend) Initialize(ctx context.Context, req *logical.InitializationRequest) error {
+	if b.System().ReplicationState().HasState(consts.ReplicationDRSecondary) {
+		return nil
+	}
+
+	if b.perfSecondaryCheck() {
+		return nil
+	}
+
+	if err := b.ensureSalt(ctx, req.Storage); err != nil {
+		return fmt.Errorf("error creating initial salt: %w", err)
+	}
+
+	return nil
 }
 
 func pathInvalid(b *versionedKVBackend) []*framework.Path {
@@ -246,9 +264,35 @@ func (b *versionedKVBackend) Invalidate(ctx context.Context, key string) {
 	}
 }
 
-// Salt will load a the salt, or if one has not been created yet it will
-// generate and store a new salt.
-func (b *versionedKVBackend) Salt(ctx context.Context, s logical.Storage) (*salt.Salt, error) {
+// ensureSalt ensures the salt exists, loading it from storage or creating
+// and persisting a new one if none exists.
+// It must only be called with non-transactional storage, outside of request
+// handling: on Initialize (mount, unseal and reload) and during the
+// upgrade process before any keys are migrated. Request paths must use
+// loadSalt instead, which never creates the salt.
+func (b *versionedKVBackend) ensureSalt(ctx context.Context, s logical.Storage) error {
+	b.l.Lock()
+	defer b.l.Unlock()
+
+	// Guard double initialization which only happens during upgrade
+	if b.salt != nil {
+		return nil
+	}
+
+	salt, err := salt.NewSalt(ctx, s, &salt.Config{
+		HashFunc: salt.SHA256Hash,
+		Location: path.Join(b.storagePrefix, salt.DefaultLocation),
+	})
+	if err != nil {
+		return err
+	}
+
+	b.salt = salt
+	return nil
+}
+
+// loadSalt loads the salt. If salt has not been created, it returns an error.
+func (b *versionedKVBackend) loadSalt(ctx context.Context, s logical.Storage) (*salt.Salt, error) {
 	b.l.RLock()
 	if b.salt != nil {
 		defer b.l.RUnlock()
@@ -260,9 +304,20 @@ func (b *versionedKVBackend) Salt(ctx context.Context, s logical.Storage) (*salt
 	if b.salt != nil {
 		return b.salt, nil
 	}
+
+	location := path.Join(b.storagePrefix, salt.DefaultLocation)
+
+	entry, err := s.Get(ctx, location)
+	if err != nil {
+		return nil, fmt.Errorf("failed to read salt: %w", err)
+	}
+	if entry == nil || len(entry.Value) == 0 {
+		return nil, errors.New("salt for this mount has not been initialized; check the server logs for initialization errors and reload the mount (bao plugin reload -mounts=<path>)")
+	}
+
 	salt, err := salt.NewSalt(ctx, s, &salt.Config{
 		HashFunc: salt.SHA256Hash,
-		Location: path.Join(b.storagePrefix, salt.DefaultLocation),
+		Location: location,
 	})
 	if err != nil {
 		return nil, err
@@ -382,7 +437,7 @@ func (b *versionedKVBackend) config(ctx context.Context, s logical.Storage) (*Co
 // getVersionKey uses the salt to generate the version key for a specific
 // version of a key.
 func (b *versionedKVBackend) getVersionKey(ctx context.Context, key string, version uint64, s logical.Storage) (string, error) {
-	salt, err := b.Salt(ctx, s)
+	salt, err := b.loadSalt(ctx, s)
 	if err != nil {
 		return "", err
 	}

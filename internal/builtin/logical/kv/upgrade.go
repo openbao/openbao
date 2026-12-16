@@ -236,6 +236,11 @@ func (b *versionedKVBackend) Upgrade(ctx context.Context, s logical.Storage) err
 			}
 		}
 
+		if err := b.ensureSalt(ctx, s); err != nil {
+			b.Logger().Error("error initializing salt for upgrade", "error", err)
+			return
+		}
+
 		b.Logger().Info("collecting keys to upgrade")
 		keys, err := logical.CollectKeys(ctx, s)
 		if err != nil {

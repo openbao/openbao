@@ -17,6 +17,7 @@ import (
 	log "github.com/hashicorp/go-hclog"
 	"github.com/openbao/openbao/sdk/v2/helper/logging"
 	"github.com/openbao/openbao/sdk/v2/logical"
+	"github.com/openbao/openbao/sdk/v2/physical/inmem"
 )
 
 func getBackend(t *testing.T) (logical.Backend, logical.Storage) {
@@ -1522,4 +1523,71 @@ func TestVersionedKV_Data_Patch_CleanupOldVersions_EntryGreaterThanMount(t *test
 			}
 		}
 	}
+}
+
+// TestVersionedKV_FailedFirstWrite_SaltPersisted is a regression test for
+// https://github.com/openbao/openbao/issues/4331.
+func TestVersionedKV_FailedFirstWrite_SaltPersisted(t *testing.T) {
+	// Transactional storage with a small value size limit to trigger write failure
+	inm, err := inmem.NewInmem(map[string]string{"max_value_size": "4096"}, logging.NewVaultLogger(log.Trace))
+	require.NoError(t, err)
+	storage := logical.NewLogicalStorage(inm)
+
+	// newBackend creates a backend on the shared storage, as core does on
+	// mount and unseal.
+	newBackend := func() logical.Backend {
+		config := &logical.BackendConfig{
+			Logger:      logging.NewVaultLogger(log.Trace),
+			System:      &logical.StaticSystemView{},
+			StorageView: storage,
+			BackendUUID: "testUUID",
+		}
+
+		b, err := VersionedKVFactory(t.Context(), config)
+		require.NoError(t, err)
+		require.NoError(t, b.Initialize(t.Context(), &logical.InitializationRequest{Storage: storage}))
+
+		select {
+		case <-b.(*versionedKVBackend).upgrading:
+		case <-time.After(10 * time.Second):
+			t.Fatal("timeout expired waiting for upgrade")
+		}
+
+		return b
+	}
+
+	b := newBackend()
+
+	// Write fails because value size exceeded
+	invalidReq := &logical.Request{
+		Operation: logical.CreateOperation,
+		Path:      "data/foo",
+		Storage:   storage,
+		Data:      map[string]any{"data": map[string]any{"value": strings.Repeat("X", 5000)}},
+	}
+	validReq := &logical.Request{
+		Operation: logical.CreateOperation,
+		Path:      "data/foo",
+		Storage:   storage,
+		Data:      map[string]any{"data": map[string]any{"value": "good"}},
+	}
+	_, err = b.HandleRequest(t.Context(), invalidReq)
+	require.Error(t, err)
+
+	// A retry succeeds.
+	resp, err := b.HandleRequest(t.Context(), validReq)
+	require.NoError(t, err)
+	require.False(t, resp.IsError(), "unexpected error response: %#v", resp)
+
+	// After a restart, the data must still be readable.
+	b = newBackend()
+	resp, err = b.HandleRequest(t.Context(), &logical.Request{
+		Operation: logical.ReadOperation,
+		Path:      "data/foo",
+		Storage:   storage,
+	})
+	require.NoError(t, err)
+	require.NotNil(t, resp)
+	require.False(t, resp.IsError(), "unexpected error response: %#v", resp)
+	require.Equal(t, map[string]any{"value": "good"}, resp.Data["data"])
 }

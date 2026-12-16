@@ -521,6 +521,10 @@
   .vlt-table td {
     color: #e3e3e3;
   }
+
+  .breadcrumb li.is-active a {
+    color: #e3e3e3;
+  }
 }
 
 :root[data-theme='dark'] {

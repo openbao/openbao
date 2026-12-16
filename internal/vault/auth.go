@@ -1150,6 +1150,7 @@ func (c *Core) setupCredential(ctx context.Context, entry *routing.MountEntry) (
 		// At some point when this isn't beta we may persist this but for
 		// now always set it on mount
 		entry.Config.TokenType = logical.TokenTypeDefaultService
+		entry.SyncCache()
 
 		// this is loaded *after* the normal mounts, including cubbyhole
 		c.router.SetTokenStoreSaltFunc(c.tokenStore.Salt)
@@ -1327,5 +1328,10 @@ func (c *Core) defaultAuthTable(ctx context.Context) (*routing.MountTable, error
 	}
 
 	table.Entries = append(table.Entries, tokenAuth)
+
+	for _, entry := range table.Entries {
+		entry.SyncCache()
+	}
+
 	return table, nil
 }

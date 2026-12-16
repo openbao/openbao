@@ -903,18 +903,11 @@ func (r *Router) routeCommon(ctx context.Context, req *logical.Request, existenc
 	// request during token creation isn't sent to backends
 	req.InboundSSCToken = ""
 
-	// Filter and add passthrough headers to the backend
-	var passthroughRequestHeaders []string
-	if rawVal, ok := re.MountEntry.SynthesizedConfigCache.Load("passthrough_request_headers"); ok {
-		passthroughRequestHeaders = rawVal.([]string)
-	}
-	var allowedResponseHeaders []string
-	if rawVal, ok := re.MountEntry.SynthesizedConfigCache.Load("allowed_response_headers"); ok {
-		allowedResponseHeaders = rawVal.([]string)
-	}
+	config := re.MountEntry.GetCachedConfig()
 
-	if len(passthroughRequestHeaders) > 0 {
-		req.Headers = filteredHeaders(headers, passthroughRequestHeaders, deniedPassthroughRequestHeaders)
+	// Filter and add passthrough headers to the backend
+	if len(config.PassthroughRequestHeaders) > 0 {
+		req.Headers = filteredHeaders(headers, config.PassthroughRequestHeaders, deniedPassthroughRequestHeaders)
 	}
 
 	// Cache the wrap info of the request
@@ -975,8 +968,8 @@ func (r *Router) routeCommon(ctx context.Context, req *logical.Request, existenc
 	} else {
 		resp, err := re.Backend.HandleRequest(ctx, req)
 		if resp != nil {
-			if len(allowedResponseHeaders) > 0 {
-				resp.Headers = filteredHeaders(resp.Headers, allowedResponseHeaders, nil)
+			if len(config.AllowedResponseHeaders) > 0 {
+				resp.Headers = filteredHeaders(resp.Headers, config.AllowedResponseHeaders, nil)
 			} else {
 				resp.Headers = nil
 			}

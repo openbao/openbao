@@ -1,0 +1,3 @@
+```release-note:bug
+ui: Paginate the secrets engines list so the page no longer slows down with many mounts.
+```

@@ -14,6 +14,8 @@ import (
 	"github.com/openbao/openbao/v2/internal/helper/benchhelpers"
 	"github.com/openbao/openbao/v2/internal/helper/identity/mfa"
 	"github.com/openbao/openbao/v2/internal/helper/namespace"
+	"github.com/openbao/openbao/v2/internal/helper/testhelpers/corehelpers"
+	"github.com/openbao/openbao/v2/internal/physical/inmem"
 	be "github.com/openbao/openbao/v2/internal/vault/backend"
 	"github.com/openbao/openbao/v2/internal/vault/barrier"
 	ident "github.com/openbao/openbao/v2/internal/vault/identity"
@@ -2229,4 +2231,149 @@ func TestNamespaceStore_UnsealRollbackOnFailure(t *testing.T) {
 			}
 		})
 	}
+}
+
+func TestNamespaceStore_UnsealNested(t *testing.T) {
+	t.Parallel()
+
+	setup := func(t *testing.T, c *Core, rootToken string) (map[string]*namespace.Namespace, [][]byte, [][]byte) {
+		t.Helper()
+
+		namespaces := map[string]*namespace.Namespace{
+			"parent/":                  {Path: "parent/"},
+			"parent/sealable-child/":   {Path: "parent/sealable-child/"},
+			"parent/unsealable-child/": {Path: "parent/unsealable-child/"},
+			"parent/sealable-child/unsealable-grandchild/":   {Path: "parent/sealable-child/unsealable-grandchild/"},
+			"parent/unsealable-child/unsealable-grandchild/": {Path: "parent/unsealable-child/unsealable-grandchild/"},
+		}
+
+		parentKeys := TestCoreCreateUnsealedNamespaces(t, c, namespaces["parent/"])["parent/"]
+		childKeys := TestCoreCreateUnsealedNamespaces(t, c, namespaces["parent/sealable-child/"])["parent/sealable-child/"]
+		TestCoreCreateNamespaces(
+			t, c,
+			namespaces["parent/unsealable-child/"],
+			namespaces["parent/sealable-child/unsealable-grandchild/"],
+			namespaces["parent/unsealable-child/unsealable-grandchild/"],
+		)
+
+		for _, ns := range namespaces {
+			me := &routing.MountEntry{
+				Table: routing.MountTableType,
+				Path:  "foo",
+				Type:  "kv",
+			}
+			nsCtx := namespace.ContextWithNamespace(t.Context(), ns)
+			require.NoError(t, c.mount(nsCtx, me))
+
+			req := &logical.Request{
+				Operation: logical.UpdateOperation,
+				Path:      "foo/bar",
+				Data: map[string]any{
+					"nsPath": ns.Path,
+				},
+				ClientToken: rootToken,
+			}
+			resp, err := c.HandleRequest(nsCtx, req)
+			require.NoError(t, err)
+			require.False(t, resp.IsError())
+		}
+
+		return namespaces, parentKeys, childKeys
+	}
+
+	unsealNamespace := func(t *testing.T, c *Core, ns *namespace.Namespace, keys [][]byte) {
+		t.Helper()
+
+		for _, key := range keys {
+			unsealed, err := TestNamespaceUnseal(c, ns, key)
+			require.NoError(t, err)
+			if unsealed {
+				break
+			}
+		}
+		require.False(t, c.NamespaceSealed(ns))
+	}
+
+	requireSecret := func(t *testing.T, c *Core, rootToken string, ns *namespace.Namespace) {
+		t.Helper()
+
+		req := &logical.Request{
+			Operation:   logical.ReadOperation,
+			Path:        "foo/bar",
+			ClientToken: rootToken,
+		}
+
+		resp, err := c.HandleRequest(namespace.ContextWithNamespace(t.Context(), ns), req)
+		require.NoError(t, err)
+		require.False(t, resp.IsError())
+		require.NotNil(t, resp.Data)
+		require.Equal(t, ns.Path, resp.Data["nsPath"])
+	}
+
+	verifyHierarchy := func(t *testing.T, c *Core, rootToken string, namespaces map[string]*namespace.Namespace, cKeys [][]byte) {
+		t.Helper()
+
+		require.False(t, c.NamespaceSealed(namespaces["parent/"]))
+		requireSecret(t, c, rootToken, namespaces["parent/"])
+		requireSecret(t, c, rootToken, namespaces["parent/unsealable-child/"])
+		requireSecret(t, c, rootToken, namespaces["parent/unsealable-child/unsealable-grandchild/"])
+
+		sealableNs, err := c.namespaceStore.GetNamespaceByPath(namespace.RootContext(t.Context()), "parent/sealable-child/")
+		require.NoError(t, err)
+		require.NotNil(t, sealableNs)
+		require.True(t, c.NamespaceSealed(sealableNs))
+
+		childOfSealedNs, err := c.namespaceStore.GetNamespaceByPath(namespace.RootContext(t.Context()), "parent/sealable-child/unsealable-grandchild/")
+		require.NoError(t, err)
+		require.Nil(t, childOfSealedNs)
+
+		unsealNamespace(t, c, sealableNs, cKeys)
+
+		for nsPath := range namespaces {
+			retrievedNs, err := c.namespaceStore.GetNamespaceByPath(namespace.RootContext(t.Context()), nsPath)
+			require.NoError(t, err)
+			require.NotNil(t, retrievedNs)
+			requireSecret(t, c, rootToken, retrievedNs)
+		}
+	}
+
+	t.Run("after_parent_seal", func(t *testing.T) {
+		c, _, rootToken := TestCoreUnsealed(t)
+		namespaces, pKeys, cKeys := setup(t, c, rootToken)
+
+		parentNs := namespaces["parent/"]
+		require.NoError(t, c.namespaceStore.SealNamespace(namespace.RootContext(t.Context()), parentNs.Path))
+		require.True(t, c.NamespaceSealed(parentNs))
+
+		unsealNamespace(t, c, parentNs, pKeys)
+
+		verifyHierarchy(t, c, rootToken, namespaces, cKeys)
+	})
+
+	t.Run("after_restart", func(t *testing.T) {
+		inm, err := inmem.NewInmem(nil, corehelpers.NewTestLogger(t))
+		require.NoError(t, err)
+		conf := &CoreConfig{
+			Physical: inm,
+		}
+
+		c, rootKeys, rootToken := TestCoreUnsealedWithConfig(t, conf)
+		namespaces, pKeys, cKeys := setup(t, c, rootToken)
+
+		require.NoError(t, c.Shutdown())
+		c = TestCoreWithConfig(t, conf)
+
+		for _, key := range rootKeys {
+			unsealed, err := TestCoreUnseal(c, TestKeyCopy(key))
+			require.NoError(t, err)
+			if unsealed {
+				break
+			}
+		}
+		require.False(t, c.Sealed())
+
+		unsealNamespace(t, c, namespaces["parent/"], pKeys)
+
+		verifyHierarchy(t, c, rootToken, namespaces, cKeys)
+	})
 }

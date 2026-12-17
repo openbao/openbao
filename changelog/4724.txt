@@ -1,0 +1,3 @@
+```release-note:bug
+core: Fix panic in `generate-root` handling when using an expired PGP key.
+```

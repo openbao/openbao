@@ -56,6 +56,10 @@ bao <command> <path> metadata=key1=value1 metadata=key2=value2
 			Type:        framework.TypeCommaStringSlice,
 			Description: "Entity IDs to be assigned as group members.",
 		},
+		"cas": {
+			Type:        framework.TypeInt,
+			Description: "Check-and-set parameter. When set, the write is only applied if it matches the group's current modify_index; use 0 to create a new group.",
+		},
 	}
 }
 
@@ -249,6 +253,19 @@ func (i *IdentityStore) handleGroupUpdateCommon(ctx context.Context, req *logica
 	if group == nil {
 		group = new(identity.Group)
 		newGroup = true
+	}
+
+	// Check-and-set: when supplied, only apply the write if the cas value
+	// matches the group's current modify index, which is 0 when the group
+	// does not exist yet. This follows the same convention as the KV v2
+	// store and lets concurrent writers detect stale updates; a failed
+	// check leaves the group unchanged. All callers hold the group lock,
+	// so this check and the upsert below are atomic.
+	if casRaw, ok := d.GetOk("cas"); ok {
+		cas := casRaw.(int)
+		if cas < 0 || uint64(cas) != group.ModifyIndex {
+			return logical.ErrorResponse("check-and-set parameter did not match the current modify index"), nil
+		}
 	}
 
 	// Update the policies if supplied

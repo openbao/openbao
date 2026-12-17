@@ -1454,3 +1454,134 @@ func TestIdentityStore_GroupCycleDetection(t *testing.T) {
 		t.Fatalf("expected update to group %q to fail due to cycle, resp: %#v", group3Id, resp)
 	}
 }
+
+func TestIdentityStore_GroupsCAS(t *testing.T) {
+	ctx := namespace.RootContext(t.Context())
+	is, _, _ := testIdentityStoreWithAppRoleAuth(ctx, t)
+
+	// Creating a group with a matching check-and-set value of 0 must succeed.
+	resp, err := is.HandleRequest(ctx, &logical.Request{
+		Operation: logical.UpdateOperation,
+		Path:      "group",
+		Data: map[string]any{
+			"name": "casgroup",
+			"cas":  0,
+		},
+	})
+	if err != nil || (resp != nil && resp.IsError()) {
+		t.Fatalf("bad: resp: %#v, err: %v", resp, err)
+	}
+	groupID := resp.Data["id"].(string)
+
+	// Read the group and note its modify index.
+	resp, err = is.HandleRequest(ctx, &logical.Request{
+		Operation: logical.ReadOperation,
+		Path:      "group/id/" + groupID,
+	})
+	if err != nil || (resp != nil && resp.IsError()) {
+		t.Fatalf("bad: resp: %#v, err: %v", resp, err)
+	}
+	modifyIndex := resp.Data["modify_index"].(uint64)
+	if modifyIndex == 0 {
+		t.Fatalf("expected a non-zero modify index, got %d", modifyIndex)
+	}
+
+	// Creating a group with a check-and-set value that can never match the
+	// modify index of a new group must fail.
+	resp, err = is.HandleRequest(ctx, &logical.Request{
+		Operation: logical.UpdateOperation,
+		Path:      "group",
+		Data: map[string]any{
+			"name": "casgroup2",
+			"cas":  modifyIndex,
+		},
+	})
+	if err != nil {
+		t.Fatalf("bad: err: %v", err)
+	}
+	if resp == nil || !resp.IsError() {
+		t.Fatalf("expected an error creating a group with a stale cas value, resp: %#v", resp)
+	}
+
+	// Updating the group with the current modify index must succeed and
+	// bump the index.
+	resp, err = is.HandleRequest(ctx, &logical.Request{
+		Operation: logical.UpdateOperation,
+		Path:      "group/id/" + groupID,
+		Data: map[string]any{
+			"policies": "policy1",
+			"cas":      modifyIndex,
+		},
+	})
+	if err != nil || (resp != nil && resp.IsError()) {
+		t.Fatalf("bad: resp: %#v, err: %v", resp, err)
+	}
+
+	resp, err = is.HandleRequest(ctx, &logical.Request{
+		Operation: logical.ReadOperation,
+		Path:      "group/id/" + groupID,
+	})
+	if err != nil || (resp != nil && resp.IsError()) {
+		t.Fatalf("bad: resp: %#v, err: %v", resp, err)
+	}
+	newModifyIndex := resp.Data["modify_index"].(uint64)
+	if newModifyIndex != modifyIndex+1 {
+		t.Fatalf("expected modify index %d, got %d", modifyIndex+1, newModifyIndex)
+	}
+
+	// A stale writer using the old modify index must fail and leave the
+	// group unchanged.
+	resp, err = is.HandleRequest(ctx, &logical.Request{
+		Operation: logical.UpdateOperation,
+		Path:      "group/id/" + groupID,
+		Data: map[string]any{
+			"policies": "stalepolicy",
+			"cas":      modifyIndex,
+		},
+	})
+	if err != nil {
+		t.Fatalf("bad: err: %v", err)
+	}
+	if resp == nil || !resp.IsError() {
+		t.Fatalf("expected an error updating a group with a stale cas value, resp: %#v", resp)
+	}
+
+	resp, err = is.HandleRequest(ctx, &logical.Request{
+		Operation: logical.ReadOperation,
+		Path:      "group/id/" + groupID,
+	})
+	if err != nil || (resp != nil && resp.IsError()) {
+		t.Fatalf("bad: resp: %#v, err: %v", resp, err)
+	}
+	if policies := resp.Data["policies"].([]string); len(policies) != 1 || policies[0] != "policy1" {
+		t.Fatalf("expected the group to be unchanged by the stale write, got policies %v", policies)
+	}
+
+	// Writes without a check-and-set value must continue to work.
+	resp, err = is.HandleRequest(ctx, &logical.Request{
+		Operation: logical.UpdateOperation,
+		Path:      "group/id/" + groupID,
+		Data: map[string]any{
+			"policies": "policy2",
+		},
+	})
+	if err != nil || (resp != nil && resp.IsError()) {
+		t.Fatalf("bad: resp: %#v, err: %v", resp, err)
+	}
+
+	// Updating with a check-and-set value that cannot match any modify
+	// index must fail.
+	resp, err = is.HandleRequest(ctx, &logical.Request{
+		Operation: logical.UpdateOperation,
+		Path:      "group/id/" + groupID,
+		Data: map[string]any{
+			"cas": -1,
+		},
+	})
+	if err != nil {
+		t.Fatalf("bad: err: %v", err)
+	}
+	if resp == nil || !resp.IsError() {
+		t.Fatalf("expected an error updating a group with a negative cas value, resp: %#v", resp)
+	}
+}

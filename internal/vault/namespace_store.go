@@ -19,7 +19,7 @@ import (
 	metrics "github.com/hashicorp/go-metrics/compat"
 	"github.com/hashicorp/go-multierror"
 	"github.com/hashicorp/go-secure-stdlib/base62"
-	uuid "github.com/hashicorp/go-uuid"
+	"github.com/hashicorp/go-uuid"
 	"github.com/openbao/openbao/sdk/v2/logical"
 	"github.com/openbao/openbao/v2/internal/helper/fairshare"
 	"github.com/openbao/openbao/v2/internal/helper/namespace"
@@ -187,7 +187,7 @@ func (ns *NamespaceStore) loadNamespacesLocked(ctx context.Context) error {
 	}
 
 	if err := logical.WithTransaction(ctx, ns.storage, func(s logical.Storage) error {
-		return ns.loadNamespacesRecursive(ctx, s, s, loadNamespaceInsert)
+		return ns.loadNamespacesRecursive(ctx, ns.core.barrier, s, loadNamespaceInsert)
 	}); err != nil {
 		return err
 	}
@@ -204,7 +204,9 @@ func (ns *NamespaceStore) loadNamespacesLocked(ctx context.Context) error {
 // recursing into the respective namespace store views of any discovered namespaces
 // to load an entire namespace tree.
 func (ns *NamespaceStore) loadNamespacesRecursive(
-	ctx context.Context, barrier, view logical.Storage,
+	ctx context.Context,
+	encryptor barrier.Encryptor,
+	view logical.Storage,
 	callback func(*namespace.Namespace) error,
 ) error {
 	return logical.HandleListPage(ctx, view, namespaceStoreSubPath, 100, func(page int, index int, entry string) (bool, error) {
@@ -224,27 +226,49 @@ func (ns *NamespaceStore) loadNamespacesRecursive(
 
 		namespace.Locked = namespace.UnlockKey != ""
 
-		if err := callback(&namespace); err != nil {
-			return false, err
-		}
-
-		childView := NamespaceScopedView(barrier, &namespace)
+		// Create a view based on core.physical, since namespace data is stored at the
+		// path "/core/namespaces". The data itself is decrypted by the parent namespace.
+		nsPath := NamespaceStoragePathPrefix(&namespace)
+		nsView := logical.NewStorageView(logical.NewLogicalStorage(ns.core.physical), nsPath)
 
 		// Check if this namespace has a seal config, i.e., it is a sealable
 		// namespace. In that case, we can stop recursing this branch as the
 		// namespace isn't unsealed yet, as we would not be able to read any
 		// children.
-		if sealConfigEntry, err := childView.Get(ctx, barrierSealConfigPath); err != nil {
+		sealConfigEntry, err := nsView.Get(ctx, barrierSealConfigPath)
+		if err != nil {
 			return false, fmt.Errorf("failed to read seal config entry for namespace %s: %w", namespace.ID, err)
 		} else if sealConfigEntry != nil {
+			// The current namespace contains a nested sealable namespace.
+			// Add it to sealManager and stop traversal, as an unseal
+			// is required to proceed.
+			sealConfigEntry.Value, err = encryptor.Decrypt(ctx, path.Join(nsPath, barrierSealConfigPath), sealConfigEntry.Value)
+			if err != nil {
+				return false, fmt.Errorf("failed to decrypt seal config entry for namespace %s: %w", namespace.ID, err)
+			}
+
 			var sealConfig SealConfig
 			if err := sealConfigEntry.DecodeJSON(&sealConfig); err != nil {
 				return false, fmt.Errorf("failed to decode seal config entry for namespace %s: %w", namespace.ID, err)
 			}
-			return true, ns.core.sealManager.SetSeal(ctx, &sealConfig, &namespace, false)
+
+			if err = ns.core.sealManager.SetSeal(ctx, &sealConfig, &namespace, false); err != nil {
+				return false, fmt.Errorf("failed to set seal config for namespace %s: %w", namespace.ID, err)
+			}
 		}
 
-		if err := ns.loadNamespacesRecursive(ctx, barrier, childView, callback); err != nil {
+		// The callback must be invoked after "SetSeal" has been set; otherwise, a
+		// child namespace might be added to the array intended for post-unseal execution.
+		if err = callback(&namespace); err != nil {
+			return false, err
+		}
+
+		if sealConfigEntry != nil {
+			return true, nil
+		}
+
+		// The "encryptor" is not being updated because we can only load its child namespaces.
+		if err := ns.loadNamespacesRecursive(ctx, encryptor, logical.NewStorageView(view, nsPath), callback); err != nil {
 			return false, err
 		}
 
@@ -1122,9 +1146,16 @@ func (ns *NamespaceStore) unsealNamespace(ctx context.Context, namespaceToUnseal
 		ns.namespacesByUUID[namespaceToUnseal.UUID] = namespaceToUnseal
 		ns.namespacesByAccessor[namespaceToUnseal.ID] = namespaceToUnseal
 
+		if namespaceToUnseal.Path == "ns2/" {
+			fmt.Print()
+		}
+
+		// The Encryptor will always be found within the sealManager,
+		// because we perform an unseal operation prior to loading.
+		encryptor := ns.core.sealManager.NamespaceBarrier(namespaceToUnseal.Path)
 		nsStorage := ns.core.NamespaceView(namespaceToUnseal)
 		return logical.WithTransaction(ctx, nsStorage, func(s logical.Storage) error {
-			return ns.loadNamespacesRecursive(ctx, s, s, func(newNs *namespace.Namespace) error {
+			return ns.loadNamespacesRecursive(ctx, encryptor, s, func(newNs *namespace.Namespace) error {
 				if _, ok := ns.namespacesByUUID[newNs.UUID]; ok {
 					return fmt.Errorf("namespace with UUID %q is not unique in storage", newNs.UUID)
 				}

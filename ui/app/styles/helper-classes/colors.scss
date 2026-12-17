@@ -69,7 +69,7 @@ select.has-error-border {
 }
 
 .has-text-interactive {
-  color: $interactive !important;
+  color: var(--interactive-fg) !important;
 }
 
 .has-text-success {

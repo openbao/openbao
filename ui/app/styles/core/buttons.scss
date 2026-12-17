@@ -107,11 +107,11 @@
     background-color: transparent;
     border-color: transparent;
     box-shadow: none;
-    color: $interactive;
+    color: var(--interactive-fg);
     text-decoration: none;
 
     &:hover {
-      color: $interactive-500;
+      color: var(--interactive-fg);
       background-color: $grey-lightest;
     }
   }
@@ -142,7 +142,7 @@
   &.is-link {
     background-color: transparent;
     border-color: transparent;
-    color: $interactive;
+    color: var(--interactive-fg);
     text-decoration: none;
     font-weight: $font-weight-semibold;
     box-shadow: none;
@@ -196,14 +196,14 @@
     // is-primary.is-outlined the only is-outlined buttons are primary.
     &.is-outlined {
       background-color: transparent;
-      border-color: $interactive;
-      color: $interactive;
+      border-color: var(--interactive-fg);
+      color: var(--interactive-fg);
 
       &:hover,
       &:focus {
         background-color: transparent;
         border-color: color.adjust($interactive, $lightness: -10%, $space: hsl);
-        color: $interactive;
+        color: var(--interactive-fg);
       }
 
       &:active,
@@ -291,7 +291,7 @@
   border: 1px solid $grey-light;
   border-radius: $radius;
   box-shadow: none;
-  color: $interactive;
+  color: var(--interactive-fg);
   display: flex;
   height: auto;
   line-height: 1.2;

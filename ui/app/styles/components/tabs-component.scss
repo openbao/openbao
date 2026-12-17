@@ -31,26 +31,26 @@
       }
       &.active,
       &.active .tab {
-        border-color: $interactive;
-        color: $interactive;
+        border-color: var(--interactive-fg);
+        color: var(--interactive-fg);
       }
     }
     li {
       // solves for tools -> sub-tabs like "Unwrap data" -> "Data"
       &.is-active {
-        border-bottom: 2px solid $interactive;
-        color: $interactive;
+        border-bottom: 2px solid var(--interactive-fg);
+        color: var(--interactive-fg);
 
         > button {
-          color: $interactive;
+          color: var(--interactive-fg);
         }
       }
       // solves for tabs on auth mounts & secrets engines
       > a {
         &.active {
-          color: $interactive;
+          color: var(--interactive-fg);
           background-color: transparent;
-          border-bottom: 2px solid $interactive;
+          border-bottom: 2px solid var(--interactive-fg);
         }
       }
     }
@@ -63,8 +63,8 @@
     &.active a,
     &.is-active a,
     &.active .tab {
-      border-color: $interactive;
-      color: $interactive;
+      border-color: var(--interactive-fg);
+      color: var(--interactive-fg);
     }
   }
   // important for auth tabs in active state, otherwise the border-bottom will not show.

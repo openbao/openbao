@@ -4,7 +4,7 @@
  */
 
 .doc-link {
-  color: $interactive;
+  color: var(--interactive-fg);
   text-decoration: none;
   font-weight: $font-weight-semibold;
   &:hover {

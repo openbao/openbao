@@ -85,7 +85,7 @@
     &:focus,
     &:hover,
     &:focus:not(:active) {
-      color: $interactive;
+      color: var(--interactive-fg);
       border: 0;
       box-shadow: none;
     }

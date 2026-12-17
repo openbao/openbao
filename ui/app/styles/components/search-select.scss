@@ -107,7 +107,7 @@ div > .ember-power-select-options {
 
     &:hover,
     &:focus {
-      color: $interactive;
+      color: var(--interactive-fg);
     }
   }
 }
@@ -141,6 +141,6 @@ div > .ember-power-select-options {
 
 .ember-power-select-search-input:focus,
 .ember-power-select-search-input:focus-visible {
-  outline: 1px solid $interactive;
+  outline: 1px solid var(--interactive-fg);
   outline-offset: -1px;
 }

@@ -17,6 +17,7 @@
   --token-side-nav-color-surface-primary: #242526;
   --token-side-nav-color-foreground-primary: #e3e3e3;
   --token-side-nav-color-foreground-strong: #ffffff;
+  --token-side-nav-color-surface-interactive-hover: #283b35; // hover quieter than the active item, like in light mode
 
   //  Text, links, surfaces for HDS components
   --token-color-foreground-strong: #ffffff;
@@ -29,6 +30,8 @@
   --token-color-surface-faint: #242526;
   --token-color-surface-strong: #2e2f31;
   --token-color-border-primary: rgba(255, 255, 255, 0.12);
+
+  --interactive-fg: #79c0ab; // Light green for dark mode
 
   // Recolor CSS classes directly
   // Page title
@@ -530,6 +533,17 @@
   // Confirm overlay in menus
   .confirm-action-message {
     background-color: #2a2b2e;
+  }
+
+  // Tabs on hover
+  .tabs ul a:hover {
+    background-color: #2a2b2e;
+    color: #e3e3e3;
+  }
+
+  // Active tab remains highlighted on hover
+  .tabs ul a.active:hover {
+    color: var(--interactive-fg);
   }
 }
 

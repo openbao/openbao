@@ -34,7 +34,8 @@
   --token-side-nav-color-surface-interactive-hover: #4f8c77; /* Hover state */
   --token-side-nav-color-surface-interactive-active: #275547; /* Active state */
 
-  accent-color: #336d5c; /* */
+  accent-color: #336d5c;
+  --interactive-fg: #{$interactive};
 }
 
 @import './dark-theme';

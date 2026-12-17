@@ -254,6 +254,52 @@ func TestQuotas_RateLimit_DupPath(t *testing.T) {
 	}
 }
 
+func TestQuotas_RateLimitQuota_GroupBy(t *testing.T) {
+	conf, opts := teststorage.ClusterSetup(coreConfig, nil, nil)
+	opts.NoDefaultQuotas = true
+	opts.RequestResponseCallback = schema.ResponseValidatingCallback(t)
+	cluster := vault.NewTestCluster(t, conf, opts)
+	cluster.Start()
+	defer cluster.Cleanup()
+	core := cluster.Cores[0].Core
+	client := cluster.Cores[0].Client
+	vault.TestWaitActive(t, core)
+
+	// An unknown grouping mode is rejected.
+	_, err := client.Logical().Write("sys/quotas/rate-limit/rlq-invalid", map[string]any{
+		"rate":     10,
+		"path":     "",
+		"group_by": "entity",
+	})
+	require.Error(t, err)
+
+	// A collective quota persists and reads back its grouping mode.
+	_, err = client.Logical().Write("sys/quotas/rate-limit/rlq-none", map[string]any{
+		"rate":     10,
+		"path":     "",
+		"interval": "1h",
+		"group_by": "none",
+	})
+	require.NoError(t, err)
+
+	s, err := client.Logical().Read("sys/quotas/rate-limit/rlq-none")
+	require.NoError(t, err)
+	require.NotEmpty(t, s.Data)
+	require.Equal(t, "none", s.Data["group_by"])
+
+	// Omitting group_by keeps the default per-client-address grouping.
+	_, err = client.Logical().Write("sys/quotas/rate-limit/rlq-default", map[string]any{
+		"rate": 10,
+		"path": "",
+	})
+	require.NoError(t, err)
+
+	s, err = client.Logical().Read("sys/quotas/rate-limit/rlq-default")
+	require.NoError(t, err)
+	require.NotEmpty(t, s.Data)
+	require.Equal(t, "ip", s.Data["group_by"])
+}
+
 func TestQuotas_RateLimitQuota_ExemptPaths(t *testing.T) {
 	conf, opts := teststorage.ClusterSetup(coreConfig, nil, nil)
 	opts.NoDefaultQuotas = true

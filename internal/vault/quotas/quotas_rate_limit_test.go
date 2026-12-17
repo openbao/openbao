@@ -16,6 +16,7 @@ import (
 	log "github.com/hashicorp/go-hclog"
 	"github.com/openbao/openbao/sdk/v2/helper/logging"
 	"github.com/openbao/openbao/v2/internal/helper/metricsutil"
+	"github.com/sethvargo/go-limiter/httplimit"
 	"github.com/stretchr/testify/require"
 )
 
@@ -233,4 +234,115 @@ func TestRateLimitQuota_Update(t *testing.T) {
 		require.Nil(t, quota.close(t.Context()))
 		synctest.Wait()
 	})
+}
+
+func TestRateLimitQuota_Allow_GroupByNone(t *testing.T) {
+	rlq := &RateLimitQuota{
+		Name:          "test-rate-limiter-collective",
+		Type:          TypeRateLimit,
+		NamespacePath: "qa",
+		MountPath:     "/foo/bar",
+		Rate:          2,
+		Interval:      time.Hour,
+		GroupBy:       GroupByNone,
+
+		// override values to lower durations for testing purposes
+		purgeInterval: 10 * time.Second,
+		staleAge:      10 * time.Second,
+	}
+
+	require.NoError(t, rlq.initialize(logging.NewVaultLogger(log.Trace), metricsutil.BlackholeSink()))
+	defer func() {
+		_ = rlq.close(t.Context())
+	}()
+
+	// With GroupByNone, all matching requests share a single collective
+	// bucket regardless of the client address: two requests from different
+	// addresses exhaust the bucket and a third address is denied too.
+	for _, addr := range []string{"10.0.0.1", "10.0.0.2"} {
+		resp, err := rlq.allow(t.Context(), &Request{ClientAddress: addr})
+		require.NoError(t, err)
+		require.Truef(t, resp.Allowed, "expected request from %s to be allowed", addr)
+	}
+
+	resp, err := rlq.allow(t.Context(), &Request{ClientAddress: "10.0.0.3"})
+	require.NoError(t, err)
+	require.False(t, resp.Allowed, "expected request from a third address to be denied by the collective bucket")
+}
+
+func TestRateLimitQuota_Allow_GroupByNone_WithBlock(t *testing.T) {
+	rlq := &RateLimitQuota{
+		Name:          "test-rate-limiter-collective-block",
+		Type:          TypeRateLimit,
+		NamespacePath: "qa",
+		MountPath:     "/foo/bar",
+		Rate:          1,
+		Interval:      time.Hour,
+		BlockInterval: time.Minute,
+		GroupBy:       GroupByNone,
+
+		// override values to lower durations for testing purposes
+		purgeInterval: 10 * time.Second,
+		staleAge:      10 * time.Second,
+	}
+
+	require.NoError(t, rlq.initialize(logging.NewVaultLogger(log.Trace), metricsutil.BlackholeSink()))
+	defer func() {
+		_ = rlq.close(t.Context())
+	}()
+	require.True(t, rlq.getPurgeBlocked())
+
+	resp, err := rlq.allow(t.Context(), &Request{ClientAddress: "10.0.0.1"})
+	require.NoError(t, err)
+	require.True(t, resp.Allowed)
+
+	// The next request exhausts the collective bucket and blocks the shared
+	// key, so a third address is denied by the block rather than getting a
+	// fresh per-address bucket.
+	resp, err = rlq.allow(t.Context(), &Request{ClientAddress: "10.0.0.2"})
+	require.NoError(t, err)
+	require.False(t, resp.Allowed)
+	require.Equal(t, 1, rlq.numBlockedClients())
+
+	resp, err = rlq.allow(t.Context(), &Request{ClientAddress: "10.0.0.3"})
+	require.NoError(t, err)
+	require.False(t, resp.Allowed)
+	require.NotEmpty(t, resp.Headers[httplimit.HeaderRetryAfter])
+}
+
+func TestRateLimitQuota_Allow_GroupByIp(t *testing.T) {
+	for _, groupBy := range []GroupBy{"", GroupByIp} {
+		t.Run("group_by="+string(groupBy), func(t *testing.T) {
+			rlq := &RateLimitQuota{
+				Name:          "test-rate-limiter-per-address",
+				Type:          TypeRateLimit,
+				NamespacePath: "qa",
+				MountPath:     "/foo/bar",
+				Rate:          1,
+				Interval:      time.Hour,
+				GroupBy:       groupBy,
+
+				// override values to lower durations for testing purposes
+				purgeInterval: 10 * time.Second,
+				staleAge:      10 * time.Second,
+			}
+
+			require.NoError(t, rlq.initialize(logging.NewVaultLogger(log.Trace), metricsutil.BlackholeSink()))
+			defer func() {
+				_ = rlq.close(t.Context())
+			}()
+
+			// The default and explicit per-address grouping both give every
+			// client its own bucket.
+			for _, addr := range []string{"10.0.0.1", "10.0.0.2"} {
+				resp, err := rlq.allow(t.Context(), &Request{ClientAddress: addr})
+				require.NoError(t, err)
+				require.Truef(t, resp.Allowed, "expected first request from %s to be allowed", addr)
+			}
+
+			resp, err := rlq.allow(t.Context(), &Request{ClientAddress: "10.0.0.1"})
+			require.NoError(t, err)
+			require.False(t, resp.Allowed, "expected second request from the same address to be denied")
+		})
+	}
 }

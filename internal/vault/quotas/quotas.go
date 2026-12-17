@@ -32,6 +32,21 @@ func quotaTypes() []string {
 	}
 }
 
+// GroupBy is the attribute by which a rate limit quota groups the requests it
+// applies to.
+type GroupBy string
+
+const (
+	// GroupByIp groups the requests matching a rate limit quota by the client
+	// IP address, so every client gets its own bucket. It is the default,
+	// preserving the behavior from before the group_by field existed.
+	GroupByIp = "ip"
+
+	// GroupByNone groups all requests matching a rate limit quota into a
+	// single collective bucket, regardless of the client IP address.
+	GroupByNone = "none"
+)
+
 // LeaseAction is the action taken by the expiration manager on the lease. The
 // quota manager will use this information to update the lease path cache and
 // updating counters for relevant quota rules.

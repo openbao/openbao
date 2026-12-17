@@ -154,6 +154,13 @@ from any further requests until after the 'block_interval' has elapsed.`,
 					Description: `If set to true, child namespaces will use this quota, unless another more specific
 quota exists. Can only be set on namespace quotas. A quota on the root namespace will by default be inheritable.`,
 				},
+				"group_by": {
+					Type:        framework.TypeString,
+					Default:     quotas.GroupByIp,
+					Description: `Grouping mode for the quota's request buckets. One of "ip" (default; each client
+IP address gets its own bucket) or "none" (all matching requests share a single
+collective bucket).`,
+				},
 			},
 			Operations: map[logical.Operation]framework.OperationHandler{
 				logical.UpdateOperation: &framework.PathOperation{
@@ -206,6 +213,10 @@ quota exists. Can only be set on namespace quotas. A quota on the root namespace
 								},
 								"inheritable": {
 									Type:     framework.TypeBool,
+									Required: true,
+								},
+								"group_by": {
+									Type:     framework.TypeString,
 									Required: true,
 								},
 							},
@@ -309,6 +320,17 @@ func (b *SystemBackend) handleRateLimitQuotasUpdate() framework.OperationFunc {
 			return logical.ErrorResponse("'block' is invalid"), nil
 		}
 
+		groupBy := quotas.GroupBy(d.Get("group_by").(string))
+		switch groupBy {
+		case "":
+			// Quotas written before group_by existed read back an empty
+			// value; treat it as the default.
+			groupBy = quotas.GroupByIp
+		case quotas.GroupByIp, quotas.GroupByNone:
+		default:
+			return logical.ErrorResponse("invalid grouping mode %q", groupBy), nil
+		}
+
 		mountPath := sanitizePath(d.Get("path").(string))
 		ns, mountPath := b.Core.namespaceStore.GetNamespaceByLongestPrefix(ctx, mountPath)
 
@@ -371,6 +393,7 @@ func (b *SystemBackend) handleRateLimitQuotasUpdate() framework.OperationFunc {
 		switch quota {
 		case nil:
 			quota = quotas.NewRateLimitQuota(name, ns.Path, mountPath, pathSuffix, role, rate, interval, blockInterval, inheritable)
+			quota.(*quotas.RateLimitQuota).GroupBy = groupBy
 		default:
 			// Re-inserting the already indexed object in memdb might cause problems.
 			// So, clone the object. See https://github.com/hashicorp/go-memdb/issues/76.
@@ -383,6 +406,7 @@ func (b *SystemBackend) handleRateLimitQuotasUpdate() framework.OperationFunc {
 			rlq.Interval = interval
 			rlq.BlockInterval = blockInterval
 			rlq.Inheritable = inheritable
+			rlq.GroupBy = groupBy
 			quota = rlq
 		}
 
@@ -432,6 +456,7 @@ func (b *SystemBackend) handleRateLimitQuotasRead() framework.OperationFunc {
 			"interval":       int(rlq.Interval.Seconds()),
 			"block_interval": int(rlq.BlockInterval.Seconds()),
 			"inheritable":    rlq.Inheritable,
+			"group_by":       string(rlq.GroupBy),
 		}
 
 		return &logical.Response{
@@ -467,8 +492,8 @@ var quotasHelp = map[string][2]string{
 mount.`,
 		`A rate limit quota will enforce API rate limiting in a specified interval. A
 rate limit quota can be created at the root level or defined on a namespace or
-mount by specifying a 'path'. The rate limiter is applied to each unique client
-IP address.`,
+mount by specifying a 'path'. Requests are grouped into buckets by client IP
+address by default; see 'group_by' for the available grouping modes.`,
 	},
 	"rate-limit-list": {
 		"Lists the names of all the rate limit quotas.",

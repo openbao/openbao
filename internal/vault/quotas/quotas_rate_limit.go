@@ -76,6 +76,10 @@ type RateLimitQuota struct {
 	// namespaces.
 	Inheritable bool `json:"inheritable"`
 
+	// GroupBy is the attribute by which the quota groups the requests it
+	// applies to. An empty value is equivalent to GroupByIp.
+	GroupBy GroupBy `json:"group_by"`
+
 	lock                *sync.RWMutex
 	store               limiter.Store
 	logger              log.Logger
@@ -128,6 +132,7 @@ func (q *RateLimitQuota) Clone() Quota {
 		Rate:          q.Rate,
 		Interval:      q.Interval,
 		Inheritable:   q.Inheritable,
+		GroupBy:       q.GroupBy,
 	}
 	return rlq
 }
@@ -284,8 +289,10 @@ func (rlq *RateLimitQuota) IsInheritable() bool {
 
 // allow decides if the request is allowed by the quota. An error will be
 // returned if the request ID or address is empty. If the path is exempt, the
-// quota will not be evaluated. Otherwise, the client rate limiter is retrieved
-// by address and the rate limit quota is checked against that limiter.
+// quota will not be evaluated. Otherwise, the rate limiter bucket is retrieved
+// for the quota's grouping attribute (the client address by default, or a
+// single collective bucket when grouping by none) and the rate limit quota is
+// checked against that bucket.
 func (rlq *RateLimitQuota) allow(ctx context.Context, req *Request) (Response, error) {
 	resp := Response{
 		Headers: make(map[string]string),
@@ -293,6 +300,16 @@ func (rlq *RateLimitQuota) allow(ctx context.Context, req *Request) (Response, e
 
 	if req.ClientAddress == "" {
 		return resp, errors.New("missing request client address in quota request")
+	}
+
+	// The rate limiter and blocked-client maps are keyed by the quota's
+	// grouping attribute: the client address by default, or the quota ID so
+	// that all matching requests share one collective bucket when grouping
+	// by none. Anything unset or unrecognized falls back to per-address
+	// grouping for backwards compatibility with previously stored quotas.
+	key := req.ClientAddress
+	if rlq.GroupBy == GroupByNone {
+		key = rlq.quotaID()
 	}
 
 	var retryAfter string
@@ -309,11 +326,11 @@ func (rlq *RateLimitQuota) allow(ctx context.Context, req *Request) (Response, e
 	// of purging blocked clients may not yield a false negative. In other words,
 	// a client may no longer be considered blocked whereas the purging interval
 	// has yet to run.
-	if v, ok := rlq.blockedClients.Load(req.ClientAddress); ok {
+	if v, ok := rlq.blockedClients.Load(key); ok {
 		blockedAt := v.(time.Time)
 		if time.Since(blockedAt) >= rlq.BlockInterval {
 			// allow the request and remove the blocked client
-			rlq.blockedClients.Delete(req.ClientAddress)
+			rlq.blockedClients.Delete(key)
 		} else {
 			// deny the request and return early
 			resp.Allowed = false
@@ -322,7 +339,7 @@ func (rlq *RateLimitQuota) allow(ctx context.Context, req *Request) (Response, e
 		}
 	}
 
-	limit, remaining, reset, allow, err := rlq.store.Take(ctx, req.ClientAddress)
+	limit, remaining, reset, allow, err := rlq.store.Take(ctx, key)
 	if err != nil {
 		return resp, err
 	}
@@ -338,7 +355,7 @@ func (rlq *RateLimitQuota) allow(ctx context.Context, req *Request) (Response, e
 	if !resp.Allowed && rlq.purgeBlocked {
 		blockedAt := time.Now()
 		retryAfter = strconv.Itoa(int(time.Until(blockedAt.Add(rlq.BlockInterval)).Seconds()))
-		rlq.blockedClients.Store(req.ClientAddress, blockedAt)
+		rlq.blockedClients.Store(key, blockedAt)
 	}
 
 	return resp, nil

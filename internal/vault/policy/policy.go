@@ -7,6 +7,7 @@ import (
 	"errors"
 	"fmt"
 	"net/http"
+	"reflect"
 	"strings"
 	"time"
 
@@ -202,6 +203,17 @@ type ControlGroup struct {
 	TTLHCL                   any                  `hcl:"ttl"`
 	Factors                  []ControlGroupFactor `hcl:"-"`
 	SelfAuthorizationAllowed bool                 `hcl:"self_auth_allowed"`
+
+	source controlGroupSource
+}
+
+type controlGroupSource struct {
+	policyName string
+	lineNumber int
+}
+
+func (s controlGroupSource) String() string {
+	return fmt.Sprintf("policy %q line %d", s.policyName, s.lineNumber)
 }
 
 type ControlGroupFactor struct {
@@ -287,12 +299,26 @@ func (p *ACLPermissions) Clone() (*ACLPermissions, error) {
 }
 
 func (cg *ControlGroup) Clone() (*ControlGroup, error) {
+	if cg == nil {
+		return nil, nil
+	}
 	cgCopy, err := copystructure.Copy(cg)
 	if err != nil {
 		return nil, err
 	}
 	ret := cgCopy.(*ControlGroup)
+	ret.source = cg.source
 	return ret, nil
+}
+
+func (cg *ControlGroup) Equal(comp *ControlGroup) bool {
+	a := *cg
+	b := *comp
+	// the source might vary as it stores containing policy information
+	a.source = controlGroupSource{}
+	b.source = controlGroupSource{}
+	// relevant values are compared
+	return reflect.DeepEqual(a, b)
 }
 
 func addGrantingPoliciesToMap(m map[uint32][]logical.PolicyInfo, policy *Policy, capabilitiesBitmap uint32) map[uint32][]logical.PolicyInfo {
@@ -479,6 +505,7 @@ func parsePath(result *Policy, key string, item *ast.ObjectItem, performTemplati
 		if err := hcl.DecodeObject(&cg, item.Val); err != nil {
 			return multierror.Prefix(err, "path control_group:")
 		}
+		cg.source.lineNumber = item.Val.Pos().Line
 		// decode factors in control_group
 		if err := hclutil.WhenHCLKeyPresent(item.Val, "factor", func(factorItem *ast.ObjectItem) error {
 			if err := hclutil.CheckHCLKeys(factorItem.Val, []string{"controlled_capabilities", "identity"}); err != nil {

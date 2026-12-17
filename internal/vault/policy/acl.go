@@ -141,6 +141,10 @@ func NewACL(ctx context.Context, policies []*Policy) (*ACL, error) {
 					return nil, fmt.Errorf("error cloning ACL control group: %w", err)
 				}
 
+				if clonedPerms.ControlGroup != nil {
+					clonedPerms.ControlGroup.source.policyName = policy.Name // TODO: this should be set by the parser
+				}
+
 				switch {
 				case pc.HasSegmentWildcards:
 					a.segmentWildcardPaths[pc.Path] = clonedPerms
@@ -168,7 +172,7 @@ func NewACL(ctx context.Context, policies []*Policy) (*ACL, error) {
 
 			default:
 				// Insert the capabilities in this new policy into the existing
-				// value
+				// value.
 				existingPerms.CapabilitiesBitmap = existingPerms.CapabilitiesBitmap | pc.Permissions.CapabilitiesBitmap
 				existingPerms.GrantingPoliciesMap = addGrantingPoliciesToMap(existingPerms.GrantingPoliciesMap, policy, pc.Permissions.CapabilitiesBitmap)
 			}
@@ -273,6 +277,22 @@ func NewACL(ctx context.Context, policies []*Policy) (*ACL, error) {
 			// list_scan_response_keys_filter_path value wins.
 			if len(pc.Permissions.ResponseKeysFilterPath) > 0 && len(existingPerms.ResponseKeysFilterPath) == 0 {
 				existingPerms.ResponseKeysFilterPath = pc.Permissions.ResponseKeysFilterPath
+			}
+
+			// ControlGroup conflict is an error.
+			if existingPerms.ControlGroup != nil && pc.ControlGroup != nil &&
+				!existingPerms.ControlGroup.Equal(pc.ControlGroup) {
+				source := pc.ControlGroup.source
+				source.policyName = policy.Name // TODO: this should be set by the parser
+				return nil, fmt.Errorf("conflicting control_group permissions for %q: %s conflicts with %s, please resolve", pc.Path, existingPerms.ControlGroup.source, source)
+			}
+			// Otherwise, incoming ControlGroup can supersede.
+			if existingPerms.ControlGroup == nil && pc.ControlGroup != nil {
+				existingPerms.ControlGroup, err = pc.ControlGroup.Clone()
+				if err != nil {
+					return nil, err
+				}
+				existingPerms.ControlGroup.source.policyName = policy.Name // TODO: this should be set by the parser
 			}
 
 		INSERT:

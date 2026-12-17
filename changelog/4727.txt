@@ -1,0 +1,3 @@
+```release-note:improvement
+identity/groups: Add check-and-set support for group writes, allowing writes to fail when the supplied `cas` value does not match the group's current `modify_index`.
+```

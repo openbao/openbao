@@ -63,10 +63,56 @@ path "test/control_group" {
 }
         `
 
+	conflictingControlGroupHCL := `
+# empty lines to test conflict line output
+
+path "test/control_group" {
+        capabilities = ["create", "update"]
+        control_group = {
+                ttl = "48m"
+                factor "other-approval" {
+                        controlled_capabilities = ["update"]
+                        identity = {
+                                group_names = ["other"]
+                                approvals = 1
+                        }
+                }
+                factor "another-factor" {
+                        controlled_capabilities = ["create"]
+                        identity = {
+                                group_names = ["superuser"]
+                                approvals = 1
+                        }
+                }
+        }
+}
+        `
+
+	nonConflictingControlGroupHCL := `
+path "test/control_group" {
+        capabilities = ["create", "update"]
+        control_group = {
+                ttl = "48m"
+                factor "admin-approval" {
+                        controlled_capabilities = ["create"]
+                        identity = {
+                                group_names = ["admin"]
+                                approvals = 1
+                        }
+                }
+        }
+}
+`
+
+	noControlGroupHCL := `
+path "test/control_group" {
+        capabilities = ["create", "update"]
+}
+        `
+
 	policy, err := ParseACLPolicy(ns, controlGroupHCL)
-	if err != nil {
-		t.Fatal(err)
-	}
+	require.NoError(t, err)
+	policy.Name = "my-policy"
 
 	ctx := namespace.ContextWithNamespace(t.Context(), ns)
 	acl, err := NewACL(ctx, []*Policy{policy})
@@ -95,7 +141,48 @@ path "test/control_group" {
 				},
 			},
 		},
+		source: controlGroupSource{
+			policyName: "my-policy",
+			lineNumber: 4,
+		},
 	}
+
+	if !reflect.DeepEqual(expected, cg) {
+		t.Fatalf("bad: ControlGroup; expected: %#v\n actual: %#v\n", expected, cg)
+	}
+
+	// Conflicting ControlGroup will return error.
+	conflictingPolicy, err := ParseACLPolicy(ns, conflictingControlGroupHCL)
+	require.NoError(t, err)
+	conflictingPolicy.Name = "conflict"
+
+	_, err = NewACL(ctx, []*Policy{policy, conflictingPolicy})
+	require.ErrorContains(t, err, `conflicting control_group permissions for "test/control_group": policy "my-policy" line 4 conflicts with policy "conflict" line 6, please resolve`)
+
+	// Identical (nonconflicting) ControlGroup will not return error and policy is returned
+	nonConflictingPolicy, err := ParseACLPolicy(ns, nonConflictingControlGroupHCL)
+	require.NoError(t, err)
+	conflictingPolicy.Name = "nonconflicting"
+
+	acl, err = NewACL(ctx, []*Policy{policy, nonConflictingPolicy})
+	require.NoError(t, err)
+
+	results = acl.AllowOperation(ctx, request, false)
+	cg = results.ControlGroup
+
+	if !reflect.DeepEqual(expected, cg) {
+		t.Fatalf("bad: ControlGroup; expected: %#v\n actual: %#v\n", expected, cg)
+	}
+
+	// ControlGroup will be retained if nil follows non-nil policy.
+	noPolicy, err := ParseACLPolicy(ns, noControlGroupHCL)
+	require.NoError(t, err)
+
+	acl, err = NewACL(ctx, []*Policy{policy, noPolicy})
+	require.NoError(t, err)
+
+	results = acl.AllowOperation(ctx, request, false)
+	cg = results.ControlGroup
 
 	if !reflect.DeepEqual(expected, cg) {
 		t.Fatalf("bad: ControlGroup; expected: %#v\n actual: %#v\n", expected, cg)

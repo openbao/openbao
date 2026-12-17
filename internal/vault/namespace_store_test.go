@@ -2138,3 +2138,107 @@ func TestNamespaceStore_UnsealRollbackOnFailure(t *testing.T) {
 		})
 	}
 }
+
+func TestNamespaceUnsealWithNestedSealableChild(t *testing.T) {
+	t.Run("when parent namespace contains nested sealable namespace", func(t *testing.T) {
+		t.Parallel()
+
+		c, _, _ := TestCoreUnsealed(t)
+		ctx := namespace.RootContext(t.Context())
+
+		ns1 := &namespace.Namespace{Path: "ns1/"}
+		ns2 := &namespace.Namespace{Path: "ns2/"}
+		nsKeys := TestCoreCreateUnsealedNamespaces(t, c, ns1, ns2)
+
+		ns3 := &namespace.Namespace{Path: "ns2/ns3/"}
+		ns3Keys := TestCoreCreateUnsealedNamespaces(t, c, ns3)
+
+		ns4 := &namespace.Namespace{Path: "ns2/ns3/ns4/"}
+		ns4Keys := TestCoreCreateUnsealedNamespaces(t, c, ns4)
+
+
+		require.NoError(t, c.namespaceStore.SealNamespace(ctx, ns2.Path))
+
+		var unsealed bool
+		for _, key := range nsKeys[ns2.Path] {
+			var err error
+			unsealed, err = TestNamespaceUnseal(c, ns2, key)
+			require.NoError(t, err)
+			if unsealed {
+				break
+			}
+		}
+		require.True(t, unsealed)
+
+		require.True(t, c.NamespaceSealed(ns3))
+		unsealed = false
+		for _, key := range ns3Keys[ns3.Path] {
+			var err error
+			unsealed, err = TestNamespaceUnseal(c, ns3, key)
+			require.NoError(t, err)
+			if unsealed {
+				break
+			}
+		}
+		require.True(t, unsealed)
+		require.False(t, c.NamespaceSealed(ns3))
+
+		require.True(t, c.NamespaceSealed(ns4))
+		unsealed = false
+		for _, key := range ns4Keys[ns4.Path] {
+			var err error
+			unsealed, err = TestNamespaceUnseal(c, ns4, key)
+			require.NoError(t, err)
+			if unsealed {
+				break
+			}
+		}
+		require.True(t, unsealed)
+		require.False(t, c.NamespaceSealed(ns4))
+	})
+
+	t.Run("when parent namespace contains nested non-sealable namespace", func(t *testing.T) {
+		t.Parallel()
+
+		c, _, _ := TestCoreUnsealed(t)
+		ctx := namespace.RootContext(t.Context())
+
+		ns1 := &namespace.Namespace{Path: "ns1/"}
+		ns2 := &namespace.Namespace{Path: "ns2/"}
+		nsKeys := TestCoreCreateUnsealedNamespaces(t, c, ns1, ns2)
+
+		ns3 := &namespace.Namespace{Path: "ns2/ns3/"}
+		ns3Keys := TestCoreCreateUnsealedNamespaces(t, c, ns3)
+
+		ns4 := &namespace.Namespace{Path: "ns2/ns3/ns4/"}
+		TestCoreCreateNamespaces(t, c, ns4) // non-sealable namespace
+
+		require.NoError(t, c.namespaceStore.SealNamespace(ctx, "ns2"))
+
+		var unsealed bool
+		for _, key := range nsKeys[ns2.Path] {
+			var err error
+			unsealed, err = TestNamespaceUnseal(c, ns2, key)
+			require.NoError(t, err)
+			if unsealed {
+				break
+			}
+		}
+		require.True(t, unsealed)
+
+		require.True(t, c.NamespaceSealed(ns3))
+		unsealed = false
+		for _, key := range ns3Keys[ns3.Path] {
+			var err error
+			unsealed, err = TestNamespaceUnseal(c, ns3, key)
+			require.NoError(t, err)
+			if unsealed {
+				break
+			}
+		}
+		require.True(t, unsealed)
+
+		require.False(t, c.NamespaceSealed(ns3))
+		require.False(t, c.NamespaceSealed(ns4))
+	})
+}

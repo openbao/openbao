@@ -4,6 +4,7 @@
 package kv
 
 import (
+	"context"
 	"encoding/json"
 	"fmt"
 	"reflect"
@@ -15,6 +16,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	log "github.com/hashicorp/go-hclog"
+	"github.com/openbao/openbao/sdk/v2/helper/locksutil"
 	"github.com/openbao/openbao/sdk/v2/helper/logging"
 	"github.com/openbao/openbao/sdk/v2/logical"
 	"github.com/openbao/openbao/sdk/v2/physical/inmem"
@@ -1590,4 +1592,57 @@ func TestVersionedKV_FailedFirstWrite_SaltPersisted(t *testing.T) {
 	require.NotNil(t, resp)
 	require.False(t, resp.IsError(), "unexpected error response: %#v", resp)
 	require.Equal(t, map[string]any{"value": "good"}, resp.Data["data"])
+}
+
+// lockCheckingStorage fails the test if a read transaction is opened while
+// the key's lock is free, i.e. before the read took it.
+type lockCheckingStorage struct {
+	logical.TransactionalStorage
+	t     *testing.T
+	lock  *locksutil.LockEntry
+	reads int
+}
+
+func (s *lockCheckingStorage) BeginReadOnlyTx(ctx context.Context) (logical.Transaction, error) {
+	s.reads++
+	if s.lock.TryLock() {
+		s.lock.Unlock()
+		s.t.Error("read transaction opened before the key lock")
+	}
+	return s.TransactionalStorage.BeginReadOnlyTx(ctx)
+}
+
+func TestVersionedKV_ReadTakesKeyLockFirst(t *testing.T) {
+	for _, path := range []string{"data/foo", "subkeys/foo"} {
+		t.Run(path, func(t *testing.T) {
+			b, _ := getBackend(t)
+
+			phys, err := inmem.NewInmem(nil, logging.NewVaultLogger(log.Trace))
+			require.NoError(t, err)
+
+			storage := &lockCheckingStorage{
+				TransactionalStorage: logical.NewLogicalStorage(phys).(logical.TransactionalStorage),
+				t:                    t,
+				lock:                 locksutil.LockForKey(b.(*versionedKVBackend).locks, "foo"),
+			}
+
+			resp, err := b.HandleRequest(t.Context(), &logical.Request{
+				Operation: logical.CreateOperation,
+				Path:      "data/foo",
+				Storage:   storage,
+				Data:      map[string]any{"data": map[string]any{"bar": "baz"}},
+			})
+			require.NoError(t, err)
+			require.False(t, resp != nil && resp.IsError(), "write failed: %#v", resp)
+
+			resp, err = b.HandleRequest(t.Context(), &logical.Request{
+				Operation: logical.ReadOperation,
+				Path:      path,
+				Storage:   storage,
+			})
+			require.NoError(t, err)
+			require.False(t, resp != nil && resp.IsError(), "read failed: %#v", resp)
+			require.Positive(t, storage.reads)
+		})
+	}
 }

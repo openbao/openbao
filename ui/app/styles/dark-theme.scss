@@ -92,7 +92,15 @@
   .empty-state-title {
     color: #e3e3e3;
   }
+  // Transit action cards
+  .transit-card:hover {
+    background: #2e2f31;
+    box-shadow: 0 0 0 1px #79c0ab;
 
+    .title {
+      color: #ffffff;
+    }
+  }
   // Invert built-in diagrams so that they are visible against a dark background
   img[src*='/images/'] {
     filter: invert(0.9) hue-rotate(180deg);

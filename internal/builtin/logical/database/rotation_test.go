@@ -903,6 +903,35 @@ func TestBackend_StaticRole_LockRegression(t *testing.T) {
 	}
 }
 
+func TestBackend_StaticRole_PanicOnNilRole(t *testing.T) {
+	b, storage, mockDB := getBackend(t)
+	defer b.Cleanup(t.Context())
+	configureDBMount(t, storage)
+
+	// A nested key causes storage.List to return "missing/", but
+	// storage.Get on that prefix returns nil.
+	entry, err := logical.StorageEntryJSON(databaseStaticRolePath+"missing/role", &roleEntry{})
+	require.NoError(t, err)
+	require.NoError(t, storage.Put(t.Context(), entry))
+
+	// Checking role.StaticAccount == nil panic.
+	entry, err = logical.StorageEntryJSON(databaseStaticRolePath+"incomplete", &roleEntry{})
+	require.NoError(t, err)
+	require.NoError(t, storage.Put(t.Context(), entry))
+
+	createRole(t, b, storage, mockDB, "valid")
+
+	b.credRotationQueue = queue.New()
+	b.populateQueue(t.Context(), storage)
+
+	require.Equal(t, 1, b.credRotationQueue.Len())
+
+	item, err := b.popFromRotationQueue()
+	require.NoError(t, err)
+	require.NotNil(t, item)
+	require.Equal(t, "valid", item.Key)
+}
+
 func TestBackend_StaticRole_Rotate_Invalid_Role(t *testing.T) {
 	cluster, sys := getCluster(t)
 	defer cluster.Cleanup()

@@ -360,11 +360,6 @@ func (b *jwtAuthBackend) pathCallback(ctx context.Context, req *logical.Request,
 		return nil, fmt.Errorf("error getting provider for login operation: %w", err)
 	}
 
-	oidcCtx, err := b.createCAContext(ctx, config.OIDCDiscoveryCAPEM, config.OverrideAllowedServerNames)
-	if err != nil {
-		return nil, fmt.Errorf("error preparing context for login operation: %w", err)
-	}
-
 	var token *oidc.Tk
 	var tokenSource oauth2.TokenSource
 
@@ -399,12 +394,12 @@ func (b *jwtAuthBackend) pathCallback(ctx context.Context, req *logical.Request,
 		tokenSource = token.StaticTokenSource()
 	}
 
-	return b.processToken(ctx, req, config, oidcCtx, provider, roleName, role, token, tokenSource, stateID, oidcReq, useHttp)
+	return b.processToken(ctx, req, config, provider, roleName, role, token, tokenSource, stateID, oidcReq, useHttp)
 }
 
 // Continue processing a token after it has been received from the
 // OIDC provider from either code or device authorization flows
-func (b *jwtAuthBackend) processToken(ctx context.Context, req *logical.Request, config *jwtConfig, oidcCtx context.Context, provider *oidc.Provider, roleName string, role *jwtRole, token *oidc.Tk, tokenSource oauth2.TokenSource, stateID string, oidcReq *oidcRequest, useHttp bool) (*logical.Response, error) {
+func (b *jwtAuthBackend) processToken(ctx context.Context, req *logical.Request, config *jwtConfig, provider *oidc.Provider, roleName string, role *jwtRole, token *oidc.Tk, tokenSource oauth2.TokenSource, stateID string, oidcReq *oidcRequest, useHttp bool) (*logical.Response, error) {
 	if role.VerboseOIDCLogging {
 		loggedToken := "invalid token format"
 
@@ -479,7 +474,7 @@ func (b *jwtAuthBackend) processToken(ctx context.Context, req *logical.Request,
 		}
 	}
 
-	alias, groupAliases, err := b.createIdentity(ctx, allClaims, roleName, role, tokenSource)
+	alias, groupAliases, err := b.createIdentity(ctx, config, allClaims, roleName, role, tokenSource)
 	if err != nil {
 		return loginFailedResponse(useHttp, err.Error()), nil
 	}
@@ -634,7 +629,7 @@ func (b *jwtAuthBackend) pathPoll(ctx context.Context, req *logical.Request, d *
 			return nil, fmt.Errorf("error creating oidc token: %w", err)
 		}
 
-		return b.processToken(ctx, req, config, caCtx, provider, roleName, role, token, oauth2.StaticTokenSource(oauth2Token), "", nil, false)
+		return b.processToken(ctx, req, config, provider, roleName, role, token, oauth2.StaticTokenSource(oauth2Token), "", nil, false)
 	}
 
 	// else it's the direct callback mode

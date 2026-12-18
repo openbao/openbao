@@ -368,7 +368,8 @@
   color-scheme: dark;
 
   // Show/hide toggle buttons
-  .button.has-text-info {
+  .button.has-text-info,
+  .button.has-text-interactive {
     color: #79c0ab !important;
   }
 

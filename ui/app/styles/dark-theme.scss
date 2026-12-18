@@ -565,3 +565,17 @@
 :where(:root[data-theme='dark']) code {
   color: #c4c8cc;
 }
+
+// Buttons
+:where(:root[data-theme='dark']) .button {
+  background-color: #2a2b2e;
+  border-color: #4a4b4f;
+  color: #e3e3e3;
+}
+
+// Buttons on hover
+:where(:root[data-theme='dark']) :is(a, button).button:hover {
+  background-color: #333438;
+  border-color: #5a5b60;
+  color: #e3e3e3;
+}

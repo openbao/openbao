@@ -65,6 +65,10 @@ func (b *databaseBackend) populateQueue(ctx context.Context, s logical.Storage) 
 			log.Warn("unable to read static role", "error", err, "role", roleName)
 			continue
 		}
+		if role == nil || role.StaticAccount == nil {
+			log.Warn("static role or static account not found", "role", roleName)
+			continue
+		}
 
 		item := queue.Item{
 			Key:      roleName,
@@ -210,8 +214,8 @@ func (b *databaseBackend) rotateCredential(ctx context.Context, s logical.Storag
 		}
 		return true
 	}
-	if role == nil {
-		logger.Warn("role not found", "error", err)
+	if role == nil || role.StaticAccount == nil {
+		logger.Warn("static role or static account not found")
 		return true
 	}
 

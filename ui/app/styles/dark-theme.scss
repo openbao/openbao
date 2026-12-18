@@ -146,7 +146,8 @@
       background-color: #242526;
       color: #e3e3e3;
 
-      &:hover {
+      &:hover,
+      &[aria-current='true'] {
         background-color: #2e2f31;
         color: #ffffff;
       }

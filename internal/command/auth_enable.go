@@ -315,6 +315,10 @@ func (c *AuthEnableCommand) Run(args []string) int {
 		}
 	})
 
+	if c.flagExternalEntropyAccess {
+		c.UI.Warn("Deprecated `external-entropy-access` flag provided with the command will be ignored.")
+	}
+
 	if err := client.Sys().EnableAuthWithOptions(authPath, authOpts); err != nil {
 		c.UI.Error(fmt.Sprintf("Error enabling %s auth: %s", authType, err))
 		return 2

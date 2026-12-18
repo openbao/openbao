@@ -1154,7 +1154,9 @@ func (i *IdentityStore) pathOIDCCreateUpdateClient(ctx context.Context, req *log
 			}
 		}
 	} else if req.Operation == logical.CreateOperation {
-		client.RedirectURIs = d.Get("redirect_uris").([]string) // empty slice of strings?
+		// assign default value from FieldSchema, which is empty slice of strings
+		// auth code flow: client.RedirectURIs must be updated to non-empty slice
+		client.RedirectURIs = d.Get("redirect_uris").([]string)
 	}
 
 	if assignmentsRaw, ok := d.GetOk("assignments"); ok {

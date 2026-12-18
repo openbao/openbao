@@ -21,12 +21,7 @@ func main() {
 
 // Run instantiates a MySQL object, and runs the RPC server for the plugin
 func Run() error {
-	dbType, err := mysql.New(mysql.DefaultLegacyUserNameTemplate)()
-	if err != nil {
-		return err
-	}
-
-	dbplugin.Serve(dbType.(dbplugin.Database))
+	dbplugin.ServeMultiplex(mysql.New(mysql.DefaultLegacyUserNameTemplate))
 
 	return nil
 }

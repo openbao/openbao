@@ -1,0 +1,59 @@
+name: DevGuard
+
+# Reports OpenBao's vulnerabilities and risks to DevGuard
+# (https://app.devguard.org).
+#
+# Container images are deliberately not built here: release-images.yml already
+# builds, signs and publishes them. DevGuard's "full" workflow would build and
+# push a second, separate image to ghcr.io.
+
+on:
+  push:
+    branches:
+      - main
+      - release/**
+    tags:
+      - v*
+  # Rescan weekly so that newly published CVEs in existing dependencies are
+  # reported even when the code does not change.
+  schedule:
+    - cron: '27 5 * * 1'
+  workflow_dispatch:
+  # No pull_request trigger
+
+permissions: {}
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.ref_type != 'tag' }}
+
+jobs:
+  # Secret scanning, SAST, IaC scanning and SCA (go.mod, tools/go.mod, ui/).
+  code-scanning:
+    name: Code scanning
+    if: github.repository == 'openbao/openbao'
+    permissions:
+      contents: read
+    uses: l3montree-dev/devguard-ci-components/.github/workflows/code-scanning.yml@f90946634bfd7c3bd42d6265b7ffbfb68c0b9004 # v1.20.1
+    with:
+      devguard-asset-name: openbao/projects/core/assets/openbao
+      devguard-api-url: https://api.devguard.org
+      devguard-web-ui: https://app.devguard.org
+    secrets:
+      devguard-token: ${{ secrets.DEVGUARD_TOKEN }}
+
+  # Static analysis of the GitHub Actions workflows themselves.
+  workflow-scanning:
+    name: Workflow scanning
+    if: github.repository == 'openbao/openbao'
+    permissions:
+      contents: read
+      actions: read
+      security-events: write
+    uses: l3montree-dev/devguard-ci-components/.github/workflows/zizmor-scanning.yml@f90946634bfd7c3bd42d6265b7ffbfb68c0b9004 # v1.20.1
+    with:
+      devguard-asset-name: openbao/projects/core/assets/openbao
+      devguard-api-url: https://api.devguard.org
+      devguard-web-ui: https://app.devguard.org
+    secrets:
+      devguard-token: ${{ secrets.DEVGUARD_TOKEN }}

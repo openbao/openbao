@@ -46,6 +46,7 @@ import (
 	"github.com/openbao/openbao/v2/internal/vault/cluster"
 	"github.com/openbao/openbao/v2/internal/vault/seal"
 	"github.com/openbao/openbao/v2/internal/version"
+	"github.com/rboyer/safeio"
 	bolt "go.etcd.io/bbolt"
 	"google.golang.org/protobuf/proto"
 )
@@ -443,12 +444,52 @@ func (b *RaftBackend) parseTLSInfo(leaderInfo *LeaderJoinInfo) (*tls.Config, err
 	return tlsdebug.Inject(b.logger, tlsConfig), nil
 }
 
-// EnsurePath is used to make sure a path exists
+// syncDirFunc is the directory fsync EnsurePath uses. Tests replace it to
+// record synced parents while still calling syncDir.
+var syncDirFunc = syncDir
+
+// EnsurePath is used to make sure a path exists. Each newly created
+// directory level is fsync'd into its parent so a power cut cannot drop
+// an intermediate name.
 func EnsurePath(path string, dir bool) error {
 	if !dir {
 		path = filepath.Dir(path)
 	}
-	return os.MkdirAll(path, 0o700)
+	path = filepath.Clean(path)
+
+	var created []string
+	probe := path
+	for {
+		_, err := os.Lstat(probe)
+		if err == nil {
+			break
+		}
+		if !os.IsNotExist(err) {
+			return err
+		}
+		created = append(created, probe)
+		parent := filepath.Dir(probe)
+		if parent == probe {
+			break
+		}
+		probe = parent
+	}
+
+	if err := os.MkdirAll(path, 0o700); err != nil {
+		return err
+	}
+	for i := len(created) - 1; i >= 0; i-- {
+		if err := syncDirFunc(filepath.Dir(created[i])); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+// writeNodeID persists id as dir/node-id. safeio fsyncs the file and its parent.
+func writeNodeID(dir, id string) error {
+	_, err := safeio.WriteToFile(strings.NewReader(id), filepath.Join(dir, "node-id"), 0o600)
+	return err
 }
 
 // NewRaftBackend constructs a RaftBackend using the given directory
@@ -465,6 +506,9 @@ func NewRaftBackend(conf map[string]string, logger log.Logger) (physical.Backend
 	// Ensure the top-level raft path exists so operators don't need to manually
 	// create it.
 	if err := EnsurePath(path, true); err != nil {
+		return nil, err
+	}
+	if err := syncDir(filepath.Dir(path)); err != nil {
 		return nil, err
 	}
 
@@ -502,7 +546,7 @@ func NewRaftBackend(conf map[string]string, logger log.Logger) (physical.Backend
 				return nil, err
 			}
 
-			if err := os.WriteFile(filepath.Join(path, "node-id"), []byte(id), 0o600); err != nil {
+			if err := writeNodeID(path, id); err != nil {
 				return nil, err
 			}
 
@@ -544,6 +588,9 @@ func NewRaftBackend(conf map[string]string, logger log.Logger) (physical.Backend
 		if err := EnsurePath(path, true); err != nil {
 			return nil, err
 		}
+		if err := syncDir(filepath.Dir(path)); err != nil {
+			return nil, err
+		}
 
 		// Create the backend raft store for logs and stable storage.
 		dbPath := filepath.Join(path, "raft.db")
@@ -555,6 +602,10 @@ func NewRaftBackend(conf map[string]string, logger log.Logger) (physical.Backend
 		}
 		store, err := raftboltdb.New(raftOptions)
 		if err != nil {
+			return nil, err
+		}
+		if err := syncDir(path); err != nil {
+			_ = store.Close()
 			return nil, err
 		}
 		stable = store

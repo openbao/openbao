@@ -90,6 +90,9 @@ func NewBoltSnapshotStore(base string, logger log.Logger, fsm *FSM) (*BoltSnapsh
 	if err := os.MkdirAll(path, 0o700); err != nil && !os.IsExist(err) {
 		return nil, fmt.Errorf("snapshot path not accessible: %v", err)
 	}
+	if err := syncDir(filepath.Dir(path)); err != nil {
+		return nil, fmt.Errorf("snapshot path not synced: %v", err)
+	}
 
 	// Setup the store
 	store := &BoltSnapshotStore{
@@ -339,6 +342,12 @@ func (s *BoltSnapshotSink) writeBoltDBFile() error {
 
 	// Write the snapshot metadata
 	if err := writeSnapshotMetaToDB(&s.meta, boltDB); err != nil {
+		return err
+	}
+	// Persist vault.db's name inside the temp snapshot directory. safeio.Rename
+	// later fsyncs the parent, which does not cover entries inside this directory.
+	if err := syncDir(path); err != nil {
+		_ = boltDB.Close()
 		return err
 	}
 

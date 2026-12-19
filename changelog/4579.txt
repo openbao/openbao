@@ -1,0 +1,3 @@
+```release-note:improvement
+ui: Add a password generator to secret value fields when creating or editing KV secrets.
+```

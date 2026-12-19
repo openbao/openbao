@@ -139,16 +139,46 @@ interface LogResponse {
   [key: string]: unknown;
 }
 
-export function logFromResponse(response: LogResponse, path: string, method: string, flags: Flags) {
+interface IntlServiceLike {
+  t(key: string, options?: Record<string, unknown>): string;
+}
+
+function translate(
+  intl: IntlServiceLike | undefined,
+  key: string,
+  fallback: string,
+  options?: Record<string, unknown>
+): string {
+  return intl ? intl.t(key, options) : fallback;
+}
+
+export function logFromResponse(
+  response: LogResponse,
+  path: string,
+  method: string,
+  flags: Flags,
+  intl?: IntlServiceLike
+) {
   const { format, field } = flags;
   const respData: StringMap | undefined = response && (response.auth || response.data || response.wrap_info);
   const secret: StringMap | LogResponse = respData || response;
 
   if (!respData) {
     if (method === 'write') {
-      return { type: 'success', content: `Success! Data written to: ${path}` };
+      return {
+        type: 'success',
+        content: translate(intl, 'common.consoleWriteSuccess', `Success! Data written to: ${path}`, { path }),
+      };
     } else if (method === 'delete') {
-      return { type: 'success', content: `Success! Data deleted (if it existed) at: ${path}` };
+      return {
+        type: 'success',
+        content: translate(
+          intl,
+          'common.consoleDeleteSuccess',
+          `Success! Data deleted (if it existed) at: ${path}`,
+          { path }
+        ),
+      };
     }
   }
 
@@ -171,7 +201,12 @@ export function logFromResponse(response: LogResponse, path: string, method: str
         response = { type: 'object', content: fieldValue };
       }
     } else {
-      response = { type: 'error', content: `Field "${field}" not present in secret` };
+      response = {
+        type: 'error',
+        content: translate(intl, 'common.consoleFieldMissing', `Field "${field}" not present in secret`, {
+          field,
+        }),
+      };
     }
     return response;
   }
@@ -193,7 +228,7 @@ interface CustomError extends AdapterError {
   path: string;
   errors: string[];
 }
-export function logFromError(error: CustomError, vaultPath: string, method: string) {
+export function logFromError(error: CustomError, vaultPath: string, method: string, intl?: IntlServiceLike) {
   let content;
   const { httpStatus, path } = error;
   const verbClause = {
@@ -203,11 +238,23 @@ export function logFromError(error: CustomError, vaultPath: string, method: stri
     list: 'listing',
     delete: 'deleting at',
   }[method];
+  const errorKeys: Record<string, string> = {
+    read: 'common.consoleErrorRead',
+    'kv-get': 'common.consoleErrorKvGet',
+    write: 'common.consoleErrorWrite',
+    list: 'common.consoleErrorList',
+    delete: 'common.consoleErrorDelete',
+  };
+  const fallback = `Error ${verbClause}: ${vaultPath}.\nURL: ${path}\nCode: ${httpStatus}`;
+  const errorKey = errorKeys[method];
 
-  content = `Error ${verbClause}: ${vaultPath}.\nURL: ${path}\nCode: ${httpStatus}`;
+  content = errorKey
+    ? translate(intl, errorKey, fallback, { path: vaultPath, url: path, code: httpStatus })
+    : fallback;
 
   if (typeof error.errors[0] === 'string') {
-    content = `${content}\nErrors:\n  ${error.errors.join('\n  ')}`;
+    const errorsLabel = translate(intl, 'common.consoleErrors', 'Errors:');
+    content = `${content}\n${errorsLabel}\n  ${error.errors.join('\n  ')}`;
   }
 
   return { type: 'error', content };
@@ -247,12 +294,24 @@ export function shiftCommandIndex(keyCode: number, history: CommandLog[], index:
   return [index, newInputValue];
 }
 
-export function formattedErrorFromInput(path: string, method: string, flags: Flags, dataArray: string[]) {
+export function formattedErrorFromInput(
+  path: string,
+  method: string,
+  flags: Flags,
+  dataArray: string[],
+  intl?: IntlServiceLike
+) {
   if (path === undefined) {
-    return { type: 'error', content: 'A path is required to make a request.' };
+    return {
+      type: 'error',
+      content: translate(intl, 'common.consolePathRequired', 'A path is required to make a request.'),
+    };
   }
   if (method === 'write' && !flags.force && dataArray.length === 0) {
-    return { type: 'error', content: 'Must supply data or use -force' };
+    return {
+      type: 'error',
+      content: translate(intl, 'common.consoleForceOrData', 'Must supply data or use -force'),
+    };
   }
   return;
 }

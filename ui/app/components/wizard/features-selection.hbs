@@ -1,19 +1,17 @@
-<WizardContent @headerText="OpenBao Web UI" @glyph="tour" @selectProgress={{this.selectProgress}}>
+<WizardContent @headerText={{t "common.wizard.featuresHeader"}} @glyph="tour" @selectProgress={{this.selectProgress}}>
   <h2 class="title is-6">
-    Choosing where to go
+    {{t "common.wizard.featuresSubheading"}}
   </h2>
   <p>
-    You did it! You now have access to your OpenBao and can start entering your data. We can help you get started with any of
-    the options below.
+    {{t "common.wizard.featuresBody"}}
   </p>
   <div class="access-information">
     <Icon @name="info" class="has-text-info" />
     <p>
-      OpenBao only shows links to pages that you have access to based on your policies. Contact your administrator if you
-      need access changes.
+      {{t "common.wizard.featuresInfo"}}
     </p>
   </div>
-  <h3 class="feature-header">Walk me through setting up:</h3>
+  <h3 class="feature-header">{{t "common.wizard.walkthrough"}}</h3>
   <form id="features-form" class="feature-selection" {{action "saveFeatures" on="submit"}}>
     {{#each this.allFeatures as |feature|}}
       {{#if feature.show}}
@@ -29,9 +27,9 @@
               checked={{feature.selected}}
               onchange={{action (mut feature.selected) value="target.checked"}}
               disabled={{feature.disabled}}
-              data-test-checkbox={{feature.name}}
+              data-test-checkbox={{capitalize feature.key}}
             />
-            <label for="feature-{{feature.key}}">{{feature.name}}</label>
+            <label for="feature-{{feature.key}}">{{t feature.nameKey}}</label>
             <button
               type="button"
               class="button is-ghost icon is-pulled-right"
@@ -44,14 +42,14 @@
             </button>
             {{#if feature.disabled}}
               <Info-Tooltip data-test-tooltip>
-                You do not have permissions to tour some parts of this feature
+                {{t "common.wizard.noPermissions"}}
               </Info-Tooltip>
             {{/if}}
           </div>
           {{#if (get this (concat feature.key "-isOpen"))}}
             <ul class="feature-steps">
-              {{#each feature.steps as |step|}}
-                <li>{{step}}</li>
+              {{#each feature.stepKeys as |stepKey|}}
+                <li>{{t stepKey}}</li>
               {{/each}}
             </ul>
           {{/if}}
@@ -60,13 +58,11 @@
     {{/each}}
     <span class="selection-summary">
       <button type="submit" class="button is-primary" disabled={{this.cannotStartWizard}} data-test-start-button>
-        Start
+        {{t "common.wizard.start"}}
       </button>
       {{#if this.selectedFeatures}}
         <span class="time-estimate">
-          <Icon @name="clock" class="has-text-grey" />About
-          {{this.estimatedTime}}
-          minutes
+          <Icon @name="clock" class="has-text-grey" />{{t "common.wizard.aboutMinutes" count=this.estimatedTime}}
         </span>
       {{/if}}
     </span>

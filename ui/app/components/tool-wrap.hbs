@@ -1,7 +1,7 @@
 <PageHeader as |p|>
   <p.levelLeft>
     <h1 class="title is-3">
-      Wrap data
+      {{t "tools.wrapData"}}
     </h1>
   </p.levelLeft>
 </PageHeader>
@@ -9,7 +9,7 @@
 {{#if @token}}
   <div class="box is-sideless is-fullwidth is-marginless">
     <div class="field">
-      <label for="wrap-info" class="is-label">Wrapped token</label>
+      <label for="wrap-info" class="is-label">{{t "tools.wrappedToken"}}</label>
       <div class="control">
         <Textarea
           @value={{@token}}
@@ -28,44 +28,50 @@
         @text={{@token}}
         class="button is-primary"
         @buttonType="button"
-        @onSuccess={{action (set-flash-message "Token copied!")}}
+        @onSuccess={{action (set-flash-message (t "tools.tokenCopied"))}}
       >
-        Copy
+        {{t "common.copy"}}
       </CopyButton>
     </div>
     <div class="control">
       <button {{on "click" this.onClear}} type="button" class="button">
-        Back
+        {{t "common.back"}}
       </button>
     </div>
   </div>
 {{else}}
   <div class="box is-sideless is-fullwidth is-marginless">
-    <NamespaceReminder @mode="perform" @noun={{@selectedAction}} />
+    <NamespaceReminder @mode="perform" as |R|>
+      {{t
+        "tools.namespaceReminder"
+        action=(t (concat "navigation.toolActions." @selectedAction))
+        namespace=R.namespace.path
+      }}
+    </NamespaceReminder>
     <MessageError @errors={{@errors}} />
     <div class="field">
       <div class="control">
         <JsonEditor
-          @title="Data to wrap"
-          @subTitle="json-formatted"
+          @title={{t "tools.dataToWrap"}}
+          @subTitle={{t "tools.jsonFormatted"}}
           @value={{this.data}}
           @valueUpdated={{action this.codemirrorUpdated}}
         />
       </div>
     </div>
     <TtlPicker
-      @label="Wrap TTL"
+      @label={{t "tools.wrapTtl"}}
       @initialValue="30m"
       @onChange={{action "updateTtl"}}
-      @helperTextDisabled="OpenBao will use the default (30m)"
-      @helperTextEnabled="Wrap will expire after"
+      @helperTextDisabled={{t "tools.wrapTtlDefault"}}
+      @helperTextEnabled={{t "tools.wrapTtlExpiresAfter"}}
       @changeOnInit={{true}}
     />
   </div>
   <div class="field is-grouped box is-fullwidth is-bottomless">
     <div class="control">
       <button type="submit" class="button is-primary" data-test-tools-submit="true" disabled={{@buttonDisabled}}>
-        Wrap data
+        {{t "tools.wrapData"}}
       </button>
     </div>
   </div>

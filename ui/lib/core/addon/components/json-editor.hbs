@@ -17,7 +17,7 @@
             @buttonType="button"
             @onSuccess={{action (set-flash-message "Data copied!")}}
           >
-            <Icon @name="clipboard-copy" aria-label="Copy" />
+            <Icon @name="clipboard-copy" aria-label={{t "common.copy"}} />
           </CopyButton>
         </ToolbarActions>
       </Toolbar>

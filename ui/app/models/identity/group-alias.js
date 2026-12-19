@@ -16,7 +16,9 @@ export default IdentityModel.extend({
   }),
   group: belongsTo('identity/group', { readOnly: true, async: false, inverse: 'alias' }),
 
-  name: attr('string'),
+  name: attr('string', {
+    labelKey: 'common.name',
+  }),
   canonicalId: attr('string'),
 
   mountPath: attr('string', {
@@ -26,7 +28,7 @@ export default IdentityModel.extend({
     readOnly: true,
   }),
   mountAccessor: attr('string', {
-    label: 'Auth Backend',
+    labelKey: 'identity.fields.authBackend',
     editType: 'mountAccessor',
   }),
 

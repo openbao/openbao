@@ -4,6 +4,7 @@
  */
 
 import { expandAttributeMeta } from 'vault/utils/field-to-attrs';
+import { translateModelFields } from 'vault/utils/translate-model-fields';
 import Model from '@ember-data/model';
 import { assert } from '@ember/debug';
 import { getOwner } from '@ember/owner';
@@ -88,7 +89,10 @@ export function withExpandedAttributes() {
           }, this);
           this._allByKey = byKey;
         }
-        return this._allByKey;
+        const intl = getOwner(this).lookup('service:intl');
+        return Object.fromEntries(
+          Object.entries(this._allByKey).map(([key, field]) => [key, translateModelFields([field], intl)[0]])
+        );
       }
     };
   };

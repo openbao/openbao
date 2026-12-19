@@ -1,12 +1,12 @@
-<WizardContent @headerText="Welcome to OpenBao" @glyph="tour" @class="collapsed" @hidePopup={{true}}>
+<WizardContent @headerText={{t "common.wizard.tutorialIdleHeader"}} @glyph="tour" @class="collapsed" @hidePopup={{true}}>
   <button type="button" class="button is-transparent icon dismiss-collapsed" {{action @onDismiss}}>
-    <Icon @name="x" aria-label="Close" />
+    <Icon @name="x" aria-label={{t "common.wizard.close"}} />
   </button>
-  <p>Want a tour? Our helpful guide will introduce you to the OpenBao Web UI.</p>
+  <p>{{t "common.wizard.tutorialIdleBody"}}</p>
   <div class="box wizard-divider-box">
     <button type="button" class="button is-transparent has-icon-left has-text-white" {{action @onAdvance}}>
       <Chevron @direction="up" />
-      Let's get started
+      {{t "common.wizard.getStarted"}}
     </button>
   </div>
 </WizardContent>

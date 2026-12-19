@@ -9,9 +9,9 @@
       <LinkTo @route="vault.cluster.access.identity.show" @models={{array "groups" gid "details"}} class="has-text-black">
         <Icon @name="folder" class="has-text-grey-light" />{{gid}}
       </LinkTo>
-      <span class="tag has-text-grey is-size-8">inherited</span>
+      <span class="tag has-text-grey is-size-8">{{t "common.inherited"}}</span>
     </LinkedBlock>
   {{/each}}
 {{else}}
-  <EmptyState @title="{{@model.name}} is not a member of any groups." />
+  <EmptyState @title={{t "identity.empty.groups" name=@model.name}} />
 {{/if}}

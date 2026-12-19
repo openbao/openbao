@@ -43,36 +43,39 @@ import { parseCertificate } from 'vault/utils/parse-pki-cert';
 
 export default class PkiIssuerCrossSign extends Component {
   @service store;
+  @service intl;
   @tracked formData = [];
   @tracked signedIssuers = [];
   @tracked intermediateIssuers = {};
   @tracked validationErrors = [];
 
-  inputFields = [
-    {
-      label: 'Mount path',
-      key: 'intermediateMount',
-      placeholder: 'Mount path',
-      helpText: 'The mount in which your new certificate can be found.',
-    },
-    {
-      label: "Issuer's current name",
-      key: 'intermediateIssuer',
-      placeholder: 'Current issuer name',
-      helpText: 'The API name of the previous intermediate which was cross-signed.',
-    },
-    {
-      label: 'New issuer name',
-      key: 'newCrossSignedIssuer',
-      placeholder: 'Enter a new issuer name',
-      helpText: `This is your new issuer’s name in the API.`,
-    },
-  ];
+  get inputFields() {
+    return [
+      {
+        label: this.intl.t('pki.crossSign.mountPath'),
+        key: 'intermediateMount',
+        placeholder: this.intl.t('pki.crossSign.mountPath'),
+        helpText: this.intl.t('pki.crossSign.mountPathHelp'),
+      },
+      {
+        label: this.intl.t('pki.crossSign.currentIssuerName'),
+        key: 'intermediateIssuer',
+        placeholder: this.intl.t('pki.crossSign.currentIssuerPlaceholder'),
+        helpText: this.intl.t('pki.crossSign.currentIssuerHelp'),
+      },
+      {
+        label: this.intl.t('pki.crossSign.newIssuerName'),
+        key: 'newCrossSignedIssuer',
+        placeholder: this.intl.t('pki.crossSign.newIssuerPlaceholder'),
+        helpText: this.intl.t('pki.crossSign.newIssuerHelp'),
+      },
+    ];
+  }
 
   get statusCount() {
     const error = this.signedIssuers.filter((issuer) => issuer.hasError).length;
     const success = this.signedIssuers.length - error;
-    return `${success} successful, ${error} ${error === 1 ? 'error' : 'errors'}`;
+    return this.intl.t('pki.crossSign.statusCount', { success, error });
   }
 
   @task
@@ -137,7 +140,7 @@ export default class PkiIssuerCrossSign extends Component {
 
     // Return if user is attempting to self-sign issuer
     if (existingIssuer.issuerId === this.args.parentIssuer.issuerId) {
-      throw new Error('Cross-signing a root issuer with itself must be performed manually using the CLI.');
+      throw new Error(this.intl.t('pki.crossSign.selfSignError'));
     }
 
     // Translate certificate values to API parameters to pass along: CSR -> Signed CSR -> Cross-Signed issuer
@@ -145,7 +148,7 @@ export default class PkiIssuerCrossSign extends Component {
     // (ex. the certificate contains unsupported values) direct user to manually cross-sign via CLI
     const certData = parseCertificate(existingIssuer.certificate);
     if (certData.parsing_errors.length > 0) {
-      throw new Error('Certificate must be manually cross-signed using the CLI.', {
+      throw new Error(this.intl.t('pki.crossSign.parsingError'), {
         cause: certData.parsing_errors,
       });
     }
@@ -221,7 +224,7 @@ export default class PkiIssuerCrossSign extends Component {
       })
       .catch((e) => {
         console.debug('CA_CHAIN \n', signedCaChain); // eslint-disable-line
-        throw new Error(`${errorMessage(e)} See console for signed ca_chain data.`);
+        throw new Error(this.intl.t('pki.crossSign.caChainError', { error: errorMessage(e) }));
       });
 
     // 5. Fetch issuer imported above by issuer_id, name and save
@@ -251,7 +254,7 @@ export default class PkiIssuerCrossSign extends Component {
   nameValidation(nameInput, existing) {
     if (existing.any((i) => i.issuerName === nameInput || i.issuerId === nameInput))
       return {
-        errors: [`Issuer reference '${nameInput}' already exists in this mount.`],
+        errors: [this.intl.t('pki.crossSign.nameExists', { name: nameInput })],
         isValid: false,
       };
     return { errors: [], isValid: true };

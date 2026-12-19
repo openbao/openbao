@@ -52,6 +52,7 @@ export function withConfirmLeave(modelPath = 'model', silentCleanupPaths) {
     }
     return class ConfirmLeave extends SuperClass {
       @service store;
+      @service intl;
 
       _rollbackModel(modelPath) {
         const model = this.controller.get(modelPath);
@@ -73,12 +74,7 @@ export function withConfirmLeave(modelPath = 'model', silentCleanupPaths) {
         const model = this.controller.get(modelPath);
 
         if (model && model.hasDirtyAttributes && !model.isSaving) {
-          if (
-            Ember.testing ||
-            window.confirm(
-              'You have unsaved changes. Navigating away will discard these changes. Are you sure you want to discard your changes?'
-            )
-          ) {
+          if (Ember.testing || window.confirm(this.intl.t('common.unsavedChanges'))) {
             this._rollbackModel(modelPath);
           } else {
             transition.abort();

@@ -8,13 +8,13 @@
               @route="vault.cluster.access.identity.aliases.show"
               @models={{array (pluralize item.parentType) item.id "details"}}
             >
-              Details
+              {{t "common.details"}}
             </LinkTo>
           </li>
           {{#if item.updatePath.isPending}}
             <li class="action">
               <button disabled type="button" class="link button is-loading is-transparent">
-                loading
+                {{t "common.loadingLower"}}
               </button>
             </li>
           {{else}}
@@ -24,7 +24,7 @@
                   @route="vault.cluster.access.identity.aliases.edit"
                   @models={{array (pluralize item.parentType) item.id}}
                 >
-                  Edit
+                  {{t "common.edit"}}
                 </LinkTo>
               </li>
             {{/if}}

@@ -27,15 +27,15 @@
         {{/if}}
       {{/let}}
     {{/each}}
-    <InfoTableRow @label="Private key">
+    <InfoTableRow @label={{t "pki.privateKey"}}>
       {{#if @model.privateKey}}
         <MaskedInput @value={{@model.privateKey}} @displayOnly={{true}} @allowCopy={{true}} />
       {{else}}
-        <span class="tag">internal</span>
+        <span class="tag">{{t "pki.form.internal"}}</span>
       {{/if}}
     </InfoTableRow>
-    <InfoTableRow @label="Private key type" @value={{@model.privateKeyType}}>
-      <span class="{{unless @model.privateKeyType 'tag'}}">{{or @model.privateKeyType "internal"}}</span>
+    <InfoTableRow @label={{t "pki.privateKeyType"}} @value={{@model.privateKeyType}}>
+      <span class="{{unless @model.privateKeyType 'tag'}}">{{or @model.privateKeyType (t "pki.form.internal")}}</span>
     </InfoTableRow>
     <ParsedCertificateInfoRows @model={{@model.parsedCertificate}} />
   </main>
@@ -43,7 +43,7 @@
     <div class="field is-grouped is-fullwidth has-top-margin-l">
       <div class="control">
         <button type="button" class="button is-primary" {{on "click" @onComplete}} data-test-done>
-          Done
+          {{t "engines.done"}}
         </button>
       </div>
     </div>
@@ -52,7 +52,7 @@
   <form {{on "submit" (perform this.save)}} data-test-pki-config-generate-root-form>
     <MessageError @errorMessage={{this.errorBanner}} class="has-top-margin-s" />
     <h2 class="title is-size-5 has-border-bottom-light page-header" data-test-generate-root-title="Root parameters">
-      Root parameters
+      {{t "pki.form.rootParameters"}}
     </h2>
     {{#each this.defaultFields as |field|}}
       {{#let (find-by "name" field @model.allFields) as |attr|}}
@@ -73,7 +73,7 @@
           class="title is-size-5 page-header {{if @urls.canCreate 'has-border-bottom-light' 'is-borderless'}}"
           data-test-generate-root-title="Issuer URLs"
         >
-          Issuer URLs
+          {{t "pki.form.issuerUrls"}}
         </h2>
         {{#if @urls.canSet}}
           {{#each @urls.allFields as |attr|}}
@@ -88,10 +88,7 @@
             {{/if}}
           {{/each}}
         {{else}}
-          <EmptyState
-            @title="You do not have permissions to set URLs."
-            @message="These are not required but will need to be configured later. You can do this via the CLI or by changing your permissions and returning to this form."
-          />
+          <EmptyState @title={{t "pki.form.noUrlPermission"}} @message={{t "pki.form.noUrlPermissionMessage"}} />
         {{/if}}
       </fieldset>
     {{/if}}
@@ -99,10 +96,10 @@
     <div class="field is-grouped box is-fullwidth is-bottomless">
       <div class="control">
         <button type="submit" class="button is-primary" data-test-pki-generate-root-save>
-          Done
+          {{t "engines.done"}}
         </button>
         <button {{on "click" @onCancel}} type="button" class="button has-left-margin-s" data-test-pki-generate-root-cancel>
-          Cancel
+          {{t "common.cancel"}}
         </button>
       </div>
       {{#if this.invalidFormAlert}}

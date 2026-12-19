@@ -12,6 +12,7 @@ import { hash } from 'rsvp';
 export default class KubernetesOverviewRoute extends Route {
   @service store;
   @service secretMountPath;
+  @service intl;
 
   async model() {
     const backend = this.secretMountPath.get();
@@ -26,7 +27,11 @@ export default class KubernetesOverviewRoute extends Route {
     super.setupController(controller, resolvedModel);
 
     controller.breadcrumbs = [
-      { label: 'secrets', route: 'secrets', linkExternal: true },
+      {
+        label: this.intl.t('engines.kubernetesUi.breadcrumbs.secrets'),
+        route: 'secrets',
+        linkExternal: true,
+      },
       { label: resolvedModel.backend.id },
     ];
   }

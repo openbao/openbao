@@ -7,11 +7,11 @@ import { inject as service } from '@ember/service';
 import Component from '@ember/component';
 import { computed } from '@ember/object';
 import { task } from 'ember-concurrency';
-import { humanize } from 'vault/helpers/humanize';
 import { waitFor } from '@ember/test-waiters';
 
 export default Component.extend({
   flashMessages: service(),
+  intl: service(),
   'data-test-component': 'identity-edit-form',
   attributeBindings: ['data-test-component'],
   model: null,
@@ -45,15 +45,17 @@ export default Component.extend({
 
   getMessage(model, isDelete = false) {
     const mode = this.mode;
-    const typeDisplay = humanize([model.identityType]);
-    const action = isDelete ? 'deleted' : 'saved';
+    const type = this.intl.t(`identity.types.${model.identityType}.singularLower`);
     if (mode === 'merge') {
-      return 'Successfully merged entities';
+      return this.intl.t('identity.messages.merged');
     }
     if (model.id) {
-      return `Successfully ${action} ${typeDisplay} ${model.id}.`;
+      return this.intl.t(isDelete ? 'identity.messages.deleted' : 'identity.messages.saved', {
+        type,
+        id: model.id,
+      });
     }
-    return `Successfully ${action} ${typeDisplay}.`;
+    return this.intl.t(isDelete ? 'identity.messages.deletedNoId' : 'identity.messages.savedNoId', { type });
   },
 
   save: task(

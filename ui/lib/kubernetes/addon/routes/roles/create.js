@@ -9,6 +9,7 @@ import { inject as service } from '@ember/service';
 export default class KubernetesRolesCreateRoute extends Route {
   @service store;
   @service secretMountPath;
+  @service intl;
 
   model() {
     const backend = this.secretMountPath.get();
@@ -20,8 +21,12 @@ export default class KubernetesRolesCreateRoute extends Route {
 
     controller.breadcrumbs = [
       { label: resolvedModel.backend, route: 'overview', models: [resolvedModel.backend] },
-      { label: 'roles', route: 'roles', models: [resolvedModel.backend] },
-      { label: 'create' },
+      {
+        label: this.intl.t('engines.kubernetesUi.breadcrumbs.roles'),
+        route: 'roles',
+        models: [resolvedModel.backend],
+      },
+      { label: this.intl.t('engines.kubernetesUi.breadcrumbs.create') },
     ];
   }
 }

@@ -15,19 +15,17 @@
       >
         <Icon
           @name={{if this.isFullscreen "minimize" "maximize"}}
-          aria-label={{if this.isFullscreen "Minimize" "Maximize"}}
+          aria-label={{t (if this.isFullscreen "common.minimize" "common.maximize")}}
         />
       </button>
     </d.Trigger>
     <d.Content @defaultClass="tool-tip">
       <div class="box">
-        {{#if this.isFullscreen}}
-          Minimize
-        {{else}}
-          Maximize
-        {{/if}}
+        {{t (if this.isFullscreen "common.minimize" "common.maximize")}}
       </div>
     </d.Content>
   </ToolTip>
 </div>
-<NamespaceReminder @class="console-reminder" @mode="execute" @noun="command" />
+<NamespaceReminder @class="console-reminder" @mode="execute" as |R|>
+  {{t "common.consoleNamespaceReminder" namespace=R.namespace.path}}
+</NamespaceReminder>

@@ -25,7 +25,7 @@
               @disabled={{and @attr.options.editDisabled (not @model.isNew)}}
             />
             <label for={{or val.value val}} class="has-left-margin-xs">
-              {{or val.value val}}
+              {{or (if val.displayNameKey (t val.displayNameKey)) val.displayName val}}
             </label>
           </div>
         {{/each}}
@@ -42,12 +42,12 @@
           >
             {{#if @attr.options.noDefault}}
               <option value="">
-                Select one
+                {{t "common.selectOne"}}
               </option>
             {{/if}}
             {{#each (path-or-array @attr.options.possibleValues @model) as |val|}}
               <option selected={{loose-equal (get @model this.valuePath) (or val.value val)}} value={{or val.value val}}>
-                {{or val.displayName val}}
+                {{or (if val.displayNameKey (t val.displayNameKey)) val.displayName val}}
               </option>
             {{/each}}
           </select>
@@ -141,8 +141,8 @@
           data-test-input={{@attr.name}}
           @onChange={{this.setAndBroadcastTtl}}
           @label={{this.labelString}}
-          @helperTextDisabled={{or @attr.options.helperTextDisabled "OpenBao will use the default lease duration."}}
-          @helperTextEnabled={{or @attr.options.helperTextEnabled "Lease will expire after"}}
+          @helperTextDisabled={{or @attr.options.helperTextDisabled (t "common.defaultLeaseDurationHelper")}}
+          @helperTextEnabled={{or @attr.options.helperTextEnabled (t "access.leaseWillExpireAfter")}}
           @description={{@attr.helpText}}
           @initialValue={{initialValue}}
           @initialEnabled={{if (eq initialValue "0s") false initialValue}}
@@ -175,19 +175,19 @@
             {{@attr.options.subText}}
             {{#if @attr.options.docLink}}
               <DocLink @path={{@attr.options.docLink}}>
-                See our documentation
+                {{t "common.seeDocumentation"}}
               </DocLink>
-              for help.
+              {{t "common.forHelp"}}
             {{/if}}
           </span>
         {{else}}
           <span>
-            {{or @attr.options.defaultSubText "OpenBao will use the engine default."}}
+            {{or @attr.options.defaultSubText (t "common.openbaoEngineDefault")}}
             {{#if @attr.options.docLink}}
               <DocLink @path={{@attr.options.docLink}}>
-                See our documentation
+                {{t "common.seeDocumentation"}}
               </DocLink>
-              for help.
+              {{t "common.forHelp"}}
             {{/if}}
           </span>
         {{/if}}
@@ -213,7 +213,7 @@
       @inputValue={{get @model this.valuePath}}
       @onChange={{this.setAndBroadcast}}
       @attrName={{@attr.name}}
-      @subText="{{@attr.options.subText}} Add one item per row."
+      @subText={{concat @attr.options.subText " " (t "common.addOneItemPerRow")}}
     />
   {{else if (eq @attr.options.sensitive true)}}
     <MaskedInput
@@ -275,7 +275,7 @@
                 onClick={{this.setAndBroadcast}}
                 data-test-json-clear-button
               >
-                Clear
+                {{t "common.clear"}}
                 <Icon @name="reload" />
               </button>
             {{/if}}
@@ -286,9 +286,9 @@
             {{@attr.options.subText}}
             {{#if @attr.options.docLink}}
               <DocLink @path={{@attr.options.docLink}}>
-                See our documentation
+                {{t "common.seeDocumentation"}}
               </DocLink>
-              for help.
+              {{t "common.forHelp"}}
             {{/if}}
           </p>
         {{/if}}
@@ -348,7 +348,7 @@
           {{@attr.options.subText}}
           {{#if @attr.options.docLink}}
             <DocLink @path={{@attr.options.docLink}}>
-              Learn more here.
+              {{t "common.learnMoreHere"}}
             </DocLink>
           {{/if}}
         </p>

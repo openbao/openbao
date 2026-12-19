@@ -4,11 +4,7 @@
       <div class="has-text-grey has-bottom-margin-m has-current-color-fill">
         <LogoEdition />
       </div>
-      <AlertBanner
-        @type="success"
-        @title="Signing in with your OIDC provider..."
-        @message="This window will close automatically"
-      />
+      <AlertBanner @type="success" @title={{t "auth.oidcSigningIn"}} @message={{t "auth.oidcWindowClose"}} />
     </div>
   </div>
 </div>

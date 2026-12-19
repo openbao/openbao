@@ -1,10 +1,11 @@
 <PageHeader as |p|>
   <p.levelLeft>
     <h1 class="title is-3">
-      Create
-      {{lowercase (humanize this.model.identityType)}}
-      for
-      {{this.model.canonicalId}}
+      {{t
+        "identity.createAliasFor"
+        type=(t (concat "identity.types." this.model.identityType ".accusative"))
+        id=this.model.canonicalId
+      }}
     </h1>
   </p.levelLeft>
 </PageHeader>

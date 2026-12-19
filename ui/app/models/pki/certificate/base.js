@@ -40,53 +40,50 @@ export default class PkiCertificateBaseModel extends Model {
 
   @attr('string') commonName;
   @attr({
-    label: 'Not valid after',
-    detailsLabel: 'Issued certificates expire after',
-    subText:
-      'The time after which this certificate will no longer be valid. This can be a TTL (a range of time from now) or a specific date.',
+    labelKey: 'pki.fields.notValidAfter',
+    detailsLabelKey: 'pki.detailsFields.issuedCertificatesExpireAfter',
+    subTextKey: 'pki.subText.notValidAfter',
     editType: 'yield',
   })
   customTtl; // sets ttl and notAfter via one input <PkiNotValidAfterForm>
 
   @attr('boolean', {
-    label: 'Exclude common name from SANs',
-    subText:
-      'If checked, the common name will not be included in DNS or Email Subject Alternate Names. This is useful if the CN is a human-readable identifier, not a hostname or email address.',
+    labelKey: 'pki.fields.excludeCommonNameFromSans',
+    subTextKey: 'pki.subText.excludeCnFromSans',
     defaultValue: false,
   })
   excludeCnFromSans;
 
   @attr('string', {
-    label: 'Subject Alternative Names (SANs)',
-    subText:
-      'The requested Subject Alternative Names; if email protection is enabled for the role, this may contain email addresses.',
+    labelKey: 'pki.fields.subjectAlternativeNames',
+    subTextKey: 'pki.subText.altNames',
     editType: 'stringArray',
   })
   altNames;
 
   // SANs below are editType: stringArray from openApi
   @attr('string', {
-    label: 'IP Subject Alternative Names (IP SANs)',
-    subText: 'Only valid if the role allows IP SANs (which is the default).',
+    labelKey: 'pki.fields.ipSubjectAlternativeNames',
+    subTextKey: 'pki.subText.ipSans',
   })
   ipSans;
 
   @attr('string', {
-    label: 'URI Subject Alternative Names (URI SANs)',
-    subText: 'If any requested URIs do not match role policy, the entire request will be denied.',
+    labelKey: 'pki.fields.uriSubjectAlternativeNames',
+    subTextKey: 'pki.subText.uriSans',
   })
   uriSans;
 
   @attr('string', {
-    subText: 'Requested other SANs with the format <oid>;UTF8:<utf8 string value> for each entry.',
+    subTextKey: 'pki.subText.otherSans',
   })
   otherSans;
 
   // Attrs that come back from API POST request
-  @attr({ label: 'CA Chain', masked: true }) caChain;
+  @attr({ labelKey: 'pki.fields.caChain', masked: true }) caChain;
   @attr('string', { masked: true }) certificate;
   @attr('number') expiration;
-  @attr('string', { label: 'Issuing CA', masked: true }) issuingCa;
+  @attr('string', { labelKey: 'pki.fields.issuingCa', masked: true }) issuingCa;
   @attr('string', { masked: true }) privateKey; // only returned for type=exported and /issue
   @attr('string') privateKeyType; // only returned for type=exported and /issue
   @attr('number', { formatDate: true }) revocationTime;

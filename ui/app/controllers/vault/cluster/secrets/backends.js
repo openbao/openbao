@@ -11,6 +11,7 @@ import { dropTask } from 'ember-concurrency';
 
 export default class VaultClusterSecretsBackendController extends Controller {
   @service flashMessages;
+  @service intl;
 
   @tracked secretEngineOptions = [];
   @tracked selectedEngineType = null;
@@ -86,10 +87,14 @@ export default class VaultClusterSecretsBackendController extends Controller {
     const { engineType, path } = engine;
     try {
       yield engine.destroyRecord();
-      this.flashMessages.success(`The ${engineType} Secrets Engine at ${path} has been disabled.`);
+      this.flashMessages.success(this.intl.t('secrets.engineDisabled', { engineType, path }));
     } catch (err) {
       this.flashMessages.danger(
-        `There was an error disabling the ${engineType} Secrets Engine at ${path}: ${err.errors.join(' ')}.`
+        this.intl.t('secrets.engineDisableError', {
+          engineType,
+          path,
+          error: err.errors.join(' '),
+        })
       );
     }
   }

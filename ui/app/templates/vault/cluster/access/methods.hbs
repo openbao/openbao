@@ -1,7 +1,7 @@
 <PageHeader as |p|>
   <p.levelLeft>
     <h1 class="title is-3">
-      Authentication Methods
+      {{t "access.authMethods.title"}}
     </h1>
   </p.levelLeft>
 </PageHeader>
@@ -15,7 +15,7 @@
       @disallowNewItems={{true}}
       @fallbackComponent="input-search"
       @onChange={{this.filterAuthType}}
-      @placeholder="Filter by auth type"
+      @placeholder="{{t 'access.authMethods.filterAuthType'}}"
       @displayInherit={{true}}
       @inputValue={{if this.selectedAuthType (array this.selectedAuthType)}}
       @disabled={{if this.selectedAuthName true false}}
@@ -28,7 +28,7 @@
       @disallowNewItems={{true}}
       @fallbackComponent="input-search"
       @onChange={{this.filterAuthName}}
-      @placeholder="Filter by auth name"
+      @placeholder="{{t 'access.authMethods.filterAuthName'}}"
       @displayInherit={{true}}
       @inputValue={{if this.selectedAuthName (array this.selectedAuthName)}}
       class="is-marginless has-left-padding-s"
@@ -36,7 +36,7 @@
   </ToolbarFilters>
   <ToolbarActions>
     <ToolbarLink @route="vault.cluster.settings.auth.enable" @type="add" data-test-auth-enable>
-      Enable new method
+      {{t "access.authMethods.enableNew"}}
     </ToolbarLink>
   </ToolbarActions>
 </Toolbar>
@@ -84,13 +84,13 @@
                 <ul class="menu-list">
                   <li>
                     <LinkTo @route="vault.cluster.access.method.section" @models={{array method.id "configuration"}}>
-                      View configuration
+                      {{t "access.authMethods.viewConfiguration"}}
                     </LinkTo>
                   </li>
                   {{#if method.canEdit}}
                     <li>
                       <LinkTo @route="vault.cluster.settings.auth.configure" @model={{method.id}}>
-                        Edit configuration
+                        {{t "access.authMethods.editConfiguration"}}
                       </LinkTo>
                     </li>
                   {{/if}}
@@ -99,9 +99,9 @@
                     <li class="action">
                       <c.Message
                         @id={{method.id}}
-                        @title="Disable method?"
-                        @message="This may affect access to OpenBao data."
-                        @triggerText="Disable"
+                        @title="{{t 'access.authMethods.disableTitle'}}"
+                        @message="{{t 'access.authMethods.disableMessage'}}"
+                        @triggerText={{t "access.authMethods.disable"}}
                         @onConfirm={{perform this.disableMethod method}}
                       />
                     </li>
@@ -114,4 +114,6 @@
       </div>
     </div>
   </LinkedBlock>
+{{else}}
+  <EmptyState @title={{t "access.noMethods"}} />
 {{/each}}

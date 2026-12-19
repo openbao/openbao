@@ -28,6 +28,7 @@ export default Service.extend({
   store: service(),
   router: service(),
   namespaceService: service('namespace'),
+  intl: service(),
 
   IDLE_TIMEOUT: 3 * 60e3,
   expirationCalcTS: null,
@@ -403,7 +404,9 @@ export default Service.extend({
         // friendly label for display in MfaForm
         methods.forEach((m) => {
           const typeFormatted = m.type === 'totp' ? m.type.toUpperCase() : capitalize(m.type);
-          m.label = `${typeFormatted} ${m.uses_passcode ? 'passcode' : 'push notification'}`;
+          m.label = this.intl.t(m.uses_passcode ? 'mfa.form.passcodeLabel' : 'mfa.form.pushLabel', {
+            method: typeFormatted,
+          });
         });
         constraints.push({
           name: key,

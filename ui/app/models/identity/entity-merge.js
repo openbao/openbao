@@ -12,14 +12,14 @@ export default IdentityModel.extend({
     return ['toEntityId', 'fromEntityIds', 'force'];
   }),
   toEntityId: attr('string', {
-    label: 'Entity to merge to',
+    labelKey: 'identity.fields.entityToMergeTo',
   }),
   fromEntityIds: attr({
-    label: 'Entities to merge from',
+    labelKey: 'identity.fields.entitiesToMergeFrom',
     editType: 'stringArray',
   }),
   force: attr('boolean', {
-    label: 'Keep MFA secrets from the "to" entity if there are merge conflicts',
+    labelKey: 'identity.fields.keepMfaSecrets',
     defaultValue: false,
   }),
 });

@@ -4,8 +4,7 @@
       <li>
         <LinkTo @route="vault.cluster.policies" @model={{this.policyType}} data-test-policy-list-link={{true}}>
           <span class="sep">&#x0002f;</span>
-          {{uppercase this.policyType}}
-          policies
+          {{t "policies.typeTitleLower" type=(uppercase this.policyType)}}
         </LinkTo>
       </li>
     </nav>
@@ -14,7 +13,7 @@
     <h1 class="title is-3">
       {{this.model.id}}
       {{#if this.model.enforcementLevel}}
-        <span class="tag is-medium" aria-label="Enforcement level: {{this.model.enforcementLevel}}">
+        <span class="tag is-medium" aria-label={{t "policies.enforcementLevel" level=this.model.enforcementLevel}}>
           {{this.model.enforcementLevel}}
         </span>
       {{/if}}
@@ -27,16 +26,17 @@
       {{#if (and (not-eq this.model.id "default") this.capabilities.canDelete)}}
         <ConfirmAction
           @buttonClasses="toolbar-link"
-          @confirmMessage="This may affect access to OpenBao data."
+          @confirmTitle={{t "policies.deleteConfirm"}}
+          @confirmMessage={{t "policies.deleteWarning"}}
           @onConfirmAction={{this.deletePolicy}}
           data-test-policy-delete="true"
         >
-          Delete
+          {{t "common.delete"}}
         </ConfirmAction>
         <div class="toolbar-separator"></div>
       {{/if}}
       <ToolbarLink @route="vault.cluster.policy.show" @model={{this.model.id}} data-test-policy-edit-toggle>
-        Back to policy
+        {{t "policies.backToPolicy"}}
       </ToolbarLink>
     </ToolbarActions>
   </Toolbar>

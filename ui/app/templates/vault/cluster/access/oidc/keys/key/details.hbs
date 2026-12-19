@@ -8,17 +8,17 @@
             @disabled={{eq this.model.name "default"}}
             @buttonClasses="toolbar-link"
             @onConfirmAction={{this.delete}}
-            @confirmTitle="Delete key?"
-            @confirmMessage="This key will be permanently deleted. You will not be able to recover it."
-            @confirmButtonText="Delete"
+            @confirmTitle={{t "pki.deleteKey"}}
+            @confirmMessage={{t "oidc.confirm.deleteKeyMessage"}}
+            @confirmButtonText={{t "common.delete"}}
           >
-            Delete key
+            {{t "oidc.buttons.deleteKey"}}
           </ConfirmAction>
         </T.Trigger>
         {{#if (eq this.model.name "default")}}
           <T.Content @defaultClass="tool-tip smaller-font">
             <div class="box">
-              This is a built-in key that cannot be deleted.
+              {{t "oidc.confirm.keyBuiltInTooltip"}}
             </div>
           </T.Content>
         {{/if}}
@@ -30,25 +30,33 @@
         data-test-oidc-key-rotate
         @buttonClasses="toolbar-link"
         @onConfirmAction={{perform this.rotateKey}}
-        @confirmTitle="Rotate this key?"
-        @confirmMessage="After rotation, a new public/private key pair will be generated."
-        @confirmButtonText="Rotate"
+        @confirmTitle={{t "oidc.confirm.rotateKeyTitle"}}
+        @confirmMessage={{t "oidc.confirm.rotateKeyMessage"}}
+        @confirmButtonText={{t "oidc.buttons.rotate"}}
         @isRunning={{this.rotateKey.isRunning}}
       >
-        Rotate key
+        {{t "oidc.buttons.rotateKey"}}
       </ConfirmAction>
     {{/if}}
     {{#if this.model.canEdit}}
       <ToolbarLink @route="vault.cluster.access.oidc.keys.key.edit" @model={{this.model.name}} data-test-oidc-key-edit>
-        Edit key
+        {{t "oidc.titles.editKey"}}
       </ToolbarLink>
     {{/if}}
   </ToolbarActions>
 </Toolbar>
 
 <div class="box is-fullwidth is-sideless is-paddingless is-marginless">
-  <InfoTableRow @label="Name" @value={{this.model.name}} @alwaysRender={{true}} />
-  <InfoTableRow @label="Algorithm" @value={{this.model.algorithm}} @alwaysRender={{true}} />
-  <InfoTableRow @label="Rotation period" @value={{format-duration this.model.rotationPeriod}} @alwaysRender={{true}} />
-  <InfoTableRow @label="Verification TTL" @value={{format-duration this.model.verificationTtl}} @alwaysRender={{true}} />
+  <InfoTableRow @label={{t "oidc.fields.name"}} @value={{this.model.name}} @alwaysRender={{true}} />
+  <InfoTableRow @label={{t "oidc.fields.algorithm"}} @value={{this.model.algorithm}} @alwaysRender={{true}} />
+  <InfoTableRow
+    @label={{t "oidc.fields.rotationPeriod"}}
+    @value={{format-duration this.model.rotationPeriod}}
+    @alwaysRender={{true}}
+  />
+  <InfoTableRow
+    @label={{t "oidc.fields.verificationTtl"}}
+    @value={{format-duration this.model.verificationTtl}}
+    @alwaysRender={{true}}
+  />
 </div>

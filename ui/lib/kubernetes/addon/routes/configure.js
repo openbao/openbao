@@ -11,6 +11,7 @@ import { withConfig } from '../decorators/fetch-config';
 export default class KubernetesConfigureRoute extends Route {
   @service store;
   @service secretMountPath;
+  @service intl;
 
   async model() {
     const backend = this.secretMountPath.get();
@@ -21,9 +22,13 @@ export default class KubernetesConfigureRoute extends Route {
     super.setupController(controller, resolvedModel);
 
     controller.breadcrumbs = [
-      { label: 'secrets', route: 'secrets', linkExternal: true },
+      {
+        label: this.intl.t('engines.kubernetesUi.breadcrumbs.secrets'),
+        route: 'secrets',
+        linkExternal: true,
+      },
       { label: resolvedModel.backend, route: 'overview', models: [resolvedModel.backend] },
-      { label: 'configure' },
+      { label: this.intl.t('engines.kubernetesUi.breadcrumbs.configure') },
     ];
   }
 }

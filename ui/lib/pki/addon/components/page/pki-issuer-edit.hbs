@@ -5,7 +5,7 @@
       {{#if (eq field.name "issuingCertificates")}}
         <div class="has-top-margin-m has-bottom-margin-s">
           <h2 class="title is-4">
-            Issuer URLs
+            {{t "pki.form.issuerUrls"}}
           </h2>
         </div>
       {{/if}}
@@ -20,7 +20,13 @@
                 @checked={{includes option.value this.usageValues}}
                 {{on "change" (fn this.setUsage option.value)}}
               />
-              <label for={{option.value}} class="has-left-margin-s">{{option.label}}</label>
+              <label for={{option.value}} class="has-left-margin-s">
+                {{#if option.labelKey}}
+                  {{t option.labelKey}}
+                {{else}}
+                  {{option.label}}
+                {{/if}}
+              </label>
             </div>
           {{/each}}
         {{else if (eq field.name "leafNotAfterBehavior")}}
@@ -34,8 +40,8 @@
               >
                 {{#each field.options.valueOptions as |value|}}
                   <option selected={{eq @model.leafNotAfterBehavior value}} value={{value}}>
-                    {{capitalize (if (eq value "err") "error" value)}}
-                    if the computed NotAfter exceeds that of this issuer
+                    {{t (concat "pki.form.leafNotAfter" (if (eq value "err") "Error" (capitalize value)))}}
+                    {{t "pki.form.issuerUrlsField"}}
                   </option>
                 {{/each}}
               </select>
@@ -52,7 +58,7 @@
       disabled={{this.save.isRunning}}
       data-test-save
     >
-      Update
+      {{t "common.update"}}
     </button>
     <button
       type="button"
@@ -61,16 +67,11 @@
       {{on "click" this.cancel}}
       data-test-cancel
     >
-      Cancel
+      {{t "common.cancel"}}
     </button>
     {{#if this.error}}
       <div class="control">
-        <AlertInline
-          @type="danger"
-          @paddingTop={{true}}
-          @message="There was an error submitting this form."
-          @mimicRefresh={{true}}
-        />
+        <AlertInline @type="danger" @paddingTop={{true}} @message={{t "pki.errors.submitForm"}} @mimicRefresh={{true}} />
       </div>
     {{/if}}
   </div>

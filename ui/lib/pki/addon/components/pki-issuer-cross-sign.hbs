@@ -1,17 +1,18 @@
-<h3 class="title is-4">Intermediates</h3>
+<h3 class="title is-4">{{t "pki.crossSign.intermediates"}}</h3>
 <div class="box is-fullwidth has-only-top-shadow">
   <p class="has-bottom-margin-l">
-    Intermediates are identified by specifying the mount path and the issuer’s current name, as well as the new name it will
-    have when it is imported to OpenBao.
+    {{t "pki.crossSign.intermediatesIntro"}}
   </p>
   {{#if this.signedIssuers}}
-    <h2 data-test-cross-sign-status-count class="title is-5">Cross-signing complete ({{this.statusCount}})</h2>
+    <h2 data-test-cross-sign-status-count class="title is-5">
+      {{t "pki.crossSign.complete" count=this.statusCount}}
+    </h2>
     <p class="has-bottom-margin-xl">
-      The next step is to
+      {{t "pki.crossSign.nextStep"}}
       <DocLink class="has-font-weight-normal" @path="/docs/secrets/pki/rotation-primitives#notes-on-manual_chain">
-        update the manual_chain<Icon @name="docs-link" />
+        {{t "pki.crossSign.updateManualChain"}}<Icon @name="docs-link" />
       </DocLink>
-      for each of your new certificates listed below, and the existing issuer.
+      {{t "pki.crossSign.eachCertificate"}}
     </p>
     <div class="is-flex-start">
       {{#each this.inputFields as |column|}}
@@ -60,7 +61,7 @@
           {{#if crossSignRow.hasError}}
             <AlertBanner
               @type="danger"
-              @title={{if crossSignRow.hasUnsupportedParams crossSignRow.hasError "Cross-sign failed"}}
+              @title={{if crossSignRow.hasUnsupportedParams crossSignRow.hasError (t "pki.crossSign.crossSignFailed")}}
               @message={{if crossSignRow.hasUnsupportedParams crossSignRow.hasUnsupportedParams crossSignRow.hasError}}
               class="message-marginless"
             />
@@ -74,10 +75,10 @@
       {{on "click" (transition-to "vault.cluster.secrets.backend.pki.issuers.issuer.details")}}
       data-test-cross-sign-done
     >
-      Done
+      {{t "engines.done"}}
     </button>
     <button type="button" class="button has-left-margin-s" data-test-cross-sign-more {{on "click" this.reset}}>
-      Sign more issuers
+      {{t "pki.actions.signMoreIssuers"}}
     </button>
   {{else}}
     <form {{on "submit" (perform this.submit)}} data-test-cross-sign-form>
@@ -93,7 +94,7 @@
           disabled={{this.submit.isRunning}}
           data-test-cross-sign-submit
         >
-          Cross-sign
+          {{t "pki.actions.crossSign"}}
         </button>
         <button
           type="button"
@@ -102,7 +103,7 @@
           {{on "click" (transition-to "vault.cluster.secrets.backend.pki.issuers.issuer.details")}}
           data-test-cross-sign-cancel
         >
-          Cancel
+          {{t "common.cancel"}}
         </button>
       </div>
     </form>

@@ -4,42 +4,43 @@
  */
 
 import { attr } from '@ember-data/model';
+import { inject as service } from '@ember/service';
 import { computed } from '@ember/object';
 import AuthConfig from '../auth-config';
 import fieldToAttrs from 'vault/utils/field-to-attrs';
+import { translateModelFieldGroups } from 'vault/utils/translate-model-fields';
 import { combineFieldGroups } from 'vault/utils/openapi-to-attrs';
 
 export default AuthConfig.extend({
+  intl: service(),
   useOpenAPI: true,
   oidcDiscoveryUrl: attr('string', {
-    label: 'OIDC discovery URL',
-    helpText:
-      'The base URL of the OIDC Discovery URL without ".well-known/openid-configuration" component. Cannot be used with jwt_validation_pubkeys',
+    labelKey: 'access.authConfig.oidcDiscoveryUrl',
+    helpTextKey: 'access.authConfig.oidcDiscoveryUrlHelp',
   }),
 
   oidcClientId: attr('string', {
-    label: 'OIDC client ID',
+    labelKey: 'access.authConfig.oidcClientId',
   }),
 
   oidcClientSecret: attr('string', {
-    label: 'OIDC client secret',
+    labelKey: 'access.authConfig.oidcClientSecret',
   }),
   oidcDiscoveryCaPem: attr('string', {
-    label: 'OIDC discovery CA PEM',
+    labelKey: 'access.authConfig.oidcDiscoveryCaPem',
     editType: 'file',
-    helpText:
-      'The CA certificate or chain of certificates, in PEM format, to use to validate connections to the OIDC Discovery URL. If not set, system certificates are used',
+    helpTextKey: 'access.authConfig.oidcDiscoveryCaPemHelp',
   }),
   jwtValidationPubkeys: attr({
-    label: 'JWT validation public keys',
+    labelKey: 'access.authConfig.jwtValidationPubkeys',
     editType: 'stringArray',
   }),
 
   jwtSupportedAlgs: attr({
-    label: 'JWT supported algorithms',
+    labelKey: 'access.authConfig.jwtSupportedAlgs',
   }),
   boundIssuer: attr('string', {
-    helpText: 'The value against which to match the iss claim in a JWT',
+    helpTextKey: 'access.authConfig.boundIssuerHelp',
   }),
   fieldGroups: computed('constructor.modelName', 'newFields', function () {
     const type = this.constructor.modelName.split('/')[1].toUpperCase();
@@ -62,6 +63,6 @@ export default AuthConfig.extend({
     if (this.newFields) {
       groups = combineFieldGroups(groups, this.newFields, []);
     }
-    return fieldToAttrs(this, groups);
+    return translateModelFieldGroups(fieldToAttrs(this, groups), this.intl);
   }),
 });

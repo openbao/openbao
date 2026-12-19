@@ -1,11 +1,11 @@
-<WizardSection @headerText="Oops!">
+<WizardSection @headerText={{t "common.wizard.errorHeader"}}>
   <p>
-    Something went wrong and you can't complete this step.
+    {{t "common.wizard.errorBody"}}
   </p>
 </WizardSection>
 <WizardSection>
   <button type="button" class="button next-feature-step" {{action @onReset}}>
-    Go Back
+    {{t "common.wizard.goBack"}}
     <Icon @name="corner-up-left" />
   </button>
   <button type="button" class="button next-feature-step" {{action @onAdvance}}>

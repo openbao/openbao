@@ -27,6 +27,7 @@ import parseURL from 'core/utils/parse-url';
 export default class OidcProviderForm extends Component {
   @service store;
   @service flashMessages;
+  @service intl;
   @tracked modelValidations;
   @tracked errorBanner;
   @tracked invalidFormAlert;
@@ -40,7 +41,7 @@ export default class OidcProviderForm extends Component {
   renderInfoTooltip(selection, dropdownOptions) {
     // if a client has been deleted it will not exist in dropdownOptions (response from search select's query)
     const clientExists = !!dropdownOptions.find((x) => x.clientId === selection);
-    return !clientExists ? 'The application associated with this client_id no longer exists' : false;
+    return !clientExists ? this.intl.t('oidc.errors.missingApplication') : false;
   }
 
   // fired on did-insert from render modifier
@@ -83,15 +84,18 @@ export default class OidcProviderForm extends Component {
         }
         yield this.args.model.save();
         this.flashMessages.success(
-          `Successfully ${isNew ? 'created' : 'updated'} the OIDC provider 
-          ${name}.`
+          this.intl.t('oidc.saveSuccess', {
+            action: this.intl.t(`oidc.actions.provider.${isNew ? 'created' : 'updated'}`),
+            entity: this.intl.t('oidc.entities.provider'),
+            name,
+          })
         );
         this.args.onSave();
       }
     } catch (error) {
       const message = error.errors ? error.errors.join('. ') : error.message;
       this.errorBanner = message;
-      this.invalidFormAlert = 'There was an error submitting this form.';
+      this.invalidFormAlert = this.intl.t('oidc.messages.submitError');
     }
   }
 }

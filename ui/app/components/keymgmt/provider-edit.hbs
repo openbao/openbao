@@ -5,12 +5,12 @@
   <p.levelLeft>
     <h1 class="title is-3" data-test-kms-provider-header>
       {{#if this.isDistributing}}
-        Destribute key to provider
+        {{t "engines.keymgmtUi.distributeKeyToProvider"}}
       {{else if this.isShowing}}
-        Provider
+        {{t "engines.keymgmtUi.providerTitle"}}
         <span class="has-font-weight-normal">{{@model.id}}</span>
       {{else}}
-        {{if this.isCreating "Create provider" "Update credentials"}}
+        {{if this.isCreating (t "engines.keymgmtUi.createProvider") (t "engines.keymgmtUi.updateCredentials")}}
       {{/if}}
     </h1>
   </p.levelLeft>
@@ -25,13 +25,13 @@
         <ul>
           <li class={{unless this.viewingKeys "active"}} data-test-kms-provider-tab="details">
             <LinkTo @route="vault.cluster.secrets.backend.show" @model={{@model.id}} @query={{hash tab=""}}>
-              Details
+              {{t "engines.keymgmtUi.detailsTab"}}
             </LinkTo>
           </li>
           {{#if @model.canListKeys}}
             <li class={{if this.viewingKeys "active"}} data-test-kms-provider-tab="keys">
               <LinkTo @route="vault.cluster.secrets.backend.show" @model={{@model.id}} @query={{hash tab="keys"}}>
-                Keys
+                {{t "engines.keymgmtUi.keysTab"}}
               </LinkTo>
             </li>
           {{/if}}
@@ -50,15 +50,13 @@
                   @disabled={{@model.keys.length}}
                   data-test-kms-provider-delete={{true}}
                 >
-                  Delete provider
+                  {{t "engines.keymgmtUi.deleteProvider"}}
                 </ConfirmAction>
               </T.Trigger>
               {{#if @model.keys.length}}
                 <T.Content class="tool-tip">
                   <div class="box" data-test-kms-provider-delete-tooltip>
-                    This provider cannot be deleted until all
-                    {{@model.keys.length}}
-                    key(s) distributed to it are revoked. This can be done from the Keys tab.
+                    {{t "engines.keymgmtUi.providerDeleteTooltip" count=@model.keys.length}}
                   </div>
                 </T.Content>
               {{/if}}
@@ -74,7 +72,7 @@
               {{on "click" (fn (mut this.isDistributing) true)}}
               data-test-distribute-key
             >
-              Distribute key
+              {{t "engines.keymgmtUi.distributeKey"}}
               <Icon @name="chevron-right" />
             </button>
           {{/if}}
@@ -86,28 +84,31 @@
               @queryParams={{hash itemType="provider"}}
               disabled={{not @model.canEdit}}
             >
-              Update credentials
+              {{t "engines.keymgmtUi.updateCredentials"}}
             </ToolbarSecretLink>
           {{/if}}
         </ToolbarActions>
       </Toolbar>
     {{/unless}}
   {{else}}
-    <form aria-label="update credentials" {{on "submit" this.onSave}}>
+    <form aria-label={{t "engines.keymgmtUi.updateCredentialsAria"}} {{on "submit" this.onSave}}>
       <div class="box is-sideless is-fullwidth is-marginless">
         {{#if this.isCreating}}
           {{#each @model.createFields as |attr index|}}
             {{#if (eq index 2)}}
               <div class="has-border-top-light">
                 <h2 class="title is-5 has-top-margin-l has-bottom-margin-m" data-test-kms-provider-config-title>
-                  Provider configuration
+                  {{t "engines.keymgmtUi.providerConfiguration"}}
                 </h2>
               </div>
               {{#if @model.provider}}
                 {{! Only show last field if provider selected }}
                 <FormField @attr={{attr}} @model={{@model}} @modelValidations={{this.modelValidations}} />
               {{else}}
-                <EmptyState @title="No provider selected" @message="Select a provider in order to configure it." />
+                <EmptyState
+                  @title={{t "engines.keymgmtUi.noProviderSelected"}}
+                  @message={{t "engines.keymgmtUi.selectProviderToConfigure"}}
+                />
               {{/if}}
             {{else}}
               <FormField @attr={{attr}} @model={{@model}} @modelValidations={{this.modelValidations}} />
@@ -116,10 +117,10 @@
         {{/if}}
         {{#unless this.isCreating}}
           <h2 class="title is-5" data-test-kms-provider-creds-title>
-            New credentials
+            {{t "engines.keymgmtUi.newCredentials"}}
           </h2>
           <p class="sub-text has-bottom-margin-m">
-            Old credentials cannot be read and will be lost as soon as new ones are added. Do this carefully.
+            {{t "engines.keymgmtUi.credentialsWarning"}}
           </p>
         {{/unless}}
         {{#each @model.credentialFields as |cred|}}
@@ -134,7 +135,7 @@
             class="button is-primary {{if this.saveTask.isRunning 'is-loading'}}"
             data-test-kms-provider-submit
           >
-            {{if this.isCreating "Create provider" "Update"}}
+            {{if this.isCreating (t "engines.keymgmtUi.createProvider") (t "engines.keymgmtUi.update")}}
           </button>
         </div>
         <div class="control">
@@ -146,7 +147,7 @@
             class="button"
             data-test-kms-provider-cancel
           >
-            Cancel
+            {{t "common.cancel"}}
           </LinkTo>
         </div>
       </div>
@@ -179,11 +180,11 @@
             {{/if}}
           {{else}}
             <EmptyState
-              @title="No keys for this provider"
-              @message="Keys for this provider will be listed here. Add a key to get started."
+              @title={{t "engines.keymgmtUi.noKeysForProviderTitle"}}
+              @message={{t "engines.keymgmtUi.noKeysForProviderMessage"}}
             >
               <SecretLink @mode="create" @secret="" @queryParams={{hash itemType="key"}} class="link">
-                Create key
+                {{t "engines.keymgmtUi.createKey"}}
               </SecretLink>
             </EmptyState>
           {{/if}}
@@ -206,7 +207,7 @@
           {{else}}
             <InfoTableRow
               @alwaysRender={{true}}
-              @label={{capitalize (or attr.options.label (humanize (dasherize attr.name)))}}
+              @label={{attr-label attr}}
               @value={{get @model attr.name}}
               @defaultShown={{attr.options.defaultShown}}
               @formatDate={{if (eq attr.type "date") "MMM d yyyy, h:mm:ss aaa"}}

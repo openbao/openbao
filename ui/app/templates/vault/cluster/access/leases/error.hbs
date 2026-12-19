@@ -1,7 +1,7 @@
 <PageHeader as |p|>
   <p.levelLeft>
     <h1 class="title is-3">
-      <LinkTo @route="vault.cluster.access.leases">Leases</LinkTo>
+      <LinkTo @route="vault.cluster.access.leases">{{t "access.leases"}}</LinkTo>
     </h1>
   </p.levelLeft>
 </PageHeader>
@@ -11,23 +11,20 @@
 {{/unless}}
 
 {{#if (eq this.model.httpStatus 400)}}
-  <AlertBanner @type="danger" @message="{{this.model.keyId}} is not a valid lease ID" />
+  <AlertBanner @type="danger" @message={{t "identity.leases.invalidId" keyId=this.model.keyId}} />
 {{else if (eq this.model.httpStatus 404)}}
   <EmptyState
-    @title="No leases with that ID"
-    @message="Unable to find lease for the ID &quot;{{this.model.keyId}}&quot;. Try going back to the lookup and re-entering the ID."
+    @title={{t "identity.leases.noLeaseTitle"}}
+    @message={{t "identity.leases.noLeaseMessage" keyId=this.model.keyId}}
   >
     <LinkTo @route="vault.cluster.access.leases" class="link">
-      Back to lookup
+      {{t "identity.leases.backToLookup"}}
     </LinkTo>
   </EmptyState>
 {{else if (eq this.model.httpStatus 403)}}
-  <EmptyState
-    @title="You don't have access to a lease with that ID"
-    @message="If you think you've reached this page in error, please contact your administrator."
-  >
+  <EmptyState @title={{t "identity.leases.noAccessTitle"}} @message={{t "identity.leases.noAccessMessage"}}>
     <LinkTo @route="vault.cluster.access.leases" class="link">
-      Back to lookup
+      {{t "identity.leases.backToLookup"}}
     </LinkTo>
   </EmptyState>
 {{else}}

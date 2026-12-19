@@ -146,10 +146,10 @@ const usePolicies = `rules:
 `;
 
 export const getRules = () => [
-  { id: '1', label: 'No template', rules: example },
-  { id: '2', label: 'Read resources in a namespace', rules: readResources },
-  { id: '3', label: 'Edit resources in a namespace', rules: editResources },
-  { id: '4', label: 'Update pods, secrets, configmaps, and endpoints', rules: updatePods },
-  { id: '5', label: 'Update services and secrets', rules: updateServices },
-  { id: '6', label: 'Use pod security policies', rules: usePolicies },
+  { id: '1', labelKey: 'engines.kubernetesUi.ruleTemplates.noTemplate', rules: example },
+  { id: '2', labelKey: 'engines.kubernetesUi.ruleTemplates.readResources', rules: readResources },
+  { id: '3', labelKey: 'engines.kubernetesUi.ruleTemplates.editResources', rules: editResources },
+  { id: '4', labelKey: 'engines.kubernetesUi.ruleTemplates.updatePods', rules: updatePods },
+  { id: '5', labelKey: 'engines.kubernetesUi.ruleTemplates.updateServices', rules: updateServices },
+  { id: '6', labelKey: 'engines.kubernetesUi.ruleTemplates.usePolicies', rules: usePolicies },
 ];

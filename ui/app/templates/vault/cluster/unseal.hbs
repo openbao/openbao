@@ -1,24 +1,23 @@
 <SplashPage as |Page|>
   <Page.header>
     <h1 class="title is-3">
-      Unseal OpenBao
+      {{t "auth.unsealOpenBao"}}
     </h1>
   </Page.header>
   <Page.content>
     <div class="box is-borderless is-shadowless is-marginless">
       <p class="title is-5">
-        OpenBao is
-        {{if this.model.unsealed "unsealed" "sealed"}}
+        {{t "auth.sealedStatus" status=(if this.model.unsealed (t "auth.unsealed") (t "auth.sealed"))}}
       </p>
       <p>
-        Unseal OpenBao by entering portions of the unseal key. This can be done via multiple mechanisms on multiple
-        computers. Once all portions are entered, the root key will be decrypted and OpenBao will unseal.
+        {{t "auth.unsealOpenBao"}}
+        {{t "auth.unsealDescriptionShort"}}
       </p>
     </div>
     <ShamirFlow
       @action="unseal"
       @onShamirSuccess={{action "transitionToCluster"}}
-      @buttonText="Unseal"
+      @buttonText={{t "auth.unseal"}}
       @thresholdPath="t"
       @isComplete={{action "isUnsealed"}}
       @threshold={{this.model.sealThreshold}}
@@ -29,7 +28,7 @@
     <div class="box is-borderless is-shadowless">
       <p>
         <DocLink @path="/docs/concepts/seal">
-          Seal/unseal documentation
+          {{t "auth.unsealDocs"}}
         </DocLink>
       </p>
     </div>

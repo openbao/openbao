@@ -42,11 +42,11 @@ export default Component.extend({
   onCancel() {},
   onConfirm() {},
   resetTrigger() {},
-  title: 'Delete this?',
-  message: 'You will not be able to recover it later.',
-  triggerText: 'Delete',
-  confirmButtonText: 'Delete',
-  cancelButtonText: 'Cancel',
+  title: null,
+  message: null,
+  triggerText: null,
+  confirmButtonText: null,
+  cancelButtonText: null,
   showConfirm: computed('id', 'renderedTrigger', function () {
     return this.renderedTrigger === this.id;
   }),

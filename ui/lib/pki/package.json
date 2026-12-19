@@ -33,7 +33,8 @@
     "ember-cli-babel": "*",
     "ember-cli-htmlbars": "*",
     "ember-cli-typescript": "*",
-    "ember-engines": "*"
+    "ember-engines": "*",
+    "ember-intl": "*"
   },
   "ember-addon": {
     "paths": [

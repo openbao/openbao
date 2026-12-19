@@ -36,8 +36,8 @@
       {{else}}
         <ToggleButton
           @isOpen={{eq this.showGroup group}}
-          @openLabel={{concat "Hide " group}}
-          @closedLabel={{group}}
+          @openLabel={{t "common.hideGroup" group=(if @groupLabelKey (t @groupLabelKey) (group-label group))}}
+          @closedLabel={{if @groupLabelKey (t @groupLabelKey) (group-label group)}}
           @onClick={{fn this.toggleGroup group}}
           class="is-block"
           data-test-toggle-group={{group}}

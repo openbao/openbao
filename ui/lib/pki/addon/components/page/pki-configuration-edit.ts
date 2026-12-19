@@ -12,6 +12,7 @@ import { waitFor } from '@ember/test-waiters';
 import errorMessage from 'vault/utils/error-message';
 import type RouterService from '@ember/routing/router-service';
 import type FlashMessageService from 'vault/services/flash-messages';
+import type IntlService from 'ember-intl/services/intl';
 import type VersionService from 'vault/services/version';
 import type PkiConfigAcmeModel from 'vault/models/pki/config/acme';
 import type PkiConfigClusterModel from 'vault/models/pki/config/cluster';
@@ -45,6 +46,7 @@ interface ErrorObject {
 export default class PkiConfigurationEditComponent extends Component<Args> {
   @service declare readonly 'host-router': RouterService;
   @service declare readonly flashMessages: FlashMessageService;
+  @service declare readonly intl: IntlService;
   @service declare readonly version: VersionService;
 
   @tracked invalidFormAlert = '';
@@ -65,19 +67,21 @@ export default class PkiConfigurationEditComponent extends Component<Args> {
       if (!model.canSet) continue;
       try {
         yield model.save();
-        this.flashMessages.success(`Successfully updated config/${modelName}`);
+        this.flashMessages.success(this.intl.t('common.updatedPath', { path: `config/${modelName}` }));
       } catch (error) {
         const errorObject: ErrorObject = {
           modelName,
           message: errorMessage(error),
         };
-        this.flashMessages.danger(`Error updating config/${modelName}`, { sticky: true });
+        this.flashMessages.danger(this.intl.t('common.errorUpdating', { path: `config/${modelName}` }), {
+          sticky: true,
+        });
         this.errors.pushObject(errorObject);
       }
     }
 
     if (this.errors.length) {
-      this.invalidFormAlert = 'There was an error submitting this form.';
+      this.invalidFormAlert = this.intl.t('pki.errors.submitForm');
     } else {
       this['host-router'].transitionTo('vault.cluster.secrets.backend.pki.configuration.index');
     }

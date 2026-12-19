@@ -13,19 +13,17 @@
   }}
 >
   <div class="box is-sideless is-fullwidth is-marginless">
-    <NamespaceReminder @mode="perform" @noun="signing" />
+    <NamespaceReminder @mode="perform" @noun={{t "engines.transitUi.sign.namespaceNoun"}} />
     <div class="content">
       <p>
-        Return the cryptographic signature of the given data using
-        <code>{{@key.name}}</code>
-        as the encryption key and the specified hash algorithm.
+        {{t "common.returnSignature" key=@key.name}}
       </p>
     </div>
     <KeyVersionSelect @key={{@key}} @onVersionChange={{action (mut @key_version)}} @key_version={{@key_version}} />
     <div class="field">
       <div class="control is-relative">
         <JsonEditor
-          @title="Input"
+          @title={{t "common.input"}}
           @value={{@input}}
           @valueUpdated={{action (mut @input)}}
           @mode="ruby"
@@ -35,12 +33,12 @@
     </div>
     <div class="field">
       <Input @type="checkbox" id="encodedBase64" @checked={{@encodedBase64}} data-test-transit-input="encodedBase64" />
-      <label for="encodedBase64">This data is already encoded in base64</label>
+      <label for="encodedBase64">{{t "common.alreadyBase64"}}</label>
     </div>
     {{#if @key.derived}}
       <div class="field">
         <label for="context" class="is-label">
-          Context
+          {{t "common.context"}}
         </label>
         <div class="field has-addons">
           <div class="control">
@@ -55,7 +53,7 @@
     <div class="field">
       <div class="level is-mobile">
         <div class="level-left">
-          <label for="hash_algorithm" class="is-label">Hash Algorithm</label>
+          <label for="hash_algorithm" class="is-label">{{t "common.hashAlgorithm"}}</label>
         </div>
         <div class="level-right">
           <div class="control is-flex">
@@ -66,7 +64,7 @@
               class="switch is-rounded is-success is-small"
               @checked={{@prehashed}}
             />
-            <label for="prehashed">Prehashed</label>
+            <label for="prehashed">{{t "common.prehashed"}}</label>
           </div>
         </div>
       </div>
@@ -84,7 +82,7 @@
     </div>
     {{#if (or (eq @key.type "rsa-2048") (eq @key.type "rsa-3072") (eq @key.type "rsa-4096"))}}
       <div class="field">
-        <label for="signature_algorithm" class="is-label">Signature Algorithm</label>
+        <label for="signature_algorithm" class="is-label">{{t "common.signatureAlgorithm"}}</label>
         <div class="control is-expanded">
           <div class="select is-fullwidth">
             <select
@@ -110,20 +108,20 @@
   <div class="field is-grouped box is-fullwidth is-bottomless">
     <div class="control">
       <button type="submit" disabled={{@loading}} class="button is-primary {{if @loading 'is-loading'}}">
-        Sign
+        {{t "common.sign"}}
       </button>
     </div>
   </div>
 </form>
 <Modal
-  @title="Copy your signature"
+  @title={{t "common.copySignature"}}
   @onClose={{action (mut @isModalActive) false}}
   @isActive={{@isModalActive}}
   data-test-sign-modal
 >
   <section class="modal-card-body">
     <div class="box is-shadowless is-fullwidth is-sideless">
-      <h2 class="title is-6">Signature</h2>
+      <h2 class="title is-6">{{t "common.signature"}}</h2>
       <div class="copy-text level">
         <code class="level-left" data-test-encrypted-value="signature">{{@signature}}</code>
         <CopyButton
@@ -131,9 +129,9 @@
           data-test-button="modal-copy"
           @text={{@signature}}
           @buttonType="button"
-          @onSuccess={{action (set-flash-message "Signature copied!")}}
+          @onSuccess={{action (set-flash-message (t "common.signatureCopied"))}}
         >
-          <Icon @name="clipboard-copy" aria-label="Copy" />
+          <Icon @name="clipboard-copy" aria-label={{t "common.copy"}} />
         </CopyButton>
       </div>
     </div>
@@ -144,9 +142,9 @@
       data-test-button="modal-copy-close"
       @text={{@signature}}
       @buttonType="button"
-      @onSuccess={{action @toggleModal "Signature copied!"}}
+      @onSuccess={{action @toggleModal (t "common.signatureCopied")}}
     >
-      Copy &amp; Close
+      {{t "common.copyAndClose"}}
     </CopyButton>
   </footer>
 </Modal>

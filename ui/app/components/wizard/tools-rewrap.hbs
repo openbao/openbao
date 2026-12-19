@@ -1,14 +1,12 @@
-{{! template-lint-disable quotes }}
-<WizardContent @headerText="Tools" @glyph="tour">
+<WizardContent @headerText={{t "tools.title"}} @glyph="tour">
   <WizardSection
-    @headerText="Rewrapping your data"
-    @docText="API: Rewrap Data"
+    @headerText={{t "tools.wizard.rewrapHeader"}}
+    @docText={{t "tools.wizard.docRewrap"}}
     @docPath="/api/system/wrapping-rewrap.html"
-    @instructions='Paste your token into the input and click "Rewrap Token" to transform your token into a new one.'
+    @instructions={{t "tools.wizard.rewrapInstructions"}}
   >
     <p>
-      You can rewrap your data to rotate the token, but it will still have the same creation time and TTL. Don't worry, the
-      new token will still have the same data.
+      {{t "tools.wizard.rewrapBody"}}
     </p>
   </WizardSection>
 </WizardContent>

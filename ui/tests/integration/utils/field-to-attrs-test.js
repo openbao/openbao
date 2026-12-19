@@ -11,28 +11,32 @@ import fieldToAttrs, { expandAttributeMeta } from 'vault/utils/field-to-attrs';
 module('Integration | Util | field to attrs', function (hooks) {
   setupTest(hooks);
 
-  const PATH_ATTR = { type: 'string', name: 'path', options: {} };
-  const DESCRIPTION_ATTR = { type: 'string', name: 'description', options: { editType: 'textarea' } };
+  const PATH_ATTR = { type: 'string', name: 'path', options: { labelKey: 'access.authMethod.path' } };
+  const DESCRIPTION_ATTR = {
+    type: 'string',
+    name: 'description',
+    options: { editType: 'textarea', labelKey: 'access.authMethod.description' },
+  };
   const DEFAULT_LEASE_ATTR = {
     type: undefined,
     name: 'config.defaultLeaseTtl',
-    options: { label: 'Default Lease TTL', editType: 'ttl' },
+    options: { labelKey: 'access.mount.config.defaultLeaseTtl', editType: 'ttl' },
   };
 
   const OTHER_DEFAULT_LEASE_ATTR = {
     type: undefined,
     name: 'otherConfig.defaultLeaseTtl',
-    options: { label: 'Default Lease TTL', editType: 'ttl' },
+    options: { labelKey: 'access.mount.config.defaultLeaseTtl', editType: 'ttl' },
   };
   const MAX_LEASE_ATTR = {
     type: undefined,
     name: 'config.maxLeaseTtl',
-    options: { label: 'Max Lease TTL', editType: 'ttl' },
+    options: { labelKey: 'access.mount.config.maxLeaseTtl', editType: 'ttl' },
   };
   const OTHER_MAX_LEASE_ATTR = {
     type: undefined,
     name: 'otherConfig.maxLeaseTtl',
-    options: { label: 'Max Lease TTL', editType: 'ttl' },
+    options: { labelKey: 'access.mount.config.maxLeaseTtl', editType: 'ttl' },
   };
 
   test('it extracts attrs', function (assert) {

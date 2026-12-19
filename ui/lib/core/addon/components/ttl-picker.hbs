@@ -13,7 +13,7 @@
               {{#if @description}}
                 <ToolTip @verticalPosition="below" as |T|>
                   <T.Trigger data-test-tooltip-trigger tabindex="-1">
-                    <Icon @name="info" aria-label="description" />
+                    <Icon @name="info" aria-label={{t "common.description"}} />
                   </T.Trigger>
                   <T.Content @defaultClass="tool-tip">
                     <div class="box" data-test-hover-copy-tooltip-text>
@@ -27,7 +27,7 @@
         </legend>
       {{/if}}
       <div class="control is-marginless" data-test-ttl-inputs>
-        <label for="time-{{this.elementId}}" class="sr-only">Number of units</label>
+        <label for="time-{{this.elementId}}" class="sr-only">{{t "common.numberOfUnits"}}</label>
         <Input
           id="time-{{this.elementId}}"
           @value={{this.time}}
@@ -40,7 +40,7 @@
         />
       </div>
       <div class="control">
-        <label for="unit-{{this.elementId}}" class="sr-only">Unit for TTL</label>
+        <label for="unit-{{this.elementId}}" class="sr-only">{{t "common.unitForTtl"}}</label>
         <Select
           id="unit-{{this.elementId}}"
           @name="ttl-unit"
@@ -84,7 +84,7 @@
                 {{#if @description}}
                   <ToolTip @verticalPosition="below" as |T|>
                     <T.Trigger data-test-tooltip-trigger tabindex="-1">
-                      <Icon @name="info" aria-label="description" />
+                      <Icon @name="info" aria-label={{t "common.description"}} />
                     </T.Trigger>
                     <T.Content @defaultClass="tool-tip">
                       <div class="box" data-test-hover-copy-tooltip-text>
@@ -99,7 +99,7 @@
         {{/if}}
         {{#if (or this.enableTTL @hideToggle)}}
           <div class="control is-marginless" data-test-ttl-inputs>
-            <label for="time-{{this.elementId}}" class="sr-only">Number of units</label>
+            <label for="time-{{this.elementId}}" class="sr-only">{{t "common.numberOfUnits"}}</label>
             <Input
               id="time-{{this.elementId}}"
               @value={{this.time}}
@@ -112,7 +112,7 @@
             />
           </div>
           <div class="control">
-            <label for="unit-{{this.elementId}}" class="sr-only">Unit for TTL</label>
+            <label for="unit-{{this.elementId}}" class="sr-only">{{t "common.unitForTtl"}}</label>
             <Select
               id="unit-{{this.elementId}}"
               @name="ttl-unit"

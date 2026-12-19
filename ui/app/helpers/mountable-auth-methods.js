@@ -49,12 +49,14 @@ const MOUNTABLE_AUTH_METHODS = [
   },
   {
     displayName: 'TLS Certificates',
+    displayNameKey: 'engines.authMethods.cert',
     value: 'cert',
     type: 'cert',
     category: 'generic',
   },
   {
     displayName: 'Username & Password',
+    displayNameKey: 'engines.authMethods.userpass',
     value: 'userpass',
     type: 'userpass',
     category: 'generic',

@@ -12,7 +12,7 @@
           {{/if}}
           {{#if (gt constraint.methods.length 1)}}
             <Select
-              @label="Multi-factor authentication method"
+              @label={{t "mfa.form.methodLabel"}}
               @options={{constraint.methods}}
               @valueAttribute="id"
               @labelAttribute="label"
@@ -35,7 +35,7 @@
                 name="passcode"
                 class="input"
                 autocomplete="off"
-                placeholder={{if (gt constraint.methods.length 1) "Enter passcode"}}
+                placeholder={{if (gt constraint.methods.length 1) (t "mfa.form.passcodePlaceholder")}}
                 spellcheck="false"
                 autofocus="true"
                 disabled={{or this.validate.isRunning this.countdown}}
@@ -46,7 +46,7 @@
             </div>
           {{else if (eq constraint.methods.length 1)}}
             <p class="has-text-grey-400" data-test-mfa-push-instruction>
-              Check device for push notification
+              {{t "mfa.form.pushInstruction"}}
             </p>
           {{/if}}
         {{/each}}
@@ -63,7 +63,7 @@
         class="button is-primary {{if this.validate.isRunning 'is-loading'}}"
         data-test-mfa-validate
       >
-        Verify
+        {{t "mfa.form.verify"}}
       </button>
       {{#if this.countdown}}
         <Icon @name="delay" class="has-text-grey" />

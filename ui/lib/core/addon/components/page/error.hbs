@@ -1,17 +1,18 @@
 <div class="box is-sideless has-background-white-bis has-text-grey has-text-centered has-tall-padding" data-test-page-error>
   {{#if (eq @error.httpStatus 404)}}
     <h1 class="title is-3 has-text-grey">
-      404 Not Found
+      404
+      {{t "common.notFound"}}
     </h1>
-    <p>Sorry, we were unable to find any content at <code>{{@error.path}}</code>.</p>
+    <p>{{t "common.notFoundMessage" path=@error.path}}</p>
   {{else if (eq @error.httpStatus 403)}}
     <h1 class="title is-3 has-text-grey">
-      Not authorized
+      {{t "common.notAuthorized"}}
     </h1>
-    <p>You are not authorized to access content at <code>{{@error.path}}</code>.</p>
+    <p>{{t "common.notAuthorizedMessage" path=@error.path}}</p>
   {{else}}
     <h1 class="title is-3 has-text-grey">
-      Error
+      {{t "common.error"}}
     </h1>
     <p>
       {{#if @error.message}}

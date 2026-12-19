@@ -4,29 +4,32 @@
  */
 
 import Component from '@glimmer/component';
+import { inject as service } from '@ember/service';
 
 export default class WizardSecretsKeymgmtComponent extends Component {
+  @service intl;
+
   get headerText() {
     return {
-      provider: 'Creating a provider',
-      displayProvider: 'Distributing a key',
-      distribute: 'Creating a key',
+      provider: this.intl.t('secrets.wizard.keymgmt.providerHeader'),
+      displayProvider: this.intl.t('secrets.wizard.keymgmt.displayProviderHeader'),
+      distribute: this.intl.t('secrets.wizard.keymgmt.distributeHeader'),
     }[this.args.featureState];
   }
 
   get body() {
     return {
-      provider: 'This process connects an external provider to OpenBao. You will need its credentials.',
-      displayProvider: 'A key can now be created and distributed to this destination.',
-      distribute: 'This process creates a key and distributes it to your provider.',
+      provider: this.intl.t('secrets.wizard.keymgmt.providerBody'),
+      displayProvider: this.intl.t('secrets.wizard.keymgmt.displayProviderBody'),
+      distribute: this.intl.t('secrets.wizard.keymgmt.distributeBody'),
     }[this.args.featureState];
   }
 
   get instructions() {
     return {
-      provider: 'Enter your provider details and click “Create provider“.',
-      displayProvider: 'Click “Distribute key” in the toolbar.',
-      distribute: 'Enter your key details and click “Distribute key”.',
+      provider: this.intl.t('secrets.wizard.keymgmt.providerInstructions'),
+      displayProvider: this.intl.t('secrets.wizard.keymgmt.displayProviderInstructions'),
+      distribute: this.intl.t('secrets.wizard.keymgmt.distributeInstructions'),
     }[this.args.featureState];
   }
 }

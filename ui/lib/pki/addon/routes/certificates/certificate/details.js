@@ -7,6 +7,7 @@ import Route from '@ember/routing/route';
 import { inject as service } from '@ember/service';
 
 export default class PkiCertificateDetailsRoute extends Route {
+  @service intl;
   @service store;
   @service secretMountPath;
 
@@ -17,13 +18,17 @@ export default class PkiCertificateDetailsRoute extends Route {
   setupController(controller, model) {
     super.setupController(controller, model);
     controller.breadcrumbs = [
-      { label: 'secrets', route: 'secrets', linkExternal: true },
+      { label: this.intl.t('secrets.tabLabel'), route: 'secrets', linkExternal: true },
       {
         label: this.secretMountPath.currentPath,
         route: 'overview',
         models: [this.secretMountPath.currentPath],
       },
-      { label: 'certificates', route: 'certificates.index', models: [this.secretMountPath.currentPath] },
+      {
+        label: this.intl.t('pki.certificates'),
+        route: 'certificates.index',
+        models: [this.secretMountPath.currentPath],
+      },
       { label: model.id },
     ];
   }

@@ -6,9 +6,13 @@
 import Model, { attr } from '@ember-data/model';
 import { alias } from '@ember/object/computed';
 import { computed } from '@ember/object';
+import { inject as service } from '@ember/service';
 import lazyCapabilities, { apiPath } from 'vault/macros/lazy-capabilities';
+import { expandAttributeMeta } from 'vault/utils/field-to-attrs';
 
 export default Model.extend({
+  intl: service(),
+
   name: attr('string'),
   policy: attr('string'),
   policyType: computed('constructor.modelName', function () {
@@ -32,4 +36,20 @@ export default Model.extend({
     }
     return isJSON ? 'json' : 'hcl';
   }),
+
+  localizedAttributeMeta(attributeNames, labelKeys) {
+    return expandAttributeMeta(this, attributeNames).map((attribute) => {
+      const labelKey = labelKeys[attribute.name];
+      if (!labelKey) {
+        return attribute;
+      }
+      return {
+        ...attribute,
+        options: {
+          ...attribute.options,
+          label: this.intl.t(labelKey),
+        },
+      };
+    });
+  },
 });

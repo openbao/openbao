@@ -12,15 +12,15 @@ import { action } from '@ember/object';
 import { maybeQueryRecord } from 'vault/macros/maybe-query-record';
 import transitionToSafe from 'vault/utils/transition-to-safe';
 
-const getErrorMessage = (errors) => {
-  const errorMessage =
-    errors?.join('. ') || 'Something went wrong. Check the OpenBao logs for more information.';
+const getErrorMessage = (errors, intl) => {
+  const errorMessage = errors?.join('. ') || intl.t('secrets.deleteError');
   return errorMessage;
 };
 export default class SecretDeleteMenu extends Component {
   @service store;
   @service router;
   @service flashMessages;
+  @service intl;
 
   @tracked showDeleteModal = false;
 
@@ -165,7 +165,7 @@ export default class SecretDeleteMenu extends Component {
             return;
           }
           if (resp.isAdapterError) {
-            const errorMessage = getErrorMessage(resp.errors);
+            const errorMessage = getErrorMessage(resp.errors, this.intl);
             this.flashMessages.danger(errorMessage);
           } else {
             // not likely to ever get to this situation, but adding just in case.

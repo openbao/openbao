@@ -1,14 +1,14 @@
 <TabPageHeader @model={{@backend}} @breadcrumbs={{@breadcrumbs}}>
   <ToolbarLink @route="configure" data-test-toolbar-config-action @model={{(current-mount-path)}}>
-    {{if @config "Edit configuration" "Configure Kubernetes"}}
+    {{if @config (t "engines.editKubernetesConfiguration") (t "engines.configureKubernetesTitle")}}
   </ToolbarLink>
 </TabPageHeader>
 
 {{#if @config}}
   {{#if @config.disableLocalCaJwt}}
-    <InfoTableRow @label="Kubernetes host" @value={{@config.kubernetesHost}} />
+    <InfoTableRow @label={{t "engines.kubernetesHost"}} @value={{@config.kubernetesHost}} />
     {{#if @config.kubernetesCaCert}}
-      <InfoTableRow @label="Certificate">
+      <InfoTableRow @label={{t "engines.certificate"}}>
         <div class="column is-half box is-rounded">
           <div class="is-flex-row">
             <span class="has-left-margin-s">
@@ -16,7 +16,7 @@
             </span>
             <div class="has-left-margin-m is-min-width-0">
               <p class="has-text-weight-bold" data-test-certificate-label>
-                PEM Format
+                {{t "engines.kubernetesUi.pemFormat"}}
               </p>
               <code class="is-size-8 truncate-second-line has-text-grey" data-test-certificate-value>
                 {{@config.kubernetesCaCert}}
@@ -28,9 +28,9 @@
                 class="button is-transparent is-flex-v-centered"
                 @text={{@config.kubernetesCaCert}}
                 @buttonType="button"
-                @onSuccess={{action (set-flash-message "Certificate copied")}}
+                @onSuccess={{action (set-flash-message (t "engines.certificateCopied"))}}
               >
-                <Icon @name="clipboard-copy" aria-label="Copy" />
+                <Icon @name="clipboard-copy" aria-label={{t "common.copy"}} />
               </CopyButton>
             </div>
           </div>
@@ -41,8 +41,7 @@
     <div class="has-top-margin-l" data-test-inferred-message>
       <Icon @name="check-circle-fill" class="has-text-success" />
       <span>
-        These details were successfully inferred from OpenBao’s kubernetes environment and were not explicity set in this
-        config.
+        {{t "engines.inferredDetails"}}
       </span>
     </div>
   {{/if}}

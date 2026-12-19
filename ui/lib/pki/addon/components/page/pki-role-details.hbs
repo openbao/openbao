@@ -4,11 +4,11 @@
       <ConfirmAction
         @buttonClasses="toolbar-link"
         @onConfirmAction={{this.deleteRole}}
-        @confirmTitle="Delete role?"
-        @confirmButtonText="Delete"
+        @confirmTitle={{t "engines.deleteRole"}}
+        @confirmButtonText={{t "common.delete"}}
         data-test-pki-role-delete
       >
-        Delete
+        {{t "common.delete"}}
       </ConfirmAction>
       <div class="toolbar-separator"></div>
     {{/if}}
@@ -19,7 +19,7 @@
         @models={{array (current-mount-path) @role.id}}
         data-test-pki-role-generate-cert
       >
-        Generate Certificate
+        {{t "pki.titles.generateCertificate"}}
         <Icon @name="chevron-right" />
       </LinkTo>
     {{/if}}
@@ -30,7 +30,7 @@
         @models={{array (current-mount-path) @role.id}}
         data-test-pki-role-sign-cert
       >
-        Sign Certificate
+        {{t "pki.titles.signCertificate"}}
         <Icon @name="chevron-right" />
       </LinkTo>
     {{/if}}
@@ -41,7 +41,7 @@
         @models={{array (current-mount-path) @role.id}}
         data-test-pki-role-edit-link
       >
-        Edit
+        {{t "common.edit"}}
         <Icon @name="chevron-right" />
       </LinkTo>
     {{/if}}
@@ -50,7 +50,7 @@
 {{#each @role.formFieldGroups as |fg|}}
   {{#each-in fg as |group fields|}}
     {{#if (not-eq group "default")}}
-      <h3 class="is-size-4 has-text-weight-semibold has-top-margin-m">{{group}}</h3>
+      <h3 class="is-size-4 has-text-weight-semibold has-top-margin-m">{{pki-group-label group}}</h3>
     {{/if}}
     {{#each fields as |attr|}}
       {{#let (get @role attr.name) as |val|}}

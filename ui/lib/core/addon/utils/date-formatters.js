@@ -20,6 +20,18 @@ export const ARRAY_OF_MONTHS = [
   'December',
 ];
 
+// Return localized month names while keeping ARRAY_OF_MONTHS as a stable fallback.
+export function getMonthNames(locale = 'en') {
+  const formatter = new Intl.DateTimeFormat(locale, { month: 'long' });
+  return ARRAY_OF_MONTHS.map((fallback, index) => {
+    try {
+      return formatter.format(new Date(2020, index, 1));
+    } catch {
+      return fallback;
+    }
+  });
+}
+
 // convert API timestamp ( '2021-03-21T00:00:00Z' ) to date object, optionally format
 export const parseAPITimestamp = (timestamp, style) => {
   if (typeof timestamp !== 'string') return;
@@ -29,9 +41,9 @@ export const parseAPITimestamp = (timestamp, style) => {
 };
 
 // convert M/yy (format of dates in charts) to 'Month yyyy' (format in tooltip)
-export function formatChartDate(date) {
+export function formatChartDate(date, locale = 'en') {
   const array = date.split('/');
   array.splice(1, 0, '01');
   const dateString = array.join('/');
-  return format(new Date(dateString), 'MMMM yyyy');
+  return new Intl.DateTimeFormat(locale, { month: 'long', year: 'numeric' }).format(new Date(dateString));
 }

@@ -15,6 +15,7 @@ import type PkiConfigUrlsModel from 'vault/models/pki/config/urls';
 import type FlashMessageService from 'vault/services/flash-messages';
 import type RouterService from '@ember/routing/router-service';
 import type { ValidationMap } from 'vault/vault/app-types';
+import type IntlService from 'ember-intl/services/intl';
 
 interface AdapterOptions {
   actionType: string;
@@ -52,6 +53,7 @@ interface Args {
 export default class PkiGenerateRootComponent extends Component<Args> {
   @service declare readonly flashMessages: FlashMessageService;
   @service declare readonly 'host-router': RouterService;
+  @service declare readonly intl: IntlService;
 
   @tracked modelValidations: ValidationMap | null = null;
   @tracked errorBanner = '';
@@ -111,7 +113,7 @@ export default class PkiGenerateRootComponent extends Component<Args> {
       // root generation must occur first in case templates are used for URL fields
       // this way an issuer_id exists for backend to interpolate into the template
       yield this.setUrls();
-      this.flashMessages.success('Successfully generated root.');
+      this.flashMessages.success(this.intl.t('pki.rootGenerated'));
       // This component shows the results, but call `onSave` for any side effects on parent
       if (this.args.onSave) {
         this.args.onSave();
@@ -119,7 +121,7 @@ export default class PkiGenerateRootComponent extends Component<Args> {
       window?.scrollTo(0, 0);
     } catch (e) {
       this.errorBanner = errorMessage(e);
-      this.invalidFormAlert = 'There was a problem generating the root.';
+      this.invalidFormAlert = this.intl.t('pki.errors.generateRootFailed');
     }
   }
 

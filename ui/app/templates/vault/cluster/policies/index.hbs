@@ -2,8 +2,7 @@
   <PageHeader as |p|>
     <p.levelLeft>
       <h1 class="title is-3">
-        {{uppercase this.policyType}}
-        Policies
+        {{t "policies.typeTitle" type=(uppercase this.policyType)}}
       </h1>
     </p.levelLeft>
   </PageHeader>
@@ -17,21 +16,21 @@
           @filterMatchesKey={{this.filterMatchesKey}}
           @firstPartialMatch={{this.firstPartialMatch}}
           @extraNavParams={{this.policyType}}
-          @placeholder="Filter policies"
+          @placeholder={{t "policies.filter"}}
           @mode="policy"
         />
         {{#if this.filterFocused}}
           {{#if this.filterMatchesKey}}
             <p class="input-hint">
               <kbd>ENTER</kbd>
-              to go to
+              {{t "policies.toGoTo"}}
               <code>{{or this.pageFilter this.filter}}</code>
             </p>
           {{/if}}
           {{#if this.firstPartialMatch}}
             <p class="input-hint">
               <kbd>TAB</kbd>
-              to complete
+              {{t "policies.toComplete"}}
               <code>{{this.firstPartialMatch.id}}</code>
             </p>
           {{/if}}
@@ -40,9 +39,7 @@
     {{/if}}
     <ToolbarActions>
       <ToolbarLink @route="vault.cluster.policies.create" @type="add" data-test-policy-create-link>
-        Create
-        {{uppercase this.policyType}}
-        policy
+        {{t "policies.create"}}
       </ToolbarLink>
     </ToolbarActions>
   </Toolbar>
@@ -56,9 +53,9 @@
               {{item.id}}
             </span>
             <p class="help has-text-grey">
-              The
+              {{t "policies.rootDescriptionStart"}}
               <code>root</code>
-              policy does not contain any rules but can do anything within OpenBao. It should be used with extreme care.
+              {{t "policies.rootDescriptionEnd"}}
             </p>
           </div>
         </div>
@@ -88,12 +85,12 @@
                       {{#if item.updatePath.isPending}}
                         <li class="action">
                           <button disabled type="button" class="link button is-loading is-transparent">
-                            loading
+                            {{t "policies.loading"}}
                           </button>
                         </li>
                         <li class="action">
                           <button disabled type="button" class="link button is-loading is-transparent">
-                            loading
+                            {{t "policies.loading"}}
                           </button>
                         </li>
                       {{else}}
@@ -104,7 +101,7 @@
                               @models={{array this.policyType item.id}}
                               data-test-policy-link="show"
                             >
-                              Details
+                              {{t "policies.details"}}
                             </LinkTo>
                           </li>
                         {{/if}}
@@ -115,7 +112,7 @@
                               @models={{array this.policyType item.id}}
                               data-test-policy-link="edit"
                             >
-                              Edit
+                              {{t "common.edit"}}
                             </LinkTo>
                           </li>
                         {{/if}}
@@ -123,7 +120,8 @@
                           <li class="action">
                             <c.Message
                               @id={{item.id}}
-                              @confirmMessage="This will permanently delete this policy and may affect access to some data"
+                              @title={{t "policies.deleteConfirm"}}
+                              @message={{t "policies.deleteWarning"}}
                               @onConfirm={{action "deletePolicy" item}}
                               data-test-policy-delete={{item.id}}
                             />
@@ -139,7 +137,7 @@
         </LinkedBlock>
       {{/if}}
     {{else}}
-      <EmptyState @title="No policies matching &quot;{{this.pageFilter}}&quot;" />
+      <EmptyState @title={{t "policies.noMatching" page=this.pageFilter}} />
     {{/each}}
     {{#if (gt this.model.meta.lastPage 1)}}
       <ListPagination
@@ -150,15 +148,11 @@
     {{/if}}
   {{else}}
     <EmptyState
-      @title="No {{uppercase this.policyType}} policies yet"
-      @message="A list of policies will be listed here. Create your first {{uppercase
-        this.policyType
-      }} policy to get started."
+      @title={{t "policies.noPoliciesYet" type=(uppercase this.policyType)}}
+      @message={{t "policies.getStarted" type=(uppercase this.policyType)}}
     >
       <LinkTo @route="vault.cluster.policies.create" class="link">
-        Create
-        {{uppercase this.policyType}}
-        policy
+        {{t "policies.create"}}
         <Chevron />
       </LinkTo>
       {{! TODO Add a link to a tutorial for 'getting-started/getting-started-policies' }}

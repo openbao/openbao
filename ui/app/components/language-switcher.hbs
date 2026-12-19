@@ -1,0 +1,56 @@
+<BasicDropdown
+  @horizontalPosition="right"
+  @verticalPosition="below"
+  @renderInPlace={{true}}
+  class="language-switcher"
+  as |Dropdown|
+>
+  {{#if (eq @variant "auth")}}
+    <Dropdown.Trigger
+      data-test-language-switcher-trigger
+      class="language-switcher-trigger"
+      aria-label={{t "common.language"}}
+      title={{t "common.language"}}
+    >
+      <Icon @name="globe" />
+    </Dropdown.Trigger>
+  {{else}}
+    <Dropdown.Trigger data-test-language-switcher-trigger>
+      <Hds::SideNav::Header::IconButton
+        @icon="globe"
+        @ariaLabel={{t "common.language"}}
+        title={{t "common.language"}}
+        class="sidebar-button"
+      />
+    </Dropdown.Trigger>
+  {{/if}}
+  <Dropdown.Content>
+    <div class="popup-menu-content" data-test-language-switcher-content>
+      <div class="box">
+        <div class="menu-label">{{capitalize (t "common.language")}}</div>
+        <nav class="menu">
+          <ul class="menu-list">
+            <li class="action">
+              <button
+                type="button"
+                class="link {{if (eq this.language.locale 'en') 'active'}}"
+                {{on "click" (fn this.change "en")}}
+              >
+                {{t "common.english"}}
+              </button>
+            </li>
+            <li class="action">
+              <button
+                type="button"
+                class="link {{if (eq this.language.locale 'ru') 'active'}}"
+                {{on "click" (fn this.change "ru")}}
+              >
+                {{t "common.russian"}}
+              </button>
+            </li>
+          </ul>
+        </nav>
+      </div>
+    </div>
+  </Dropdown.Content>
+</BasicDropdown>

@@ -24,6 +24,7 @@ import { task } from 'ember-concurrency';
 
 export default class OidcClientForm extends Component {
   @service flashMessages;
+  @service intl;
   @tracked modelValidations;
   @tracked errorBanner;
   @tracked invalidFormAlert;
@@ -82,13 +83,19 @@ export default class OidcClientForm extends Component {
         if (Number(accessTokenTtl) === 0) this.args.model.accessTokenTtl = '24h';
         const { isNew, name } = this.args.model;
         yield this.args.model.save();
-        this.flashMessages.success(`Successfully ${isNew ? 'created' : 'updated'} the application ${name}.`);
+        this.flashMessages.success(
+          this.intl.t('oidc.saveSuccess', {
+            action: this.intl.t(`oidc.actions.application.${isNew ? 'created' : 'updated'}`),
+            entity: this.intl.t('oidc.entities.application'),
+            name,
+          })
+        );
         this.args.onSave();
       }
     } catch (error) {
       const message = error.errors ? error.errors.join('. ') : error.message;
       this.errorBanner = message;
-      this.invalidFormAlert = 'There was an error submitting this form.';
+      this.invalidFormAlert = this.intl.t('oidc.messages.submitError');
     }
   }
 }

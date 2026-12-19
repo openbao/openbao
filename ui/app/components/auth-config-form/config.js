@@ -29,6 +29,7 @@ export default class AuthConfigBase extends Component {
 
   @service flashMessages;
   @service router;
+  @service intl;
 
   @task
   @waitFor
@@ -44,7 +45,7 @@ export default class AuthConfigBase extends Component {
       return;
     }
     transitionToSafe(this.router, 'vault.cluster.access.methods');
-    this.flashMessages.success('The configuration was saved successfully.');
+    this.flashMessages.success(this.intl.t('auth.configurationSaved'));
   }
 
   static positionalParams = ['model'];

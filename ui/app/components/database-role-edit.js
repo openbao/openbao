@@ -16,6 +16,7 @@ export default class DatabaseRoleEdit extends Component {
   @service router;
   @service flashMessages;
   @service store;
+  @service intl;
 
   constructor() {
     super(...arguments);
@@ -29,13 +30,13 @@ export default class DatabaseRoleEdit extends Component {
   get warningMessages() {
     const warnings = {};
     if (this.args.model.canUpdateDb === false) {
-      warnings.database = `You don’t have permissions to update this database connection, so this role cannot be created.`;
+      warnings.database = this.intl.t('engines.databaseUi.updateDbPermissionWarning');
     }
     if (
       (this.args.model.type === 'dynamic' && this.args.model.canCreateDynamic === false) ||
       (this.args.model.type === 'static' && this.args.model.canCreateStatic === false)
     ) {
-      warnings.type = `You don't have permissions to create this type of role.`;
+      warnings.type = this.intl.t('engines.databaseUi.createTypePermissionWarning');
     }
     return warnings;
   }
@@ -101,9 +102,7 @@ export default class DatabaseRoleEdit extends Component {
       })
       .catch((e) => {
         const errorMessage = e.errors?.join('. ') || e.message;
-        this.flashMessages.danger(
-          errorMessage || 'Could not save the role. Please check OpenBao logs for more information.'
-        );
+        this.flashMessages.danger(errorMessage || this.intl.t('engines.databaseUi.cannotSaveRole'));
         this.loading = false;
       });
   }
@@ -114,7 +113,7 @@ export default class DatabaseRoleEdit extends Component {
     adapter
       .rotateRoleCredentials(backend, id)
       .then(() => {
-        this.flashMessages.success(`Success: Credentials for ${id} role were rotated`);
+        this.flashMessages.success(this.intl.t('engines.databaseUi.credentialsRotated', { id }));
       })
       .catch((e) => {
         this.flashMessages.danger(e.errors);

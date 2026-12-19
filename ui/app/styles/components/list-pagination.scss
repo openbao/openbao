@@ -68,7 +68,7 @@
   }
   a:not(.is-current):hover {
     text-decoration: underline;
-    color: $blue;
+    color: var(--interactive-fg);
   }
   a.is-current {
     background-color: $grey;
@@ -106,8 +106,8 @@
   @extend .is-outlined;
   @extend .is-compact;
   background: $white;
-  border-color: $blue-500;
-  color: $blue-500;
+  border-color: var(--interactive-fg);
+  color: var(--interactive-fg);
   max-width: 8rem;
 
   @include until($mobile) {

@@ -6,7 +6,7 @@
 .link {
   background: transparent;
   border: 0;
-  color: $blue;
+  color: var(--interactive-fg);
   cursor: pointer;
   display: inline;
   font: inherit;

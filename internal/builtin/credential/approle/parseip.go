@@ -1,7 +1,7 @@
 // Copyright (c) HashiCorp, Inc.
 // SPDX-License-Identifier: MPL-2.0
 
-package parseip
+package approle
 
 import (
 	"strings"
@@ -10,12 +10,13 @@ import (
 )
 
 // In Go 1.17 the behaviour of net.ParseIP and net.ParseCIDR changed
-// (https://golang.org/doc/go1.17#net) so that leading zeros in the input results
-// in an error.  This package contains helpers that strip leading zeroes so as
-// to avoid those errors.
+// (https://golang.org/doc/go1.17#net) so that leading zeros in the
+// input results in an error.
 
-// You should probably not be using anything here unless you've found a new place
-// where IPs/CIDRs are read from storage and re-parsed.
+// AppRole started rejecting zero-padded CIDRs on new writes with
+// Vault 1.9.0, released November 17, 2021. This file contains helpers
+// that strip leading zeroes so as to avoid those errors when reading
+// legacy AppRole records.
 
 // trimLeadingZeroes returns its input trimmed of any leading zeroes.
 func trimLeadingZeroes(s string) string {
@@ -51,9 +52,9 @@ func trimLeadingZeroesIPv4(s string) string {
 	return sb.String()
 }
 
-// trimLeadingZeroesIP does the same work as trimLeadingZeroesIPv4 but also accepts
-// an IPv6 address that may contain an IPv4 address representation. Only decimal
-// IPv4 addresses get zero-stripped.
+// trimLeadingZeroesIP does the same work as trimLeadingZeroesIPv4
+// but also accepts an IPv6 address that may contain an IPv4 address
+// representation. Only decimal IPv4 addresses get zero-stripped.
 func trimLeadingZeroesIP(s string) string {
 	for i := len(s) - 1; i >= 0; i-- {
 		if s[i] == ':' && net.ParseIPSloppy(s[i+1:]) != nil {
@@ -63,10 +64,10 @@ func trimLeadingZeroesIP(s string) string {
 	return trimLeadingZeroesIPv4(s)
 }
 
-// TrimLeadingZeroesCIDR does the same thing as trimLeadingZeroesIP but expects
-// a CIDR address as input.  If the input isn't a valid CIDR address, it is returned
-// unchanged.
-func TrimLeadingZeroesCIDR(s string) string {
+// trimLeadingZeroesCIDR does the same thing as trimLeadingZeroesIP
+// but expects a CIDR address as input. If the input isn't a valid
+// CIDR address, it is returned unchanged.
+func trimLeadingZeroesCIDR(s string) string {
 	pieces := strings.Split(s, "/")
 	if len(pieces) != 2 {
 		return s

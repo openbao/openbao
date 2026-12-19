@@ -1,7 +1,7 @@
 // Copyright (c) HashiCorp, Inc.
 // SPDX-License-Identifier: MPL-2.0
 
-package proxyutil
+package server
 
 import (
 	"errors"
@@ -10,33 +10,22 @@ import (
 	"sync"
 	"time"
 
-	"github.com/hashicorp/go-secure-stdlib/parseutil"
 	sockaddr "github.com/hashicorp/go-sockaddr"
 	proxyproto "github.com/pires/go-proxyproto"
 )
 
-// ProxyProtoConfig contains configuration for the PROXY protocol
-type ProxyProtoConfig struct {
+// proxyProtoConfig contains configuration for the PROXY protocol.
+type proxyProtoConfig struct {
 	sync.RWMutex
 	Behavior        string
 	AuthorizedAddrs []*sockaddr.SockAddrMarshaler `json:"authorized_addrs"`
 }
 
-func (p *ProxyProtoConfig) SetAuthorizedAddrs(addrs any) error {
-	aa, err := parseutil.ParseAddrs(addrs)
-	if err != nil {
-		return err
-	}
-
-	p.AuthorizedAddrs = aa
-	return nil
-}
-
-// WrapInProxyProto wraps the given listener in the PROXY protocol. If behavior
+// wrapInProxyProto wraps the given listener in the PROXY protocol. If behavior
 // is "use_if_authorized" or "deny_if_unauthorized" it also configures a
 // SourceCheck based on the given ProxyProtoConfig. In an error case it returns
 // the original listener and the error.
-func WrapInProxyProto(listener net.Listener, config *ProxyProtoConfig) (net.Listener, error) {
+func wrapInProxyProto(listener net.Listener, config *proxyProtoConfig) (net.Listener, error) {
 	config.Lock()
 	defer config.Unlock()
 

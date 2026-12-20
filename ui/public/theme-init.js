@@ -1,11 +1,11 @@
 (function () {
   // get set theme, if any
   var stored = null;
-try{
-  stored = window.localStorage.getItem('theme');
-} catch (e) {
-  // storage blocked: fall back to OS preference below
-}
+  try {
+    stored = window.localStorage.getItem('theme');
+  } catch {
+    // storage blocked: fall back to OS preference below
+  }
 
   var choice = stored === 'light' || stored === 'dark' ? stored : null; // missing key is null
 

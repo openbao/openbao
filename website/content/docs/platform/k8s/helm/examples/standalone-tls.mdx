@@ -42,13 +42,13 @@ export CSR_NAME=openbao-csr
 
 1. Create a key for Kubernetes to sign.
 
-   ```shell-session
+```shell-session
    $ openssl genrsa -out ${TMPDIR}/openbao.key 2048
    Generating RSA private key, 2048 bit long modulus
 ...................................................................................................+++
 ...............+++
 e is 65537 (0x10001)
-   ```
+```
 
 2. Create a Certificate Signing Request (CSR).
 

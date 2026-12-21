@@ -6,6 +6,7 @@ package vault
 import (
 	"context"
 	"testing"
+	"testing/synctest"
 	"time"
 
 	"github.com/stretchr/testify/require"
@@ -54,24 +55,28 @@ func collectCoreMetric(t *testing.T, reader *sdkmetric.ManualReader, name string
 func TestOTelCoreMetrics_RequestDuration(t *testing.T) {
 	t.Parallel()
 
-	metrics, reader := setupCoreMetrics(t)
-	start := time.Now().Add(-500 * time.Millisecond)
+	synctest.Test(t, func(t *testing.T) {
+		requestTime := 500 * time.Millisecond
 
-	minDuration := time.Since(start).Seconds()
-	metrics.recordRequestDuration(t.Context(), start)
-	maxDuration := time.Since(start).Seconds()
+		metrics, reader := setupCoreMetrics(t)
 
-	got := collectCoreMetric(t, reader, "openbao.core.request.duration")
+		start := time.Now()
+		time.Sleep(requestTime)
 
-	histogram, ok := got.Data.(metricdata.Histogram[float64])
-	require.True(t, ok, "expected float64 histogram, got %T", got.Data)
-	require.Len(t, histogram.DataPoints, 1)
+		metrics.recordRequestDuration(t.Context(), start)
 
-	point := histogram.DataPoints[0]
-	require.Equal(t, uint64(1), point.Count)
-	require.Equal(t, requestDurationBuckets, point.Bounds)
-	require.GreaterOrEqual(t, point.Sum, minDuration)
-	require.LessOrEqual(t, point.Sum, maxDuration)
+		got := collectCoreMetric(t, reader, "openbao.core.request.duration")
+		require.Equal(t, "s", got.Unit)
+
+		histogram, ok := got.Data.(metricdata.Histogram[float64])
+		require.True(t, ok, "expected float64 histogram, got %T", got.Data)
+		require.Len(t, histogram.DataPoints, 1)
+
+		point := histogram.DataPoints[0]
+		require.Equal(t, uint64(1), point.Count)
+		require.Equal(t, requestDurationBuckets, point.Bounds)
+		require.Equal(t, requestTime.Seconds(), point.Sum)
+	})
 }
 
 func TestOTelCoreMetrics_Disabled(t *testing.T) {

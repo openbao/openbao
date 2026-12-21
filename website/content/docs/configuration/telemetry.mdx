@@ -62,7 +62,13 @@ The following options are available on all telemetry configurations.
   A leading "**+**" will enable any metrics with the given prefix, and a leading "**-**" will block them.
   If there is overlap between two rules, the more specific rule will take precedence. Blocking will take priority if the same prefix is listed multiple times.
 
-### OpenTelemetry (experimental)
+### OpenTelemetry
+
+:::warning
+OpenTelemetry support is still experimental. Expect breaking changes to this
+feature in minor or even patch releases. This explicitly includes - but is not
+limited to - configuration options and metric names.
+:::
 
 OpenBao supports exporting OpenTelemetry metrics. Instrumentation is being
 added incrementally, not all metrics are available via OpenTelemetry.

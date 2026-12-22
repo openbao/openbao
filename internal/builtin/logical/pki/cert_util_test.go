@@ -14,6 +14,7 @@ import (
 	"github.com/openbao/openbao/sdk/v2/framework"
 	"github.com/openbao/openbao/sdk/v2/helper/certutil"
 	"github.com/openbao/openbao/sdk/v2/logical"
+	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )
 
@@ -225,6 +226,110 @@ func TestPki_PermitFQDNs(t *testing.T) {
 	}
 }
 
+func TestPki_getCertificateNotBefore_EmptyValues(t *testing.T) {
+	t.Parallel()
+
+	now := time.Now()
+	schema := map[string]*framework.FieldSchema{
+		"not_before": {Type: framework.TypeString},
+	}
+	newInput := func(role *roleEntry, raw map[string]any) *inputBundle {
+		return &inputBundle{
+			role:    role,
+			apiData: &framework.FieldData{Raw: raw, Schema: schema},
+		}
+	}
+	roleWith := func(bound notBeforeBound) *roleEntry {
+		return &roleEntry{
+			NotBeforeBound:    bound.String(),
+			NotBeforeDuration: 2 * time.Hour,
+		}
+	}
+
+	testTable := []struct {
+		name         string
+		ib           *inputBundle
+		assertResult func(t *testing.T, result time.Time, err error)
+	}{
+		{
+			name: "permit_empty_not_before_is_omitted",
+			ib:   newInput(roleWith(PermitNotBeforeBound), map[string]any{"not_before": ""}),
+			assertResult: func(t *testing.T, result time.Time, err error) {
+				require.NoError(t, err)
+				assert.True(t, result.IsZero())
+			},
+		},
+		{
+			name: "permit_not_before_is_used",
+			ib:   newInput(roleWith(PermitNotBeforeBound), map[string]any{"not_before": now.Add(-time.Hour).Format(time.RFC3339)}),
+			assertResult: func(t *testing.T, result time.Time, err error) {
+				require.NoError(t, err)
+				assert.WithinDuration(t, now.Add(-time.Hour), result, time.Second)
+			},
+		},
+		{
+			name: "duration_empty_not_before_is_omitted",
+			ib:   newInput(roleWith(DurationNotBeforeBound), map[string]any{"not_before": ""}),
+			assertResult: func(t *testing.T, result time.Time, err error) {
+				require.NoError(t, err)
+				assert.True(t, result.IsZero())
+			},
+		},
+		{
+			name: "duration_recent_not_before_is_used",
+			ib:   newInput(roleWith(DurationNotBeforeBound), map[string]any{"not_before": now.Add(-time.Hour).Format(time.RFC3339)}),
+			assertResult: func(t *testing.T, result time.Time, err error) {
+				require.NoError(t, err)
+				assert.WithinDuration(t, now.Add(-time.Hour), result, time.Second)
+			},
+		},
+		{
+			name: "duration_older_than_allowed_is_rejected",
+			ib:   newInput(roleWith(DurationNotBeforeBound), map[string]any{"not_before": now.Add(-3 * time.Hour).Format(time.RFC3339)}),
+			assertResult: func(t *testing.T, result time.Time, err error) {
+				require.Error(t, err)
+				assert.Contains(t, err.Error(), "not_before_bound is set to duration")
+			},
+		},
+		{
+			name: "forbid_empty_not_before_is_omitted",
+			ib:   newInput(roleWith(ForbidNotBeforeBound), map[string]any{"not_before": ""}),
+			assertResult: func(t *testing.T, result time.Time, err error) {
+				require.NoError(t, err)
+				assert.True(t, result.IsZero())
+			},
+		},
+		{
+			name: "forbid_not_before_is_rejected",
+			ib:   newInput(roleWith(ForbidNotBeforeBound), map[string]any{"not_before": now.Add(-time.Hour).Format(time.RFC3339)}),
+			assertResult: func(t *testing.T, result time.Time, err error) {
+				require.Error(t, err)
+				assert.Equal(t, "not_before_bound is set to forbid. not_before cannot be provided.", err.Error())
+				assert.True(t, result.IsZero())
+			},
+		},
+		{
+			name: "role_not_before_wins_over_empty_request",
+			ib: newInput(&roleEntry{
+				NotBefore:      "2024-12-31T23:59:59Z",
+				NotBeforeBound: PermitNotBeforeBound.String(),
+			}, map[string]any{"not_before": ""}),
+			assertResult: func(t *testing.T, result time.Time, err error) {
+				require.NoError(t, err)
+				assert.Equal(t, "2024-12-31 23:59:59 +0000 UTC", result.String())
+			},
+		},
+	}
+
+	for _, tc := range testTable {
+		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
+			result, err := getCertificateNotBefore(tc.ib)
+			tc.assertResult(t, result, err)
+		})
+	}
+}
+
 func TestPki_getCertificateNotBefore(t *testing.T) {
 	data := inputBundle{
 		role: &roleEntry{
@@ -288,4 +393,214 @@ func TestPki_getCertificateNotAfter_PastDate(t *testing.T) {
 	require.Contains(t, err.Error(), "cannot satisfy request, as NotAfter date")
 	require.True(t, time.Time{}.Equal(result))
 	require.Empty(t, warnings)
+}
+
+func TestPki_getCertificateNotAfter(t *testing.T) {
+	t.Parallel()
+
+	b, _ := CreateBackendWithStorage(t)
+
+	now := time.Now()
+	// Expired CA: only used where the request's not_after is itself in the past.
+	expiredCA := &certutil.CAInfoBundle{
+		Certificate: &x509.Certificate{
+			NotBefore: now.Add(-48 * time.Hour),
+			NotAfter:  now.Add(-24 * time.Hour),
+		},
+		LeafNotAfterBehavior: certutil.TruncateNotAfterBehavior,
+	}
+	// Valid CA: success cases must not be truncated to the CA's expiry.
+	validCA := &certutil.CAInfoBundle{
+		Certificate: &x509.Certificate{
+			NotBefore: now.Add(-48 * time.Hour),
+			NotAfter:  now.Add(365 * 24 * time.Hour),
+		},
+		LeafNotAfterBehavior: certutil.TruncateNotAfterBehavior,
+	}
+
+	schema := map[string]*framework.FieldSchema{
+		"not_after": {Type: framework.TypeString},
+		"ttl":       {Type: framework.TypeDurationSecond},
+	}
+	newInput := func(role *roleEntry, raw map[string]any) *inputBundle {
+		return &inputBundle{
+			role:    role,
+			apiData: &framework.FieldData{Raw: raw, Schema: schema},
+		}
+	}
+	roleWith := func(bound notAfterBound) *roleEntry {
+		return &roleEntry{
+			MaxTTL:        24 * time.Hour,
+			NotAfterBound: bound.String(),
+		}
+	}
+
+	testTable := []struct {
+		name         string
+		ib           *inputBundle
+		cb           *certutil.CAInfoBundle
+		assertResult func(t *testing.T, result time.Time, warnings []string, err error)
+	}{
+		{
+			name: "error_on_expired_not_after",
+			ib: newInput(roleWith(PermitNotAfterBound), map[string]any{
+				"not_after": now.Add(-1 * time.Hour).Format(time.RFC3339),
+				"ttl":       0,
+			}),
+			cb: expiredCA,
+			assertResult: func(t *testing.T, result time.Time, warnings []string, err error) {
+				require.Error(t, err)
+				require.Contains(t, err.Error(), "cannot satisfy request, as NotAfter date")
+				assert.True(t, result.IsZero())
+				assert.Empty(t, warnings)
+			},
+		},
+		{
+			name: "permit_empty_not_after_uses_default_ttl",
+			ib:   newInput(roleWith(PermitNotAfterBound), map[string]any{"not_after": "", "ttl": 0}),
+			cb:   validCA,
+			assertResult: func(t *testing.T, result time.Time, warnings []string, err error) {
+				require.NoError(t, err)
+				assert.WithinDuration(t, now.Add(24*time.Hour), result, time.Minute)
+				assert.Empty(t, warnings)
+			},
+		},
+		{
+			name: "permit_empty_not_after_with_ttl_uses_ttl",
+			ib:   newInput(roleWith(PermitNotAfterBound), map[string]any{"not_after": "", "ttl": "1h"}),
+			cb:   validCA,
+			assertResult: func(t *testing.T, result time.Time, warnings []string, err error) {
+				require.NoError(t, err)
+				assert.WithinDuration(t, now.Add(time.Hour), result, time.Minute)
+				assert.Empty(t, warnings)
+			},
+		},
+		{
+			name: "permit_not_after_with_ttl_is_rejected",
+			ib: newInput(roleWith(PermitNotAfterBound), map[string]any{
+				"not_after": now.Add(30 * time.Minute).Format(time.RFC3339),
+				"ttl":       "1h",
+			}),
+			cb: validCA,
+			assertResult: func(t *testing.T, result time.Time, warnings []string, err error) {
+				require.Error(t, err)
+				require.Contains(t, err.Error(), "Either ttl or not_after should be provided")
+				assert.True(t, result.IsZero())
+			},
+		},
+		{
+			name: "forbid_empty_not_after_uses_ttl",
+			ib:   newInput(roleWith(ForbidNotAfterBound), map[string]any{"not_after": "", "ttl": "1h"}),
+			cb:   validCA,
+			assertResult: func(t *testing.T, result time.Time, warnings []string, err error) {
+				require.NoError(t, err)
+				assert.WithinDuration(t, now.Add(time.Hour), result, time.Minute)
+			},
+		},
+		{
+			name: "forbid_not_after_is_rejected",
+			ib: newInput(roleWith(ForbidNotAfterBound), map[string]any{
+				"not_after": now.Add(30 * time.Minute).Format(time.RFC3339),
+				"ttl":       0,
+			}),
+			cb: validCA,
+			assertResult: func(t *testing.T, result time.Time, warnings []string, err error) {
+				require.Error(t, err)
+				assert.Equal(t, "not_after_bound is set to forbid. not_after cannot be provided.", err.Error())
+				assert.True(t, result.IsZero())
+			},
+		},
+		{
+			name: "ttl_limited_empty_not_after_uses_default_ttl",
+			ib:   newInput(roleWith(TTLNotAfterBound), map[string]any{"not_after": "", "ttl": 0}),
+			cb:   validCA,
+			assertResult: func(t *testing.T, result time.Time, warnings []string, err error) {
+				require.NoError(t, err)
+				assert.WithinDuration(t, now.Add(24*time.Hour), result, time.Minute)
+			},
+		},
+		{
+			name: "ttl_limited_not_after_within_ttl_is_used",
+			ib: newInput(roleWith(TTLNotAfterBound), map[string]any{
+				"not_after": now.Add(30 * time.Minute).Format(time.RFC3339),
+				"ttl":       0,
+			}),
+			cb: validCA,
+			assertResult: func(t *testing.T, result time.Time, warnings []string, err error) {
+				require.NoError(t, err)
+				assert.WithinDuration(t, now.Add(30*time.Minute), result, time.Second)
+			},
+		},
+		{
+			name: "ttl_limited_not_after_beyond_ttl_is_rejected",
+			ib: newInput(roleWith(TTLNotAfterBound), map[string]any{
+				"not_after": now.Add(48 * time.Hour).Format(time.RFC3339),
+				"ttl":       0,
+			}),
+			cb: validCA,
+			assertResult: func(t *testing.T, result time.Time, warnings []string, err error) {
+				require.Error(t, err)
+				assert.Contains(t, err.Error(), "not_after_bound is set to ttl-limited")
+				assert.True(t, result.IsZero())
+			},
+		},
+		{
+			name: "timestamp_bound_empty_not_after_uses_default_ttl",
+			ib: newInput(&roleEntry{
+				MaxTTL:        24 * time.Hour,
+				NotAfterBound: now.Add(48 * time.Hour).Format(time.RFC3339),
+			}, map[string]any{"not_after": "", "ttl": 0}),
+			cb: validCA,
+			assertResult: func(t *testing.T, result time.Time, warnings []string, err error) {
+				require.NoError(t, err)
+				assert.WithinDuration(t, now.Add(24*time.Hour), result, time.Minute)
+			},
+		},
+		{
+			name: "timestamp_bound_not_after_beyond_timestamp_is_rejected",
+			ib: newInput(&roleEntry{
+				MaxTTL:        24 * time.Hour,
+				NotAfterBound: now.Add(48 * time.Hour).Format(time.RFC3339),
+			}, map[string]any{
+				"not_after": now.Add(72 * time.Hour).Format(time.RFC3339),
+				"ttl":       0,
+			}),
+			cb: validCA,
+			assertResult: func(t *testing.T, result time.Time, warnings []string, err error) {
+				require.Error(t, err)
+				assert.Contains(t, err.Error(), "maximum timestamp")
+				assert.True(t, result.IsZero())
+			},
+		},
+		{
+			name: "role_not_after_wins_over_empty_request",
+			ib: newInput(&roleEntry{
+				MaxTTL:        24 * time.Hour,
+				NotAfter:      now.Add(2 * time.Hour).Format(time.RFC3339),
+				NotAfterBound: PermitNotAfterBound.String(),
+			}, map[string]any{"not_after": "", "ttl": 0}),
+			cb: validCA,
+			assertResult: func(t *testing.T, result time.Time, warnings []string, err error) {
+				require.NoError(t, err)
+				require.WithinDuration(t, now.Add(2*time.Hour), result, time.Second)
+			},
+		},
+		{
+			name: "invalid_not_after_is_rejected",
+			ib:   newInput(roleWith(PermitNotAfterBound), map[string]any{"not_after": "tomorrow", "ttl": 0}),
+			cb:   validCA,
+			assertResult: func(t *testing.T, result time.Time, warnings []string, err error) {
+				require.Error(t, err)
+				assert.True(t, result.IsZero())
+			},
+		},
+	}
+
+	for _, tc := range testTable {
+		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
+			result, warnings, err := getCertificateNotAfter(b, tc.ib, tc.cb)
+			tc.assertResult(t, result, warnings, err)
+		})
+	}
 }

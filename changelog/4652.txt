@@ -1,0 +1,3 @@
+```release-note:bug
+secrets/pki: Allow empty `not_after` and `not_before` to avoid parse error. 
+```

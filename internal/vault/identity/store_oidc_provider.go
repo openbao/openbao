@@ -18,6 +18,7 @@ import (
 	"slices"
 	"sort"
 	"strings"
+	"sync"
 	"time"
 
 	"github.com/go-jose/go-jose/v4"
@@ -52,6 +53,22 @@ const (
 	nonceMaxLength       = 2048
 	redirectURIMaxLength = 2048
 
+	// Device authorization grant constants
+	deviceCodeLength = 32
+	// userCodeCharset contains only consonants to avoid ambiguous characters and
+	// words. See RFC 8628 section 6.1.
+	userCodeCharset    = "BCDFGHJKLMNPQRSTVWXZ"
+	userCodeLength     = 8
+	deviceCodeLifetime = 10 * time.Minute
+	// Expired device codes are kept for a while to answer polls with expired_token
+	deviceCodeExpiredRetention = time.Minute
+	devicePollInterval         = 5 * time.Second
+	// devicePollIntervalTolerance allows polls to arrive slightly early because of
+	// network delays.
+	devicePollIntervalTolerance = time.Second
+	deviceCodeKeyPrefix         = "device_code:"
+	userCodeKeyPrefix           = "user_code:"
+
 	// Storage path constants
 	oidcProviderPrefix = "oidc_provider/"
 	AssignmentPath     = oidcProviderPrefix + "assignment/"
@@ -75,7 +92,19 @@ const (
 	ErrTokenInvalidClient        = "invalid_client"
 	ErrTokenInvalidGrant         = "invalid_grant"
 	ErrTokenUnsupportedGrantType = "unsupported_grant_type"
+	ErrTokenUnauthorizedClient   = "unauthorized_client"
 	ErrTokenServerError          = "server_error"
+
+	// Error constants used in the Token Endpoint for the Device Authorization
+	// Grant. See details at https://www.rfc-editor.org/rfc/rfc8628#section-3.5
+	ErrTokenAuthorizationPending = "authorization_pending"
+	ErrTokenSlowDown             = "slow_down"
+	ErrTokenAccessDenied         = "access_denied"
+	ErrTokenExpiredToken         = "expired_token"
+
+	// ErrTokenTemporarilyUnavailable is returned by the device authorization
+	// endpoint when too many device authorization requests are pending.
+	ErrTokenTemporarilyUnavailable = "temporarily_unavailable"
 
 	// Error constants used in the UserInfo Endpoint. See details at
 	// https://openid.net/specs/openid-connect-core-1_0.html#UserInfoError
@@ -90,6 +119,8 @@ const (
 	ErrAuthInvalidClientID      = "invalid_client_id"
 	ErrAuthInvalidRedirectURI   = "invalid_redirect_uri"
 	ErrAuthMaxAgeReAuthenticate = "max_age_violation"
+	ErrAuthInvalidUserCode      = "invalid_user_code"
+	ErrAuthTooManyAttempts      = "too_many_attempts"
 )
 
 type Assignment struct {
@@ -107,16 +138,19 @@ type GrantType string
 const (
 	AuthorizationCode GrantType = "authorization_code"
 	ClientCredentials GrantType = "client_credentials"
+	DeviceCode        GrantType = "urn:ietf:params:oauth:grant-type:device_code"
 )
 
 func parseGrantType(s string) (GrantType, error) {
 	switch s {
-	case "authorization_code":
+	case string(AuthorizationCode):
 		return AuthorizationCode, nil
-	case "client_credentials":
+	case string(ClientCredentials):
 		return ClientCredentials, nil
+	case string(DeviceCode):
+		return DeviceCode, nil
 	default:
-		return "", errors.New("unknown color: " + s)
+		return "", errors.New("unknown grant type: " + s)
 	}
 }
 
@@ -135,6 +169,7 @@ type Client struct {
 	// We want AuthorizationCode to be true by default if it is not set already.
 	AuthorizationCode *bool `json:"authorization_code"`
 	ClientCredentials bool  `json:"client_credentials"`
+	DeviceCode        bool  `json:"device_code"`
 
 	// Generated values that are used in OIDC endpoints
 	ClientID     string `json:"client_id"`
@@ -158,6 +193,10 @@ func (c *Client) isFlowAllowed(credentials GrantType) bool {
 	case ClientCredentials:
 		// ClientCredentials flow is limited to confidential clients only.
 		return c.ClientCredentials && c.Type == Confidential
+	case DeviceCode:
+		// DeviceCode flow must be explicitly enabled. Public clients are
+		// allowed since the flow targets input-constrained devices.
+		return c.DeviceCode
 	default:
 		return false
 	}
@@ -208,6 +247,7 @@ type ProviderDiscovery struct {
 	Issuer                string                    `json:"issuer"`
 	Keys                  string                    `json:"jwks_uri"`
 	AuthorizationEndpoint string                    `json:"authorization_endpoint"`
+	DeviceAuthEndpoint    string                    `json:"device_authorization_endpoint"`
 	TokenEndpoint         string                    `json:"token_endpoint"`
 	UserinfoEndpoint      string                    `json:"userinfo_endpoint"`
 	RequestParameter      bool                      `json:"request_parameter_supported"`
@@ -231,6 +271,34 @@ type authCodeCacheEntry struct {
 	authTime            time.Time
 	codeChallenge       string
 	codeChallengeMethod string
+}
+
+type deviceCodeStatus int
+
+const (
+	deviceCodePending deviceCodeStatus = iota
+	deviceCodeApproved
+	deviceCodeDenied
+	deviceCodeConsumed
+)
+
+// deviceCodeCacheEntry is a pending device authorization request. It's stored
+// under its device code and its user code; mu guards its mutable fields.
+type deviceCodeCacheEntry struct {
+	// Immutable after creation
+	namespaceID string
+	provider    string
+	clientID    string
+	deviceCode  string
+	userCode    string
+	scopes      []string
+	expiresAt   time.Time
+
+	mu           sync.Mutex
+	status       deviceCodeStatus
+	entityID     string
+	interval     time.Duration
+	lastPolledAt time.Time
 }
 
 func oidcProviderPaths(i *IdentityStore) []*framework.Path {
@@ -387,6 +455,11 @@ func oidcProviderPaths(i *IdentityStore) []*framework.Path {
 					Type:        framework.TypeBool,
 					Default:     false,
 					Description: "Whether or not to client credentials flow is allowed in this provider",
+				},
+				"device_code": {
+					Type:        framework.TypeBool,
+					Default:     false,
+					Description: "Whether or not the device authorization grant (RFC 8628) is allowed for this client",
 				},
 			},
 			Operations: map[logical.Operation]framework.OperationHandler{
@@ -577,6 +650,14 @@ func oidcProviderPaths(i *IdentityStore) []*framework.Path {
 					Description: "The method that was used to derive the code challenge. The following methods are supported: 'S256', 'plain'. Defaults to 'plain'.",
 					Default:     codeChallengeMethodPlain,
 				},
+				"user_code": {
+					Type:        framework.TypeString,
+					Description: "The user code of a pending device authorization request. If provided, the request verifies the device authorization request instead of performing the authorization code flow and all other parameters except 'approve' are ignored.",
+				},
+				"approve": {
+					Type:        framework.TypeBool,
+					Description: "Used together with 'user_code' in update requests. If true, the device authorization request is approved, if false it is denied. If omitted, the details of the pending request are returned without changing it.",
+				},
 			},
 			Operations: map[logical.Operation]framework.OperationHandler{
 				logical.ReadOperation: &framework.PathOperation{
@@ -601,6 +682,41 @@ func oidcProviderPaths(i *IdentityStore) []*framework.Path {
 			HelpDescription: "The OIDC Authorization Endpoint performs authentication and authorization by using request parameters defined by OpenID Connect (OIDC).",
 		},
 		{
+			Pattern: "oidc/provider/" + framework.GenericNameRegex("name") + "/device",
+			DisplayAttrs: &framework.DisplayAttributes{
+				OperationPrefix: "oidc-provider",
+				OperationVerb:   "device-authorize",
+			},
+			Fields: map[string]*framework.FieldSchema{
+				"name": {
+					Type:        framework.TypeString,
+					Description: "Name of the provider",
+				},
+				"scope": {
+					Type:        framework.TypeString,
+					Description: "A space-delimited, case-sensitive list of scopes to be requested. The 'openid' scope is required.",
+					Required:    true,
+				},
+				"client_id": {
+					Type:        framework.TypeString,
+					Description: "The ID of the requesting client.",
+				},
+				"client_secret": {
+					Type:        framework.TypeString,
+					Description: "The secret of the requesting client.",
+				},
+			},
+			Operations: map[logical.Operation]framework.OperationHandler{
+				logical.UpdateOperation: &framework.PathOperation{
+					Callback:                    i.pathOIDCDeviceAuthorization,
+					ForwardPerformanceStandby:   true,
+					ForwardPerformanceSecondary: false,
+				},
+			},
+			HelpSynopsis:    "Provides the OAuth 2.0 Device Authorization Endpoint.",
+			HelpDescription: "The Device Authorization Endpoint issues a device code and a user code to a client as defined in RFC 8628. The user approves the request at the authorization endpoint using the user code while the client polls the token endpoint using the device code.",
+		},
+		{
 			Pattern: "oidc/provider/" + framework.GenericNameRegex("name") + "/token",
 			DisplayAttrs: &framework.DisplayAttributes{
 				OperationPrefix: "oidc-provider",
@@ -618,7 +734,7 @@ func oidcProviderPaths(i *IdentityStore) []*framework.Path {
 				},
 				"grant_type": {
 					Type:        framework.TypeString,
-					Description: "The authorization grant type. The following grant types are supported: 'authorization_code','client_credentials'.",
+					Description: "The authorization grant type. The following grant types are supported: 'authorization_code', 'client_credentials', 'urn:ietf:params:oauth:grant-type:device_code'.",
 					Required:    true,
 				},
 				"redirect_uri": {
@@ -629,6 +745,10 @@ func oidcProviderPaths(i *IdentityStore) []*framework.Path {
 				"code_verifier": {
 					Type:        framework.TypeString,
 					Description: "The code verifier associated with the authorization code.",
+				},
+				"device_code": {
+					Type:        framework.TypeString,
+					Description: "The device code received from the provider's device authorization endpoint. Used with the 'urn:ietf:params:oauth:grant-type:device_code' grant type.",
 				},
 				"scope": {
 					Type:        framework.TypeString,
@@ -1235,6 +1355,12 @@ func (i *IdentityStore) pathOIDCCreateUpdateClient(ctx context.Context, req *log
 		client.ClientCredentials = d.Get("client_credentials").(bool)
 	}
 
+	if deviceCode, ok := d.GetOk("device_code"); ok {
+		client.DeviceCode = deviceCode.(bool)
+	} else if req.Operation == logical.CreateOperation {
+		client.DeviceCode = d.Get("device_code").(bool)
+	}
+
 	if clientTypeRaw, ok := d.GetOk("client_type"); ok {
 		clientType := clientTypeRaw.(string)
 		if req.Operation == logical.UpdateOperation && client.Type.String() != clientType {
@@ -1311,6 +1437,7 @@ func (i *IdentityStore) pathOIDCListClient(ctx context.Context, req *logical.Req
 			"client_id":          client.ClientID,
 			"client_credentials": client.ClientCredentials,
 			"authorization_code": client.AuthorizationCode,
+			"device_code":        client.DeviceCode,
 			// client_secret is intentionally omitted
 		}
 	}
@@ -1341,6 +1468,7 @@ func (i *IdentityStore) pathOIDCReadClient(ctx context.Context, req *logical.Req
 			"client_type":        client.Type.String(),
 			"client_credentials": client.ClientCredentials,
 			"authorization_code": client.AuthorizationCode,
+			"device_code":        client.DeviceCode,
 		},
 	}
 
@@ -1648,6 +1776,7 @@ func (i *IdentityStore) pathOIDCProviderDiscovery(ctx context.Context, req *logi
 		Issuer:                p.effectiveIssuer,
 		Keys:                  p.effectiveIssuer + "/.well-known/keys",
 		AuthorizationEndpoint: strings.Replace(p.effectiveIssuer, "/v1/", "/ui/vault/", 1) + "/authorize",
+		DeviceAuthEndpoint:    p.effectiveIssuer + "/device",
 		TokenEndpoint:         p.effectiveIssuer + "/token",
 		UserinfoEndpoint:      p.effectiveIssuer + "/userinfo",
 		IDTokenAlgs:           SupportedAlgs,
@@ -1657,7 +1786,7 @@ func (i *IdentityStore) pathOIDCProviderDiscovery(ctx context.Context, req *logi
 		RequestURIParameter:   false,
 		ResponseTypes:         []string{"code"},
 		Subjects:              []string{"public"},
-		GrantTypes:            []string{"authorization_code"},
+		GrantTypes:            []string{"authorization_code", string(DeviceCode)},
 		AuthMethods: []string{
 			// PKCE is required for auth method "none"
 			"none",
@@ -1790,6 +1919,11 @@ func (i *IdentityStore) keyIDsReferencedByTargetClientIDs(ctx context.Context, s
 }
 
 func (i *IdentityStore) pathOIDCAuthorize(ctx context.Context, req *logical.Request, d *framework.FieldData) (*logical.Response, error) {
+	// Requests with a user code verify a device
+	if _, ok := d.Raw["user_code"]; ok {
+		return i.deviceVerification(ctx, req, d)
+	}
+
 	state := d.Get("state").(string)
 	if len(state) > stateMaxLength {
 		return authResponse("", "invalid state", ErrAuthInvalidRequest, "state too long", "")
@@ -1996,8 +2130,11 @@ func authResponse(code, state, errorCode, errorDescription string, redirectURI s
 	// Set the error response and status code if error code isn't empty
 	if errorCode != "" {
 		statusCode = http.StatusBadRequest
-		if errorCode == ErrAuthServerError {
+		switch errorCode {
+		case ErrAuthServerError:
 			statusCode = http.StatusInternalServerError
+		case ErrAuthTooManyAttempts:
+			statusCode = http.StatusTooManyRequests
 		}
 
 		response = map[string]any{
@@ -2039,52 +2176,15 @@ func (i *IdentityStore) pathOIDCToken(ctx context.Context, req *logical.Request,
 		return tokenResponse(nil, ErrTokenInvalidRequest, "provider not found")
 	}
 
-	// client_secret_basic - Check for client credentials in the Authorization header
-	clientID, clientSecret, okBasicAuth := basicAuth(req)
-	if !okBasicAuth {
-		// client_secret_post - Check for client credentials in the request body
-		clientID = d.Get("client_id").(string)
-		if clientID == "" {
-			return tokenResponse(nil, ErrTokenInvalidRequest, "client_id parameter is required")
-		}
-		clientSecret = d.Get("client_secret").(string)
-	}
-	client, err := i.clientByID(ctx, req.Storage, clientID)
-	if err != nil {
-		return tokenResponse(nil, ErrTokenServerError, err.Error())
-	}
-	if client == nil {
-		i.Logger().Debug("client failed to authenticate with client not found", "client_id", clientID)
-		return tokenResponse(nil, ErrTokenInvalidClient, "client failed to authenticate")
-	}
-	clientID = client.ClientID // avoid reference to large buffer
-
-	// Authenticate the client if it's a confidential client type.
-	// Details at https://openid.net/specs/openid-connect-core-1_0.html#ClientAuthentication
-	if client.Type == Confidential &&
-		subtle.ConstantTimeCompare([]byte(client.ClientSecret), []byte(clientSecret)) == 0 {
-		i.Logger().Debug("client failed to authenticate with invalid client secret", "client_id", clientID)
-		return tokenResponse(nil, ErrTokenInvalidClient, "client failed to authenticate")
-	}
-
-	// Validate that the client is authorized to use the provider
-	if !provider.allowedClientID(clientID) {
-		return tokenResponse(nil, ErrTokenInvalidClient, "client is not authorized to use the provider")
+	client, errCode, errDesc := i.authenticateClient(ctx, req, d, provider)
+	if errCode != "" {
+		return tokenResponse(nil, errCode, errDesc)
 	}
 
 	// Get the key that the client uses to sign ID tokens
-	key, err := i.getNamedKey(ctx, req.Storage, client.Key)
-	if err != nil {
-		return tokenResponse(nil, ErrTokenServerError, err.Error())
-	}
-	if key == nil {
-		return tokenResponse(nil, ErrTokenServerError, fmt.Sprintf("client key %q not found", client.Key))
-	}
-
-	// Validate that the client is authorized to use the key
-	if !slices.Contains(key.AllowedClientIDs, "*") &&
-		!slices.Contains(key.AllowedClientIDs, clientID) {
-		return tokenResponse(nil, ErrTokenInvalidClient, "client is not authorized to use the key")
+	key, errCode, errDesc := i.clientSigningKey(ctx, req.Storage, client)
+	if errCode != "" {
+		return tokenResponse(nil, errCode, errDesc)
 	}
 
 	// Validate the grant type
@@ -2092,18 +2192,63 @@ func (i *IdentityStore) pathOIDCToken(ctx context.Context, req *logical.Request,
 	if err != nil {
 		return tokenResponse(nil, ErrTokenUnsupportedGrantType, "unsupported grant_type or parameter is empty value")
 	}
-	// Validate that the client allows auth flow to use the provider
+	// Validate that the client is allowed to use the grant type. See
+	// https://datatracker.ietf.org/doc/html/rfc6749#section-5.2
 	if !client.isFlowAllowed(grantType) {
-		return tokenResponse(nil, ErrTokenInvalidGrant, "client is not authorized to use given credentials flow")
+		return tokenResponse(nil, ErrTokenUnauthorizedClient, "client is not authorized to use given credentials flow")
 	}
 	switch grantType {
 	case AuthorizationCode:
 		return i.authorizationCodeFlow(ctx, req, d, ns, name, client, key, provider)
 	case ClientCredentials:
 		return i.clientCredentialsFlow(ctx, req, d, ns, client, key, provider)
+	case DeviceCode:
+		return i.deviceCodeFlow(ctx, req, d, ns, name, client, key, provider)
 	default:
 		return tokenResponse(nil, ErrTokenUnsupportedGrantType, "unsupported grant_type or parameter is empty value")
 	}
+}
+
+// authenticateClient authenticates the client of a request made to the token
+// or device authorization endpoint using the 'client_secret_basic',
+// 'client_secret_post', or 'none' (public clients) authentication methods and
+// ensures that the client is allowed to use the provider. On failure, the
+// returned error code and description are suitable for a token error response.
+// Details at https://openid.net/specs/openid-connect-core-1_0.html#ClientAuthentication
+func (i *IdentityStore) authenticateClient(ctx context.Context, req *logical.Request, d *framework.FieldData, provider *provider) (*Client, string, string) {
+	// client_secret_basic - Check for client credentials in the Authorization header
+	clientID, clientSecret, okBasicAuth := basicAuth(req)
+	if !okBasicAuth {
+		// client_secret_post - Check for client credentials in the request body
+		clientID = d.Get("client_id").(string)
+		if clientID == "" {
+			return nil, ErrTokenInvalidRequest, "client_id parameter is required"
+		}
+		clientSecret = d.Get("client_secret").(string)
+	}
+	client, err := i.clientByID(ctx, req.Storage, clientID)
+	if err != nil {
+		return nil, ErrTokenServerError, err.Error()
+	}
+	if client == nil {
+		i.Logger().Debug("client failed to authenticate with client not found", "client_id", clientID)
+		return nil, ErrTokenInvalidClient, "client failed to authenticate"
+	}
+	clientID = client.ClientID // avoid reference to large buffer
+
+	// Authenticate the client if it's a confidential client type.
+	if client.Type == Confidential &&
+		subtle.ConstantTimeCompare([]byte(client.ClientSecret), []byte(clientSecret)) == 0 {
+		i.Logger().Debug("client failed to authenticate with invalid client secret", "client_id", clientID)
+		return nil, ErrTokenInvalidClient, "client failed to authenticate"
+	}
+
+	// Validate that the client is authorized to use the provider
+	if !provider.allowedClientID(clientID) {
+		return nil, ErrTokenInvalidClient, "client is not authorized to use the provider"
+	}
+
+	return client, "", ""
 }
 
 func (i *IdentityStore) clientCredentialsFlow(ctx context.Context, req *logical.Request, d *framework.FieldData, ns *namespace.Namespace, client *Client, key *NamedKey, provider *provider) (*logical.Response, error) {
@@ -2199,21 +2344,9 @@ func (i *IdentityStore) authorizationCodeFlow(ctx context.Context, req *logical.
 	}
 
 	// Get the entity associated with the initial authorization request
-	entity, err := i.MemDBEntityByID(ctx, authCodeEntry.entityID, true)
-	if err != nil {
-		return tokenResponse(nil, ErrTokenServerError, err.Error())
-	}
-	if entity == nil {
-		return tokenResponse(nil, ErrTokenInvalidRequest, "identity entity associated with the request not found")
-	}
-
-	// Validate that the entity is a member of the client's assignments
-	isMember, err := i.entityHasAssignment(ctx, req.Storage, entity, client.Assignments)
-	if err != nil {
-		return tokenResponse(nil, ErrTokenServerError, err.Error())
-	}
-	if !isMember {
-		return tokenResponse(nil, ErrTokenInvalidRequest, "identity entity not authorized by client assignment")
+	entity, errCode, errDesc := i.assignedEntityForTokenRequest(ctx, req.Storage, authCodeEntry.entityID, client)
+	if errCode != "" {
+		return tokenResponse(nil, errCode, errDesc)
 	}
 
 	// Validate the PKCE code verifier. See details at
@@ -2238,6 +2371,76 @@ func (i *IdentityStore) authorizationCodeFlow(ctx context.Context, req *logical.
 		}
 	}
 
+	return i.issueEndUserTokens(ctx, req, ns, name, client, key, provider, entity, endUserTokenParams{
+		grantType: AuthorizationCode,
+		scopes:    authCodeEntry.scopes,
+		nonce:     authCodeEntry.nonce,
+		authTime:  authCodeEntry.authTime,
+		code:      code,
+	})
+}
+
+// clientSigningKey returns the key that the client uses to sign ID tokens and
+// validates that the client is allowed to use it. On failure, the returned
+// error code and description are suitable for a token error response.
+func (i *IdentityStore) clientSigningKey(ctx context.Context, s logical.Storage, client *Client) (*NamedKey, string, string) {
+	key, err := i.getNamedKey(ctx, s, client.Key)
+	if err != nil {
+		return nil, ErrTokenServerError, err.Error()
+	}
+	if key == nil {
+		return nil, ErrTokenServerError, fmt.Sprintf("client key %q not found", client.Key)
+	}
+
+	if !slices.Contains(key.AllowedClientIDs, "*") &&
+		!slices.Contains(key.AllowedClientIDs, client.ClientID) {
+		return nil, ErrTokenInvalidClient, "client is not authorized to use the key"
+	}
+
+	return key, "", ""
+}
+
+// assignedEntityForTokenRequest looks up the entity that authorized a grant and
+// validates that it is still a member of the client's assignments. On failure,
+// the returned error code and description are suitable for a token error response.
+func (i *IdentityStore) assignedEntityForTokenRequest(ctx context.Context, s logical.Storage, entityID string, client *Client) (*identity.Entity, string, string) {
+	entity, err := i.MemDBEntityByID(ctx, entityID, true)
+	if err != nil {
+		return nil, ErrTokenServerError, err.Error()
+	}
+	if entity == nil {
+		return nil, ErrTokenInvalidRequest, "identity entity associated with the request not found"
+	}
+
+	// Validate that the entity is a member of the client's assignments
+	isMember, err := i.entityHasAssignment(ctx, s, entity, client.Assignments)
+	if err != nil {
+		return nil, ErrTokenServerError, err.Error()
+	}
+	if !isMember {
+		return nil, ErrTokenInvalidRequest, "identity entity not authorized by client assignment"
+	}
+
+	return entity, "", ""
+}
+
+// endUserTokenParams holds the grant specific inputs for issuing tokens to an
+// end-user via issueEndUserTokens.
+type endUserTokenParams struct {
+	grantType GrantType
+	scopes    []string
+	nonce     string
+	authTime  time.Time
+	// code is the authorization code used to compute the c_hash claim. It
+	// is empty for grants that don't involve an authorization code.
+	code string
+}
+
+// issueEndUserTokens issues an access token and a signed ID token for the given
+// entity and returns them in a token response.
+func (i *IdentityStore) issueEndUserTokens(ctx context.Context, req *logical.Request, ns *namespace.Namespace, name string, client *Client, key *NamedKey, provider *provider, entity *identity.Entity, params endUserTokenParams) (*logical.Response, error) {
+	clientID := client.ClientID
+
 	// The access token is a Vault batch token with a policy that only
 	// provides access to the issuing provider's userinfo endpoint.
 	accessTokenIssuedAt := time.Now()
@@ -2255,7 +2458,7 @@ func (i *IdentityStore) authorizationCodeFlow(ctx context.Context, req *logical.
 		},
 		InternalMeta: map[string]string{
 			accessTokenClientIDMeta: clientID,
-			accessTokenScopesMeta:   strings.Join(authCodeEntry.scopes, scopesDelimiter),
+			accessTokenScopesMeta:   strings.Join(params.scopes, scopesDelimiter),
 		},
 		InlinePolicy: fmt.Sprintf(`
 			path "identity/oidc/provider/%s/userinfo" {
@@ -2263,7 +2466,7 @@ func (i *IdentityStore) authorizationCodeFlow(ctx context.Context, req *logical.
 			}
 		`, name),
 	}
-	err = i.tokenStorer.CreateToken(ctx, accessToken, true)
+	err := i.tokenStorer.CreateToken(ctx, accessToken, true)
 	if err != nil {
 		return tokenResponse(nil, ErrTokenServerError, err.Error())
 	}
@@ -2275,9 +2478,12 @@ func (i *IdentityStore) authorizationCodeFlow(ctx context.Context, req *logical.
 	}
 
 	// Compute the authorization code hash claim (c_hash)
-	cHash, err := computeHashClaim(key.Algorithm, code)
-	if err != nil {
-		return tokenResponse(nil, ErrTokenServerError, err.Error())
+	var cHash string
+	if params.code != "" {
+		cHash, err = computeHashClaim(key.Algorithm, params.code)
+		if err != nil {
+			return tokenResponse(nil, ErrTokenServerError, err.Error())
+		}
 	}
 
 	// Set the ID token claims
@@ -2286,9 +2492,9 @@ func (i *IdentityStore) authorizationCodeFlow(ctx context.Context, req *logical.
 	idToken := idToken{
 		Namespace:       ns.ID,
 		Issuer:          provider.effectiveIssuer,
-		Subject:         authCodeEntry.entityID,
-		Audience:        authCodeEntry.clientID,
-		Nonce:           authCodeEntry.nonce,
+		Subject:         entity.ID,
+		Audience:        clientID,
+		Nonce:           params.nonce,
 		Expiry:          idTokenExpiry.Unix(),
 		IssuedAt:        idTokenIssuedAt.Unix(),
 		AccessTokenHash: atHash,
@@ -2296,12 +2502,12 @@ func (i *IdentityStore) authorizationCodeFlow(ctx context.Context, req *logical.
 	}
 
 	// Add the auth_time claim if it's not the zero time instant
-	if !authCodeEntry.authTime.IsZero() {
-		idToken.AuthTime = authCodeEntry.authTime.Unix()
+	if !params.authTime.IsZero() {
+		idToken.AuthTime = params.authTime.Unix()
 	}
 
 	// Populate each of the requested scope templates
-	templates, conflict, err := i.populateScopeTemplates(ctx, AuthorizationCode, req.Storage, ns, entity, authCodeEntry.scopes...)
+	templates, conflict, err := i.populateScopeTemplates(ctx, params.grantType, req.Storage, ns, entity, params.scopes...)
 	if err != nil {
 		if conflict {
 			return tokenResponse(nil, ErrTokenInvalidRequest, err.Error())
@@ -2342,6 +2548,8 @@ func tokenResponse(response map[string]any, errorCode, errorDescription string) 
 			statusCode = http.StatusUnauthorized
 		case ErrTokenServerError:
 			statusCode = http.StatusInternalServerError
+		case ErrTokenTemporarilyUnavailable:
+			statusCode = http.StatusTooManyRequests
 		default:
 			statusCode = http.StatusBadRequest
 		}
@@ -2585,8 +2793,8 @@ func (i *IdentityStore) populateScopeTemplates(ctx context.Context, grantType Gr
 			String:      template,
 			NamespaceID: ns.ID,
 		}
-		// Templates only needed in AuthorizationCode
-		if grantType == AuthorizationCode {
+		// Entity templates are only available for grants that involve an end-user
+		if grantType == AuthorizationCode || grantType == DeviceCode {
 			input.Entity = identity.ToSDKEntity(entity)
 
 			// Get the groups for the entity

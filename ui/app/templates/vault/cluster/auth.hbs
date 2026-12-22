@@ -99,7 +99,9 @@
   <Page.footer>
     <div class="has-short-padding">
       <p class="help has-text-grey-dark" data-test-auth-helptext>
-        {{#if this.oidcProvider}}
+        {{#if (and this.oidcProvider this.isDeviceVerification)}}
+          Once you log in, you can connect your device. If you require login credentials, contact your administrator.
+        {{else if this.oidcProvider}}
           Once you log in, you will be redirected back to your application. If you require login credentials, contact your
           administrator.
         {{else}}

@@ -16,6 +16,7 @@ import (
 	"fmt"
 	"math/big"
 	"net/http"
+	"slices"
 	"strconv"
 	"strings"
 	"time"
@@ -35,9 +36,10 @@ const (
 )
 
 var (
-	akOid       = asn1.ObjectIdentifier{2, 5, 29, 35}
-	crlNumOid   = asn1.ObjectIdentifier{2, 5, 29, 20}
-	deltaCrlOid = asn1.ObjectIdentifier{2, 5, 29, 27}
+	akOid         = asn1.ObjectIdentifier{2, 5, 29, 35}
+	crlNumOid     = asn1.ObjectIdentifier{2, 5, 29, 20}
+	deltaCrlOid   = asn1.ObjectIdentifier{2, 5, 29, 27}
+	reasonCodeOid = asn1.ObjectIdentifier{2, 5, 29, 21}
 )
 
 func pathResignCrls(b *backend) *framework.Path {
@@ -387,9 +389,16 @@ func parseRevokedCertsParam(revokedCerts []any) ([]x509.RevocationListEntry, err
 				return nil, fmt.Errorf("failed parsing extensions from entry %d: %w", i, err)
 			}
 
+			var reason int
+			reason, extensions, err = extractReasonCode(extensions)
+			if err != nil {
+				return nil, fmt.Errorf("failed parsing reason code extension from entry %d: %w", i, err)
+			}
+
 			entries = append(entries, x509.RevocationListEntry{
 				SerialNumber:    serialNum,
 				RevocationTime:  revocationTime,
+				ReasonCode:      reason,
 				ExtraExtensions: extensions,
 			})
 		}
@@ -596,6 +605,33 @@ func verifyCrlsAreFromIssuersKey(caCert *x509.Certificate, crls []*x509.Revocati
 	}
 
 	return nil
+}
+
+func extractReasonCode(extensions []pkix.Extension) (int, []pkix.Extension, error) {
+	var reason asn1.Enumerated
+
+	for i, ext := range extensions {
+		if !ext.Id.Equal(reasonCodeOid) {
+			continue
+		}
+		rest, err := asn1.Unmarshal(ext.Value, &reason)
+		if err != nil {
+			return 0, nil, err
+		}
+		if len(rest) != 0 {
+			return 0, nil, errors.New("trailing data")
+		}
+		if ext.Critical {
+			// As mandated by RFC 5280, and since the standard library
+			// cannot represent it.
+			return 0, nil, errors.New("extension must be non-critical")
+		}
+		extensions = slices.Delete(extensions, i, i+1)
+		// OIDs were deduplicated above so we're done here.
+		break
+	}
+
+	return int(reason), extensions, nil
 }
 
 func encodeResponse(crlBytes []byte, derFormatRequested bool) string {

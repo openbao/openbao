@@ -285,6 +285,11 @@ func TestSignRevocationList(t *testing.T) {
 						"critical": "false",
 						"value":    "Ynll", // "bye" base64 encoded
 					},
+					{
+						"id":       "2.5.29.21",
+						"critical": "false",
+						"value":    "CgEB", // ASN.1 ENUMERATED 1 (keyCompromise)
+					},
 				},
 			},
 		},
@@ -314,7 +319,7 @@ func TestSignRevocationList(t *testing.T) {
 	// Make sure extensions on serials match what we expect.
 	require.Equal(t, 0, len(crl.RevokedCertificateEntries[0].Extensions), "Expected no extensions on 1st serial")
 	require.Equal(t, 0, len(crl.RevokedCertificateEntries[1].Extensions), "Expected no extensions on 2nd serial")
-	require.Equal(t, 2, len(crl.RevokedCertificateEntries[2].Extensions), "Expected 2 extensions on 3 serial")
+	require.Equal(t, 3, len(crl.RevokedCertificateEntries[2].Extensions), "Expected 3 extensions on 3 serial")
 	require.Equal(t, "2.5.29.100", crl.RevokedCertificateEntries[2].Extensions[0].Id.String())
 	require.True(t, crl.RevokedCertificateEntries[2].Extensions[0].Critical)
 	require.Equal(t, []byte("hello"), crl.RevokedCertificateEntries[2].Extensions[0].Value)
@@ -322,6 +327,8 @@ func TestSignRevocationList(t *testing.T) {
 	require.Equal(t, "2.5.29.101", crl.RevokedCertificateEntries[2].Extensions[1].Id.String())
 	require.False(t, crl.RevokedCertificateEntries[2].Extensions[1].Critical)
 	require.Equal(t, []byte("bye"), crl.RevokedCertificateEntries[2].Extensions[1].Value)
+
+	require.Equal(t, 1, crl.RevokedCertificateEntries[2].ReasonCode)
 
 	// CRL Number and times
 	require.Equal(t, big.NewInt(int64(1)), crl.Number)

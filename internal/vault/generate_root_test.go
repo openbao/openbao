@@ -4,9 +4,13 @@
 package vault
 
 import (
+	"bytes"
 	"encoding/base64"
 	"testing"
+	"time"
 
+	"github.com/ProtonMail/go-crypto/openpgp"
+	"github.com/ProtonMail/go-crypto/openpgp/packet"
 	"github.com/hashicorp/go-secure-stdlib/base62"
 	"github.com/openbao/openbao/sdk/v2/helper/xor"
 	"github.com/openbao/openbao/v2/internal/helper/namespace"
@@ -213,6 +217,60 @@ func TestCore_GenerateRoot_Update_PGP(t *testing.T) {
 
 	testCore_GenerateRoot_Update_PGP_Common(t, c, namespace.RootNamespace, rootKeys)
 	testCore_GenerateRoot_Update_PGP_Common(t, c, ns, keysPerNamespace[ns.Path])
+}
+
+func TestCore_GenerateRoot_ExpiredPGP(t *testing.T) {
+	t.Parallel()
+
+	c, rootKeys, _ := TestCoreUnsealed(t)
+	ctx := namespace.ContextWithNamespace(t.Context(), namespace.RootNamespace)
+
+	// Generate a short living PGP key
+	const keyLifetimeSecs = 3
+	entity, err := openpgp.NewEntity("bao", "openbao", "bao@openbao.org", &packet.Config{
+		Algorithm:       packet.PubKeyAlgoMldsa65Ed25519,
+		V6Keys:          true,
+		KeyLifetimeSecs: keyLifetimeSecs,
+	})
+	require.NoError(t, err)
+
+	var buf bytes.Buffer
+	require.NoError(t, entity.Serialize(&buf))
+	pgpKey := base64.StdEncoding.EncodeToString(buf.Bytes())
+
+	// Not yet expired: init should work
+	require.NoError(t, c.GenerateRootInit(ctx, "", pgpKey, GenerateStandardRootTokenStrategy))
+
+	sealConfig, err := c.seal.BarrierConfig(ctx)
+	require.NoError(t, err)
+
+	// Fetch new config with generated nonce
+	rkconf, err := c.GenerateRootConfiguration(ctx)
+	require.NoError(t, err)
+	require.NotNil(t, rkconf)
+
+	// Wait for expiry
+	time.Sleep((keyLifetimeSecs + 1) * time.Second)
+
+	// Provide key shares
+	require.Len(t, rootKeys, sealConfig.SecretThreshold)
+	var result *GenerateRootResult
+	for i, key := range rootKeys {
+		t.Log("providing root key number", i)
+		result, err = c.GenerateRootUpdate(ctx, key, rkconf.Nonce, GenerateStandardRootTokenStrategy)
+		if i+1 == sealConfig.SecretThreshold {
+			require.ErrorContains(t, err, "error setting up encryption for PGP message:")
+			break
+		} else {
+			require.NoError(t, err)
+		}
+		require.Empty(t, result.EncodedToken)
+	}
+
+	require.NoError(t, c.GenerateRootCancel(ctx))
+
+	// now that the key is expired, init should reject
+	require.ErrorContains(t, c.GenerateRootInit(ctx, "", pgpKey, GenerateStandardRootTokenStrategy), "no suitable encryption key for PGP key")
 }
 
 func testCore_GenerateRoot_Update_PGP_Common(t *testing.T, c *Core, ns *namespace.Namespace, keys [][]byte) {

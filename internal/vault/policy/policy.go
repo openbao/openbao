@@ -7,6 +7,7 @@ import (
 	"errors"
 	"fmt"
 	"net/http"
+	"reflect"
 	"strings"
 	"time"
 
@@ -18,10 +19,10 @@ import (
 	"github.com/mitchellh/copystructure"
 	"github.com/openbao/openbao/sdk/v2/helper/hclutil"
 	"github.com/openbao/openbao/sdk/v2/helper/identitytpl"
+	"github.com/openbao/openbao/sdk/v2/helper/template"
 	"github.com/openbao/openbao/sdk/v2/logical"
 	"github.com/openbao/openbao/v2/internal/helper/identity"
 	"github.com/openbao/openbao/v2/internal/helper/namespace"
-	"github.com/openbao/openbao/v2/internal/helper/template"
 )
 
 const (
@@ -202,6 +203,17 @@ type ControlGroup struct {
 	TTLHCL                   any                  `hcl:"ttl"`
 	Factors                  []ControlGroupFactor `hcl:"-"`
 	SelfAuthorizationAllowed bool                 `hcl:"self_auth_allowed"`
+
+	source controlGroupSource
+}
+
+type controlGroupSource struct {
+	policyName string
+	lineNumber int
+}
+
+func (s controlGroupSource) String() string {
+	return fmt.Sprintf("policy %q line %d", s.policyName, s.lineNumber)
 }
 
 type ControlGroupFactor struct {
@@ -287,12 +299,26 @@ func (p *ACLPermissions) Clone() (*ACLPermissions, error) {
 }
 
 func (cg *ControlGroup) Clone() (*ControlGroup, error) {
+	if cg == nil {
+		return nil, nil
+	}
 	cgCopy, err := copystructure.Copy(cg)
 	if err != nil {
 		return nil, err
 	}
 	ret := cgCopy.(*ControlGroup)
+	ret.source = cg.source
 	return ret, nil
+}
+
+func (cg *ControlGroup) Equal(comp *ControlGroup) bool {
+	a := *cg
+	b := *comp
+	// the source might vary as it stores containing policy information
+	a.source = controlGroupSource{}
+	b.source = controlGroupSource{}
+	// relevant values are compared
+	return reflect.DeepEqual(a, b)
 }
 
 func addGrantingPoliciesToMap(m map[uint32][]logical.PolicyInfo, policy *Policy, capabilitiesBitmap uint32) map[uint32][]logical.PolicyInfo {
@@ -368,6 +394,17 @@ func ParseACLPolicyWithTemplating(ns *namespace.Namespace, rules string, perform
 	}
 
 	return &p, nil
+}
+
+func UseTemplateForFiltering(t template.StringTemplate, path, key string) (string, error) {
+	return t.Generate(map[string]any{
+		"key":  key,
+		"path": path,
+	})
+}
+
+func CompileTemplatePathForFiltering(tmpl string) (template.StringTemplate, error) {
+	return template.NewTemplate(template.Template(tmpl))
 }
 
 func parsePaths(result *Policy, list *ast.ObjectList, performTemplating bool, blockedSubstitutions []string, entity *identity.Entity, groups []*identity.Group) error {
@@ -479,6 +516,7 @@ func parsePath(result *Policy, key string, item *ast.ObjectItem, performTemplati
 		if err := hcl.DecodeObject(&cg, item.Val); err != nil {
 			return multierror.Prefix(err, "path control_group:")
 		}
+		cg.source.lineNumber = item.Val.Pos().Line
 		// decode factors in control_group
 		if err := hclutil.WhenHCLKeyPresent(item.Val, "factor", func(factorItem *ast.ObjectItem) error {
 			if err := hclutil.CheckHCLKeys(factorItem.Val, []string{"controlled_capabilities", "identity"}); err != nil {
@@ -685,7 +723,7 @@ func parsePath(result *Policy, key string, item *ast.ObjectItem, performTemplati
 			return nil, errors.New("list_scan_response_keys_filter_path needs to be used on a path with the list capability")
 		}
 
-		tmpl, err := template.CompileTemplatePathForFiltering(pc.Permissions.ResponseKeysFilterPath)
+		tmpl, err := CompileTemplatePathForFiltering(pc.Permissions.ResponseKeysFilterPath)
 		if err != nil {
 			return nil, fmt.Errorf("unable to compile template for list_scan_response_keys_filter_path: %w", err)
 		}
@@ -701,12 +739,12 @@ func parsePath(result *Policy, key string, item *ast.ObjectItem, performTemplati
 			return nil, fmt.Errorf("failed to generate random string to validate policy: %w", err)
 		}
 
-		checkPathOne, err := template.UseTemplateForFiltering(tmpl, pc.Path, keyOne)
+		checkPathOne, err := UseTemplateForFiltering(tmpl, pc.Path, keyOne)
 		if err != nil {
 			return nil, fmt.Errorf("failed to validate list_scan_response_keys_filter_path: %w", err)
 		}
 
-		checkPathTwo, err := template.UseTemplateForFiltering(tmpl, pc.Path, keyTwo)
+		checkPathTwo, err := UseTemplateForFiltering(tmpl, pc.Path, keyTwo)
 		if err != nil {
 			return nil, fmt.Errorf("failed to validate list_scan_response_keys_filter_path: %w", err)
 		}

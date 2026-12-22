@@ -8,6 +8,7 @@ import (
 	"encoding/base64"
 	"errors"
 	"fmt"
+	"time"
 
 	"github.com/hashicorp/go-uuid"
 	"github.com/openbao/openbao/sdk/v2/helper/consts"
@@ -207,12 +208,23 @@ func (c *Core) lockedGenerateRootInit(ctx context.Context, otp, pgpKey string, s
 		}
 
 	case len(pgpKey) > 0:
-		fingerprints, err := pgpkeys.GetFingerprints([]string{pgpKey}, nil)
+		entities, err := pgpkeys.GetEntities([]string{pgpKey})
+		if err != nil {
+			return fmt.Errorf("error parsing PGP key: %w", err)
+		}
+		if len(entities) != 1 || entities[0] == nil {
+			return errors.New("could not acquire PGP key entity")
+		}
+		_, ok := entities[0].EncryptionKey(time.Now())
+		if !ok {
+			return fmt.Errorf("no suitable encryption key for PGP key %x", entities[0].PrimaryKey.Fingerprint)
+		}
+		fingerprints, err := pgpkeys.GetFingerprints(nil, entities)
 		if err != nil {
 			return fmt.Errorf("error parsing PGP key: %w", err)
 		}
 		if len(fingerprints) != 1 || fingerprints[0] == "" {
-			return errors.New("could not acquire PGP key entity")
+			return errors.New("could not acquire PGP fingerprint")
 		}
 		fingerprint = fingerprints[0]
 
@@ -384,6 +396,9 @@ func (c *Core) lockedGenerateRootUpdate(ctx context.Context, key []byte, nonce s
 	case len(gen.Config.PGPKey) > 0:
 		var tokenBytesArr [][]byte
 		_, tokenBytesArr, err = pgpkeys.EncryptShares([][]byte{[]byte(token)}, []string{gen.Config.PGPKey})
+		if err != nil {
+			break
+		}
 		encodedToken = base64.StdEncoding.EncodeToString(tokenBytesArr[0])
 	default:
 		err = errors.New("unreachable condition")

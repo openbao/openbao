@@ -4,6 +4,7 @@
 package pki
 
 import (
+	"context"
 	"crypto/x509"
 	"fmt"
 	"math/big"
@@ -12,6 +13,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/hashicorp/go-secure-stdlib/strutil"
 	"github.com/openbao/openbao/sdk/v2/framework"
 
 	"github.com/openbao/openbao/sdk/v2/helper/certutil"
@@ -102,7 +104,7 @@ func getIssuerName(sc *storageContext, data *framework.FieldData) (string, error
 	issuerName := ""
 	issuerNameIface, ok := data.GetOk("issuer_name")
 	if ok {
-		issuerName = strings.TrimSpace(issuerNameIface.(string))
+		issuerName = issuerNameIface.(string)
 		if len(issuerName) == 0 {
 			return issuerName, errIssuerNameIsEmpty
 		}
@@ -128,12 +130,10 @@ func getKeyName(sc *storageContext, data *framework.FieldData) (string, error) {
 	keyName := ""
 	keyNameIface, ok := data.GetOk(keyNameParam)
 	if ok {
-		keyName = strings.TrimSpace(keyNameIface.(string))
-
+		keyName = keyNameIface.(string)
 		if strings.ToLower(keyName) == defaultRef {
 			return "", errutil.UserError{Err: "reserved keyword 'default' can not be used as key name"}
 		}
-
 		if !nameMatcher.MatchString(keyName) {
 			return "", errutil.UserError{Err: "key name contained invalid characters"}
 		}
@@ -158,7 +158,7 @@ func getKeyRef(data *framework.FieldData) string {
 }
 
 func getExternalKeyRef(data *framework.FieldData) string {
-	return extractRef(data, externalKeyRefParam)
+	return strings.TrimSpace(data.Get(externalKeyRefParam).(string))
 }
 
 func extractRef(data *framework.FieldData, paramName string) string {
@@ -305,4 +305,27 @@ func addWarnings(resp *logical.Response, warnings []string) *logical.Response {
 		resp.AddWarning(warning)
 	}
 	return resp
+}
+
+func canonicalizeRef(_ context.Context, valueRaw any) (any, error) {
+	value := strings.TrimSpace(valueRaw.(string))
+	if strings.ToLower(value) == defaultRef {
+		value = defaultRef
+	}
+
+	return value, nil
+}
+
+func canonicalizeAltNames(_ context.Context, valueRaw any) (any, error) {
+	value := strings.TrimSpace(valueRaw.(string))
+	return strings.Join(strutil.RemoveDuplicatesStable(strings.Split(value, ","), false), ","), nil
+}
+
+func canonicalizeKeyUsage(_ context.Context, valuesRaw any) (any, error) {
+	var result []string
+	for _, value := range valuesRaw.([]string) {
+		result = append(result, strings.ToLower(strings.TrimSpace(value)))
+	}
+
+	return result, nil
 }

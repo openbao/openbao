@@ -11,95 +11,24 @@ import (
 	"reflect"
 	"sync/atomic"
 	"testing"
+	"testing/synctest"
 	"time"
 
 	log "github.com/hashicorp/go-hclog"
 	metrics "github.com/hashicorp/go-metrics/compat"
-	"github.com/openbao/openbao/v2/internal/helper/timeutil"
 	"github.com/stretchr/testify/require"
 )
 
-// SimulatedTime maintains a virtual clock so the test isn't
-// dependent upon real time.
-// Unfortunately there is no way to run these tests in parallel
-// since they rely on the same global timeNow function.
-type SimulatedTime struct {
-	now           time.Time
-	tickerBarrier chan *SimulatedTicker
-	timeutil.DefaultClock
-}
-
-var _ timeutil.Clock = &SimulatedTime{}
-
-type SimulatedTicker struct {
-	ticker   *time.Ticker
-	duration time.Duration
-	sender   chan time.Time
-}
-
-func (s *SimulatedTime) Now() time.Time {
-	return s.now
-}
-
-func (s *SimulatedTime) NewTicker(d time.Duration) *time.Ticker {
-	// Create a real ticker, but set its duration to an amount that will never fire for real.
-	// We'll inject times into the channel directly.
-	replacementChannel := make(chan time.Time)
-	t := time.NewTicker(1000 * time.Hour)
-	t.C = replacementChannel
-	s.tickerBarrier <- &SimulatedTicker{t, d, replacementChannel}
-	return t
-}
-
-func (s *SimulatedTime) waitForTicker(t *testing.T) *SimulatedTicker {
-	t.Helper()
-	// System under test should create a ticker within 100ms,
-	// wait for it to show up or else fail the test.
-	timeout := time.After(100 * time.Millisecond)
-	select {
-	case <-timeout:
-		t.Fatal("Timeout waiting for ticker creation.")
-		return nil
-	case t := <-s.tickerBarrier:
-		return t
-	}
-}
-
-func (s *SimulatedTime) allowTickers(n int) {
-	s.tickerBarrier = make(chan *SimulatedTicker, n)
-}
-
-func startSimulatedTime() *SimulatedTime {
-	return &SimulatedTime{
-		now:           time.Now(),
-		tickerBarrier: make(chan *SimulatedTicker, 1),
-	}
-}
-
 type SimulatedCollector struct {
-	numCalls    atomic.Uint32
-	callBarrier chan uint32
+	numCalls atomic.Uint32
 }
 
 func newSimulatedCollector() *SimulatedCollector {
-	return &SimulatedCollector{
-		callBarrier: make(chan uint32, 1),
-	}
-}
-
-func (s *SimulatedCollector) waitForCall(t *testing.T) {
-	timeout := time.After(100 * time.Millisecond)
-	select {
-	case <-timeout:
-		t.Fatal("Timeout waiting for call to collection function.")
-		return
-	case <-s.callBarrier:
-		return
-	}
+	return &SimulatedCollector{}
 }
 
 func (s *SimulatedCollector) EmptyCollectionFunction(ctx context.Context) ([]GaugeLabelValues, error) {
-	s.callBarrier <- s.numCalls.Add(1)
+	s.numCalls.Add(1)
 	return []GaugeLabelValues{}, nil
 }
 
@@ -111,17 +40,12 @@ func TestGauge_Creation(t *testing.T) {
 	key := []string{"example", "count"}
 	labels := []Label{{Name: "gauge", Value: "test"}}
 
-	p, err := sink.NewGaugeCollectionProcess(
+	p := sink.NewGaugeCollectionProcess(
 		key,
 		labels,
 		c.EmptyCollectionFunction,
 		log.Default(),
 	)
-	require.NoError(t, err)
-
-	if _, ok := p.clock.(timeutil.DefaultClock); !ok {
-		t.Error("Default clock not installed.")
-	}
 
 	if !reflect.DeepEqual(p.key, key) {
 		t.Errorf("Key not initialized, got %v but expected %v",
@@ -142,214 +66,177 @@ func TestGauge_Creation(t *testing.T) {
 func TestGauge_StartDelay(t *testing.T) {
 	// Work through an entire startup sequence, up to collecting
 	// the first batch of gauges.
-	s := startSimulatedTime()
-	c := newSimulatedCollector()
+	synctest.Test(t, func(t *testing.T) {
+		c := newSimulatedCollector()
+		sink := BlackholeSink()
+		sink.GaugeInterval = 1 * time.Second
 
-	sink := BlackholeSink()
-	sink.GaugeInterval = 2 * time.Hour
+		p := newGaugeCollectionProcess(
+			[]string{"example", "count"},
+			[]Label{{Name: "gauge", Value: "test"}},
+			c.EmptyCollectionFunction,
+			sink,
+			sink.GaugeInterval,
+			sink.MaxGaugeCardinality,
+			log.Default(),
+		)
 
-	p, err := newGaugeCollectionProcessWithClock(
-		[]string{"example", "count"},
-		[]Label{{Name: "gauge", Value: "test"}},
-		c.EmptyCollectionFunction,
-		sink,
-		sink.GaugeInterval,
-		sink.MaxGaugeCardinality,
-		log.Default(),
-		s,
-	)
-	require.NoError(t, err)
-	go p.Run()
+		go p.runWithDelay(250 * time.Millisecond)
+		defer p.Stop()
 
-	delayTicker := s.waitForTicker(t)
-	if delayTicker.duration > sink.GaugeInterval {
-		t.Errorf("Delayed start %v is more than interval %v.",
-			delayTicker.duration, sink.GaugeInterval)
-	}
-	if c.numCalls.Load() > 0 {
-		t.Error("Collection function has been called")
-	}
+		// Wait for 250ms+interval-1ns and check that the collector still hasn’t run.
+		synctest.Sleep(250*time.Millisecond + sink.GaugeInterval - time.Nanosecond)
+		require.Equal(t, uint32(0), c.numCalls.Load())
 
-	// Signal the end of delay, then another ticker should start
-	delayTicker.sender <- time.Now()
-
-	intervalTicker := s.waitForTicker(t)
-	if intervalTicker.duration != sink.GaugeInterval {
-		t.Errorf("Ticker duration is %v, expected %v",
-			intervalTicker.duration, sink.GaugeInterval)
-	}
-	if c.numCalls.Load() > 0 {
-		t.Error("Collection function has been called")
-	}
-
-	// Time's up, ensure the collection function is executed.
-	intervalTicker.sender <- time.Now()
-	c.waitForCall(t)
-	if c.numCalls.Load() != 1 {
-		t.Errorf("Collection function called %v times, expected %v.", c.numCalls.Load(), 1)
-	}
-
-	p.Stop()
-}
-
-func waitForStopped(t *testing.T, p *GaugeCollectionProcess) {
-	t.Helper()
-	timeout := time.After(100 * time.Millisecond)
-	select {
-	case <-timeout:
-		t.Fatal("Timeout waiting for process to stop.")
-	case <-p.stopped:
-		return
-	}
+		// Wait for 1ns and check that it has run exactly once.
+		synctest.Sleep(1 * time.Nanosecond)
+		require.Equal(t, uint32(1), c.numCalls.Load())
+	})
 }
 
 func TestGauge_StoppedDuringInitialDelay(t *testing.T) {
-	// Stop the process before it gets into its main loop
-	s := startSimulatedTime()
-	c := newSimulatedCollector()
+	// Stop the process before it gets into its main loop.
+	synctest.Test(t, func(t *testing.T) {
+		c := newSimulatedCollector()
+		sink := BlackholeSink()
+		sink.GaugeInterval = 2 * time.Hour
 
-	sink := BlackholeSink()
-	sink.GaugeInterval = 2 * time.Hour
+		p := newGaugeCollectionProcess(
+			[]string{"example", "count"},
+			[]Label{{Name: "gauge", Value: "test"}},
+			c.EmptyCollectionFunction,
+			sink,
+			sink.GaugeInterval,
+			sink.MaxGaugeCardinality,
+			log.Default(),
+		)
+		go p.runWithDelay(150 * time.Millisecond)
+		synctest.Wait()
 
-	p, err := newGaugeCollectionProcessWithClock(
-		[]string{"example", "count"},
-		[]Label{{Name: "gauge", Value: "test"}},
-		c.EmptyCollectionFunction,
-		sink,
-		sink.GaugeInterval,
-		sink.MaxGaugeCardinality,
-		log.Default(),
-		s,
-	)
-	require.NoError(t, err)
-	go p.Run()
+		p.Stop()
+		synctest.Wait()
 
-	// Stop during the initial delay, check that goroutine exits
-	s.waitForTicker(t)
-	p.Stop()
-	waitForStopped(t, p)
+		select {
+		case <-p.stopped:
+		default:
+			t.Fatal("Run did not exit after stop call")
+		}
+	})
 }
 
 func TestGauge_StoppedAfterInitialDelay(t *testing.T) {
-	// Stop the process during its main loop
-	s := startSimulatedTime()
-	c := newSimulatedCollector()
+	// Stop the process during its main loop.
+	synctest.Test(t, func(t *testing.T) {
+		c := newSimulatedCollector()
+		sink := BlackholeSink()
+		sink.GaugeInterval = 2 * time.Hour
 
-	sink := BlackholeSink()
-	sink.GaugeInterval = 2 * time.Hour
+		p := newGaugeCollectionProcess(
+			[]string{"example", "count"},
+			[]Label{{Name: "gauge", Value: "test"}},
+			c.EmptyCollectionFunction,
+			sink,
+			sink.GaugeInterval,
+			sink.MaxGaugeCardinality,
+			log.Default(),
+		)
+		go p.Run()
 
-	p, err := newGaugeCollectionProcessWithClock(
-		[]string{"example", "count"},
-		[]Label{{Name: "gauge", Value: "test"}},
-		c.EmptyCollectionFunction,
-		sink,
-		sink.GaugeInterval,
-		sink.MaxGaugeCardinality,
-		log.Default(),
-		s,
-	)
-	require.NoError(t, err)
-	go p.Run()
+		synctest.Sleep(sink.GaugeInterval - 1*time.Nanosecond)
+		callsBeforeInterval := c.numCalls.Load()
 
-	// Get through initial delay, wait for interval ticker
-	delayTicker := s.waitForTicker(t)
-	delayTicker.sender <- time.Now()
+		synctest.Sleep(sink.GaugeInterval)
+		callsAfterInterval := c.numCalls.Load()
 
-	s.waitForTicker(t)
-	p.Stop()
-	waitForStopped(t, p)
+		p.Stop()
+		synctest.Wait()
+
+		require.Equal(t, uint32(0), callsBeforeInterval)
+		require.Equal(t, uint32(1), callsAfterInterval)
+
+		select {
+		case <-p.stopped:
+		default:
+			t.Fatal("Run did not exit after stop call")
+		}
+	})
 }
 
 func TestGauge_Backoff(t *testing.T) {
-	s := startSimulatedTime()
-	s.allowTickers(100)
+	synctest.Test(t, func(t *testing.T) {
+		sink := BlackholeSink()
+		sink.GaugeInterval = 1 * time.Second
 
-	c := newSimulatedCollector()
+		f := func(ctx context.Context) ([]GaugeLabelValues, error) {
+			time.Sleep(15 * time.Millisecond)
+			return []GaugeLabelValues{}, nil
+		}
 
-	sink := BlackholeSink()
-	sink.GaugeInterval = 2 * time.Hour
+		p := newGaugeCollectionProcess(
+			[]string{"example", "count"},
+			[]Label{{Name: "gauge", Value: "test"}},
+			f,
+			sink,
+			sink.GaugeInterval,
+			sink.MaxGaugeCardinality,
+			log.Default(),
+		)
+		// Do not run, we'll just going to call an internal function.
+		p.collectAndFilterGauges()
 
-	threshold := sink.GaugeInterval / 100
-	f := func(ctx context.Context) ([]GaugeLabelValues, error) {
-		// Move time forward by more than 1% of the gauge interval
-		s.now = s.now.Add(threshold).Add(time.Second)
-		c.callBarrier <- c.numCalls.Add(1)
-		return []GaugeLabelValues{}, nil
-	}
-
-	p, err := newGaugeCollectionProcessWithClock(
-		[]string{"example", "count"},
-		[]Label{{Name: "gauge", Value: "test"}},
-		f,
-		sink,
-		sink.GaugeInterval,
-		sink.MaxGaugeCardinality,
-		log.Default(),
-		s,
-	)
-	require.NoError(t, err)
-	// Do not run, we'll just going to call an internal function.
-	p.collectAndFilterGauges()
-
-	if p.currentInterval != 2*p.originalInterval {
-		t.Errorf("Current interval is %v, should be 2x%v.",
-			p.currentInterval,
-			p.originalInterval)
-	}
+		require.Equal(t, 2*p.originalInterval, p.currentInterval)
+	})
 }
 
 func TestGauge_RestartTimer(t *testing.T) {
-	s := startSimulatedTime()
-	c := newSimulatedCollector()
-	sink := BlackholeSink()
-	sink.GaugeInterval = 2 * time.Hour
+	synctest.Test(t, func(t *testing.T) {
+		c := newSimulatedCollector()
+		sink := BlackholeSink()
+		sink.GaugeInterval = 2 * time.Hour
 
-	p, err := newGaugeCollectionProcessWithClock(
-		[]string{"example", "count"},
-		[]Label{{Name: "gauge", Value: "test"}},
-		c.EmptyCollectionFunction,
-		sink,
-		sink.GaugeInterval,
-		sink.MaxGaugeCardinality,
-		log.Default(),
-		s,
-	)
-	require.NoError(t, err)
+		p := newGaugeCollectionProcess(
+			[]string{"example", "count"},
+			[]Label{{Name: "gauge", Value: "test"}},
+			c.EmptyCollectionFunction,
+			sink,
+			sink.GaugeInterval,
+			sink.MaxGaugeCardinality,
+			log.Default(),
+		)
 
-	p.resetTicker()
-	t1 := s.waitForTicker(t)
-	if t1.duration != p.currentInterval {
-		t.Fatalf("Bad ticker interval, got %v expected %v",
-			t1.duration, p.currentInterval)
-	}
+		startTime := time.Now()
+		p.resetTicker()
+		ticker := p.ticker
 
-	p.currentInterval = 4 * p.originalInterval
-	p.resetTicker()
-	t2 := s.waitForTicker(t)
-	if t2.duration != p.currentInterval {
-		t.Fatalf("Bad ticker interval, got %v expected %v",
-			t1.duration, p.currentInterval)
-	}
-}
-
-func waitForDone(t *testing.T,
-	tick chan<- time.Time,
-	done <-chan struct{},
-) int {
-	t.Helper()
-	timeout := time.After(500 * time.Millisecond)
-
-	numTicks := 0
-	for {
+		synctest.Sleep(p.originalInterval)
 		select {
-		case <-timeout:
-			t.Fatal("Timeout waiting for metrics to be sent.")
-		case tick <- time.Now():
-			numTicks += 1
-		case <-done:
-			return numTicks
+		case tickAt := <-p.ticker.C:
+			require.Equal(t, p.originalInterval, tickAt.Sub(startTime))
+		default:
+			t.Fatal("ticker did not fire")
 		}
-	}
+
+		p.currentInterval = 4 * p.originalInterval
+		p.resetTicker()
+		resetTime := time.Now()
+
+		synctest.Sleep(p.originalInterval)
+
+		select {
+		case <-ticker.C:
+			t.Fatal("old ticker fired after reset")
+		default:
+		}
+
+		synctest.Sleep(p.currentInterval - p.originalInterval)
+
+		select {
+		case tickAt := <-p.ticker.C:
+			require.Equal(t, p.currentInterval, tickAt.Sub(resetTime))
+		default:
+			t.Fatal("new ticker did not fire")
+		}
+	})
 }
 
 func makeLabels(numLabels int) []GaugeLabelValues {
@@ -365,149 +252,107 @@ func makeLabels(numLabels int) []GaugeLabelValues {
 }
 
 func TestGauge_InterruptedStreaming(t *testing.T) {
-	s := startSimulatedTime()
-	// Long bucket time == low chance of crossing interval
-	inmemSink := metrics.NewInmemSink(
-		1000000*time.Hour,
-		2000000*time.Hour,
-	)
+	synctest.Test(t, func(t *testing.T) {
+		// Long bucket time == low chance of crossing interval
+		inmemSink := metrics.NewInmemSink(
+			1000000*time.Hour,
+			2000000*time.Hour,
+		)
 
-	sink := NewClusterMetricSink("test", inmemSink)
-	sink.MaxGaugeCardinality = 500
-	sink.GaugeInterval = 2 * time.Hour
+		sink := NewClusterMetricSink("test", inmemSink)
+		sink.MaxGaugeCardinality = 500
+		sink.GaugeInterval = 2 * time.Hour
 
-	p, err := newGaugeCollectionProcessWithClock(
-		[]string{"example", "count"},
-		[]Label{{Name: "gauge", Value: "test"}},
-		nil, // shouldn't be called
-		sink,
-		sink.GaugeInterval,
-		sink.MaxGaugeCardinality,
-		log.Default(),
-		s,
-	)
-	require.NoError(t, err)
+		p := newGaugeCollectionProcess(
+			[]string{"example", "count"},
+			[]Label{{Name: "gauge", Value: "test"}},
+			nil, // shouldn't be called
+			sink,
+			sink.GaugeInterval,
+			sink.MaxGaugeCardinality,
+			log.Default(),
+		)
 
-	// We'll queue up at least two batches; only one will be sent
-	// unless we give a ticker.
-	values := makeLabels(75)
-	done := make(chan struct{})
-	go func() {
-		p.streamGaugesToSink(values)
-		close(done)
-	}()
+		// We'll queue up at least two batches; only one will be sent
+		// unless we give a ticker.
+		values := makeLabels(75)
+		done := make(chan struct{})
+		go func() {
+			p.streamGaugesToSink(values)
+			close(done)
+		}()
 
-	p.Stop()
-	// a nil channel is never writeable
-	waitForDone(t, nil, done)
+		synctest.Wait()
+		p.Stop()
+		synctest.Wait()
 
-	// If we start close to the end of an interval, metrics will
-	// be split across two buckets.
-	intervals := inmemSink.Data()
-	if len(intervals) > 1 {
-		t.Skip("Detected interval crossing.")
-	}
+		select {
+		case <-done:
+		default:
+			t.Fatal("stream did not exit after stopping")
+		}
 
-	if len(intervals[0].Gauges) == len(values) {
-		t.Errorf("Found %v gauges, expected fewer.",
-			len(intervals[0].Gauges))
-	}
-}
+		// If we start close to the end of an interval, metrics will
+		// be split across two buckets.
+		intervals := inmemSink.Data()
+		if len(intervals) > 1 {
+			t.Skip("Detected interval crossing.")
+		}
 
-// helper function to create a closure that's a GaugeCollector.
-func (c *SimulatedCollector) makeFunctionForValues(
-	values []GaugeLabelValues,
-	s *SimulatedTime,
-	advanceTime time.Duration,
-) GaugeCollector {
-	// A function that returns a static list
-	return func(ctx context.Context) ([]GaugeLabelValues, error) {
-		// TODO: this seems like a data race?
-		s.now = s.now.Add(advanceTime)
-		c.callBarrier <- c.numCalls.Add(1)
-		return values, nil
-	}
+		require.Len(t, intervals[0].Gauges, batchSize)
+	})
 }
 
 func TestGauge_MaximumMeasurements(t *testing.T) {
-	s := startSimulatedTime()
-	c := newSimulatedCollector()
+	synctest.Test(t, func(t *testing.T) {
+		// Long bucket time == low chance of crossing interval
+		inmemSink := metrics.NewInmemSink(
+			1000000*time.Hour,
+			2000000*time.Hour,
+		)
 
-	// Long bucket time == low chance of crossing interval
-	inmemSink := metrics.NewInmemSink(
-		1000000*time.Hour,
-		2000000*time.Hour,
-	)
+		sink := NewClusterMetricSink("test", inmemSink)
+		sink.MaxGaugeCardinality = 100
+		sink.GaugeInterval = 2 * time.Hour
 
-	sink := NewClusterMetricSink("test", inmemSink)
-	sink.MaxGaugeCardinality = 100
-	sink.GaugeInterval = 2 * time.Hour
+		// Create a report larger than the default limit
+		excessGauges := 20
+		values := makeLabels(sink.MaxGaugeCardinality + excessGauges)
+		rand.Shuffle(len(values), func(i, j int) {
+			values[i], values[j] = values[j], values[i]
+		})
 
-	// Create a report larger than the default limit
-	excessGauges := 20
-	values := makeLabels(sink.MaxGaugeCardinality + excessGauges)
-	rand.Shuffle(len(values), func(i, j int) {
-		values[i], values[j] = values[j], values[i]
-	})
-
-	// Advance time by 0.5% of duration
-	advance := time.Duration(int(0.005 * float32(sink.GaugeInterval)))
-	p, err := newGaugeCollectionProcessWithClock(
-		[]string{"example", "count"},
-		[]Label{{Name: "gauge", Value: "test"}},
-		c.makeFunctionForValues(values, s, advance),
-		sink,
-		sink.GaugeInterval,
-		sink.MaxGaugeCardinality,
-		log.Default(),
-		s,
-	)
-	require.NoError(t, err)
-
-	// This needs a ticker in order to do its thing,
-	// so run it in the background and we'll send the ticks
-	// from here.
-	done := make(chan struct{}, 1)
-	go func() {
-		p.collectAndFilterGauges()
-		close(done)
-	}()
-
-	sendTicker := s.waitForTicker(t)
-	numTicksSent := waitForDone(t, sendTicker.sender, done)
-
-	// 100 items, one delay after each batchSize (25), means that
-	// 3 ticks are consumed, so 3 or 4 must be sent.
-	expectedTicks := sink.MaxGaugeCardinality/batchSize - 1
-	if numTicksSent < expectedTicks || numTicksSent > expectedTicks+1 {
-		t.Errorf("Number of ticks = %v, expected %v.", numTicksSent, expectedTicks)
-	}
-
-	// If we start close to the end of an interval, metrics will
-	// be split across two buckets.
-	intervals := inmemSink.Data()
-	if len(intervals) > 1 {
-		t.Skip("Detected interval crossing.")
-	}
-
-	if len(intervals[0].Gauges) != sink.MaxGaugeCardinality {
-		t.Errorf("Found %v gauges, expected %v.",
-			len(intervals[0].Gauges),
-			sink.MaxGaugeCardinality)
-	}
-
-	minVal := float32(excessGauges)
-	for _, v := range intervals[0].Gauges {
-		if v.Value < minVal {
-			t.Errorf("Gauge %v with value %v should not have been included.", v.Labels, v.Value)
-			break
+		f := func(ctx context.Context) ([]GaugeLabelValues, error) {
+			return values, nil
 		}
-	}
+
+		p := newGaugeCollectionProcess(
+			[]string{"example", "count"},
+			[]Label{{Name: "gauge", Value: "test"}},
+			f,
+			sink,
+			sink.GaugeInterval,
+			sink.MaxGaugeCardinality,
+			log.Default(),
+		)
+
+		start := time.Now()
+		p.collectAndFilterGauges()
+		require.Equal(t, 150*time.Millisecond, time.Since(start))
+
+		intervals := inmemSink.Data()
+		if len(intervals) > 1 {
+			t.Skip("Detected interval crossing.")
+		}
+
+		require.Len(t, intervals[0].Gauges, sink.MaxGaugeCardinality)
+		for _, v := range intervals[0].Gauges {
+			require.GreaterOrEqual(t, v.Value, float32(excessGauges+1))
+		}
+	})
 }
 
 func TestGauge_MeasurementError(t *testing.T) {
-	s := startSimulatedTime()
-	c := newSimulatedCollector()
 	inmemSink := metrics.NewInmemSink(
 		1000000*time.Hour,
 		2000000*time.Hour,
@@ -528,11 +373,10 @@ func TestGauge_MeasurementError(t *testing.T) {
 	}
 
 	f := func(ctx context.Context) ([]GaugeLabelValues, error) {
-		c.callBarrier <- c.numCalls.Add(1)
 		return values, errors.New("test error")
 	}
 
-	p, err := newGaugeCollectionProcessWithClock(
+	p := newGaugeCollectionProcess(
 		[]string{"example", "count"},
 		[]Label{{Name: "gauge", Value: "test"}},
 		f,
@@ -540,20 +384,14 @@ func TestGauge_MeasurementError(t *testing.T) {
 		sink.GaugeInterval,
 		sink.MaxGaugeCardinality,
 		log.Default(),
-		s,
 	)
-	require.NoError(t, err)
-
 	p.collectAndFilterGauges()
 
-	// We should see no data in the sink
+	// We should see no data in the sink.
 	intervals := inmemSink.Data()
 	if len(intervals) > 1 {
 		t.Skip("Detected interval crossing.")
 	}
 
-	if len(intervals[0].Gauges) != 0 {
-		t.Errorf("Found %v gauges, expected %v.",
-			len(intervals[0].Gauges), 0)
-	}
+	require.Empty(t, intervals[0].Gauges)
 }

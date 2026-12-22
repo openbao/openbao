@@ -176,9 +176,11 @@ func (ts *TokenStore) paths() []*framework.Path {
 			Description: "Time to live for this token",
 		},
 		"lease": {
-			Type:        framework.TypeString,
-			Description: "Use 'ttl' instead",
-			Deprecated:  true,
+			Type:              framework.TypeString,
+			Description:       "Use 'ttl' instead",
+			Deprecated:        true,
+			Replacement:       "ttl",
+			DirectReplacement: true,
 		},
 		"type": {
 			Type:        framework.TypeString,
@@ -201,8 +203,9 @@ func (ts *TokenStore) paths() []*framework.Path {
 			Description: "Create the token with no parent",
 		},
 		"policies": {
-			Type:        framework.TypeStringSlice,
-			Description: "List of policies for the token",
+			Type:          framework.TypeStringSlice,
+			Description:   "List of policies for the token",
+			Canonicalizer: tokenutil.CanonicalizePolicies,
 		},
 	}
 
@@ -666,23 +669,27 @@ func (ts *TokenStore) paths() []*framework.Path {
 			},
 
 			"allowed_policies": {
-				Type:        framework.TypeCommaStringSlice,
-				Description: tokenAllowedPoliciesHelp,
+				Type:          framework.TypeCommaStringSlice,
+				Description:   tokenAllowedPoliciesHelp,
+				Canonicalizer: policyutil.CanonicalizeGlobs,
 			},
 
 			"disallowed_policies": {
-				Type:        framework.TypeCommaStringSlice,
-				Description: tokenDisallowedPoliciesHelp,
+				Type:          framework.TypeCommaStringSlice,
+				Description:   tokenDisallowedPoliciesHelp,
+				Canonicalizer: policyutil.CanonicalizeGlobs,
 			},
 
 			"allowed_policies_glob": {
-				Type:        framework.TypeCommaStringSlice,
-				Description: tokenAllowedPoliciesGlobHelp,
+				Type:          framework.TypeCommaStringSlice,
+				Description:   tokenAllowedPoliciesGlobHelp,
+				Canonicalizer: policyutil.CanonicalizeGlobs,
 			},
 
 			"disallowed_policies_glob": {
-				Type:        framework.TypeCommaStringSlice,
-				Description: tokenDisallowedPoliciesGlobHelp,
+				Type:          framework.TypeCommaStringSlice,
+				Description:   tokenDisallowedPoliciesGlobHelp,
+				Canonicalizer: policyutil.CanonicalizeGlobs,
 			},
 
 			"orphan": {
@@ -691,9 +698,11 @@ func (ts *TokenStore) paths() []*framework.Path {
 			},
 
 			"period": {
-				Type:        framework.TypeDurationSecond,
-				Description: "Use 'token_period' instead.",
-				Deprecated:  true,
+				Type:              framework.TypeDurationSecond,
+				Description:       "Use 'token_period' instead.",
+				Deprecated:        true,
+				Replacement:       "token_period",
+				DirectReplacement: true,
 			},
 
 			"path_suffix": {
@@ -702,9 +711,11 @@ func (ts *TokenStore) paths() []*framework.Path {
 			},
 
 			"explicit_max_ttl": {
-				Type:        framework.TypeDurationSecond,
-				Description: "Use 'token_explicit_max_ttl' instead.",
-				Deprecated:  true,
+				Type:              framework.TypeDurationSecond,
+				Description:       "Use 'token_explicit_max_ttl' instead.",
+				Deprecated:        true,
+				Replacement:       "token_explicit_max_ttl",
+				DirectReplacement: true,
 			},
 
 			"renewable": {
@@ -714,14 +725,19 @@ func (ts *TokenStore) paths() []*framework.Path {
 			},
 
 			"bound_cidrs": {
-				Type:        framework.TypeCommaStringSlice,
-				Description: "Use 'token_bound_cidrs' instead.",
-				Deprecated:  true,
+				Type:              framework.TypeCommaStringSlice,
+				Description:       "Use 'token_bound_cidrs' instead.",
+				Deprecated:        true,
+				Replacement:       "token_bound_cidrs",
+				DirectReplacement: true,
 			},
 
 			"allowed_entity_aliases": {
 				Type:        framework.TypeCommaStringSlice,
 				Description: "String or JSON list of allowed entity aliases. If set, specifies the entity aliases which are allowed to be used during token generation. This field supports globbing.",
+				Canonicalizer: func(_ context.Context, allowedEntityAliasesRaw any) (any, error) {
+					return strutil.RemoveDuplicates(allowedEntityAliasesRaw.([]string), true), nil
+				},
 			},
 		},
 
@@ -744,6 +760,7 @@ func (ts *TokenStore) paths() []*framework.Path {
 	}
 
 	tokenutil.AddTokenFieldsWithAllowList(rolesPath.Fields, []string{"token_bound_cidrs", "token_explicit_max_ttl", "token_period", "token_type", "token_no_default_policy", "token_num_uses"})
+
 	p = append(p, rolesPath)
 
 	return p
@@ -1263,7 +1280,11 @@ func (ts *TokenStore) create(ctx context.Context, entry *logical.TokenEntry, per
 		return namespace.ErrNoNamespace
 	}
 
-	entry.Policies = policyutil.SanitizePolicies(entry.Policies, policyutil.DoNotAddDefaultPolicy)
+	entry.Policies, err = policyutil.SanitizePolicies(entry.Policies, policyutil.DoNotAddDefaultPolicy)
+	if err != nil {
+		return err
+	}
+
 	if len(entry.Policies) == 1 && entry.Policies[0] == "root" {
 		metrics.IncrCounter([]string{"token", "create_root"}, 1)
 	}
@@ -3554,12 +3575,9 @@ func (ts *TokenStore) tokenStoreRoleRead(ctx context.Context, req *logical.Reque
 		return nil, nil
 	}
 
-	// TODO (1.4): Remove "period" and "explicit_max_ttl" if they're zero
 	resp := &logical.Response{
 		Data: map[string]any{
-			"period":                   int64(role.Period.Seconds()),
 			"token_period":             int64(role.TokenPeriod.Seconds()),
-			"explicit_max_ttl":         int64(role.ExplicitMaxTTL.Seconds()),
 			"token_explicit_max_ttl":   int64(role.TokenExplicitMaxTTL.Seconds()),
 			"disallowed_policies":      role.DisallowedPolicies,
 			"allowed_policies":         role.AllowedPolicies,
@@ -3577,9 +3595,6 @@ func (ts *TokenStore) tokenStoreRoleRead(ctx context.Context, req *logical.Reque
 
 	if len(role.TokenBoundCIDRs) > 0 {
 		resp.Data["token_bound_cidrs"] = role.TokenBoundCIDRs
-	}
-	if len(role.BoundCIDRs) > 0 {
-		resp.Data["bound_cidrs"] = role.BoundCIDRs
 	}
 	if role.TokenNumUses > 0 {
 		resp.Data["token_num_uses"] = role.TokenNumUses
@@ -3659,9 +3674,15 @@ func (ts *TokenStore) tokenStoreRoleCreateUpdate(ctx context.Context, req *logic
 
 		allowedPoliciesRaw, ok := data.GetOk("allowed_policies")
 		if ok {
-			entry.AllowedPolicies = policyutil.SanitizePolicies(allowedPoliciesRaw.([]string), policyutil.DoNotAddDefaultPolicy)
+			entry.AllowedPolicies, err = policyutil.SanitizePolicies(allowedPoliciesRaw.([]string), policyutil.DoNotAddDefaultPolicy)
+			if err != nil {
+				return nil, err
+			}
 		} else if req.Operation == logical.CreateOperation {
-			entry.AllowedPolicies = policyutil.SanitizePolicies(data.Get("allowed_policies").([]string), policyutil.DoNotAddDefaultPolicy)
+			entry.AllowedPolicies, err = policyutil.SanitizePolicies(data.Get("allowed_policies").([]string), policyutil.DoNotAddDefaultPolicy)
+			if err != nil {
+				return nil, err
+			}
 		}
 
 		disallowedPoliciesRaw, ok := data.GetOk("disallowed_policies")
@@ -3673,9 +3694,15 @@ func (ts *TokenStore) tokenStoreRoleCreateUpdate(ctx context.Context, req *logic
 
 		allowedPoliciesGlobRaw, ok := data.GetOk("allowed_policies_glob")
 		if ok {
-			entry.AllowedPoliciesGlob = policyutil.SanitizePolicies(allowedPoliciesGlobRaw.([]string), policyutil.DoNotAddDefaultPolicy)
+			entry.AllowedPoliciesGlob, err = policyutil.SanitizePolicies(allowedPoliciesGlobRaw.([]string), policyutil.DoNotAddDefaultPolicy)
+			if err != nil {
+				return nil, err
+			}
 		} else if req.Operation == logical.CreateOperation {
-			entry.AllowedPoliciesGlob = policyutil.SanitizePolicies(data.Get("allowed_policies_glob").([]string), policyutil.DoNotAddDefaultPolicy)
+			entry.AllowedPoliciesGlob, err = policyutil.SanitizePolicies(data.Get("allowed_policies_glob").([]string), policyutil.DoNotAddDefaultPolicy)
+			if err != nil {
+				return nil, err
+			}
 		}
 
 		disallowedPoliciesGlobRaw, ok := data.GetOk("disallowed_policies_glob")
@@ -4230,6 +4257,8 @@ requires 'sudo' capability in addition to
 )
 
 func (ts *TokenStore) resolveTokenPolicies(ctx context.Context, req *logical.Request, d *framework.FieldData, role *tsRoleEntry, parent *logical.TokenEntry, isSudo bool, ns *namespace.Namespace) (*logical.Response, []string, error) {
+	var err error
+
 	policies := d.Get("policies").([]string)
 
 	noDefaultPolicy := d.Get("no_default_policy").(bool)
@@ -4256,7 +4285,10 @@ func (ts *TokenStore) resolveTokenPolicies(ctx context.Context, req *logical.Req
 
 		// Start with passed-in policies as a baseline, if they exist
 		if len(policies) > 0 {
-			finalPolicies = policyutil.SanitizePolicies(policies, localAddDefault)
+			finalPolicies, err = policyutil.SanitizePolicies(policies, localAddDefault)
+			if err != nil {
+				return nil, nil, err
+			}
 		}
 
 		var sanitizedRolePolicies, sanitizedRolePoliciesGlob []string
@@ -4268,12 +4300,18 @@ func (ts *TokenStore) resolveTokenPolicies(ctx context.Context, req *logical.Req
 			// Note that if "default" is already in allowed, and also in
 			// disallowed, this will still result in an error later since this
 			// doesn't strip out default
-			sanitizedRolePolicies = policyutil.SanitizePolicies(role.AllowedPolicies, localAddDefault)
+			sanitizedRolePolicies, err = policyutil.SanitizePolicies(role.AllowedPolicies, localAddDefault)
+			if err != nil {
+				return nil, nil, err
+			}
 
 			if len(finalPolicies) == 0 {
 				finalPolicies = sanitizedRolePolicies
 			} else {
-				sanitizedRolePoliciesGlob = policyutil.SanitizePolicies(role.AllowedPoliciesGlob, false)
+				sanitizedRolePoliciesGlob, err = policyutil.SanitizePolicies(role.AllowedPoliciesGlob, false)
+				if err != nil {
+					return nil, nil, err
+				}
 
 				for _, finalPolicy := range finalPolicies {
 					if !slices.Contains(sanitizedRolePolicies, finalPolicy) &&
@@ -4286,7 +4324,10 @@ func (ts *TokenStore) resolveTokenPolicies(ctx context.Context, req *logical.Req
 			// Assign parent policies if none have been requested. As this is a
 			// role, add default unless explicitly disabled.
 			if len(finalPolicies) == 0 {
-				finalPolicies = policyutil.SanitizePolicies(parent.Policies, localAddDefault)
+				finalPolicies, err = policyutil.SanitizePolicies(parent.Policies, localAddDefault)
+				if err != nil {
+					return nil, nil, err
+				}
 			}
 		}
 
@@ -4313,7 +4354,10 @@ func (ts *TokenStore) resolveTokenPolicies(ctx context.Context, req *logical.Req
 	// No policies specified, inherit parent
 	case len(policies) == 0:
 		// Only inherit "default" if the parent already has it, so don't touch addDefault here
-		policies = policyutil.SanitizePolicies(parent.Policies, policyutil.DoNotAddDefaultPolicy)
+		policies, err = policyutil.SanitizePolicies(parent.Policies, policyutil.DoNotAddDefaultPolicy)
+		if err != nil {
+			return nil, nil, err
+		}
 
 	// When a role is not in use or does not specify allowed/disallowed, only
 	// permit policies to be a subset unless the client has root or sudo
@@ -4321,8 +4365,14 @@ func (ts *TokenStore) resolveTokenPolicies(ctx context.Context, req *logical.Req
 	// the client specified for it not to be added.
 	case !isSudo:
 		// Sanitize passed-in and parent policies before comparison
-		sanitizedInputPolicies := policyutil.SanitizePolicies(policies, policyutil.DoNotAddDefaultPolicy)
-		sanitizedParentPolicies := policyutil.SanitizePolicies(parent.Policies, policyutil.DoNotAddDefaultPolicy)
+		sanitizedInputPolicies, err := policyutil.SanitizePolicies(policies, policyutil.DoNotAddDefaultPolicy)
+		if err != nil {
+			return nil, nil, err
+		}
+		sanitizedParentPolicies, err := policyutil.SanitizePolicies(parent.Policies, policyutil.DoNotAddDefaultPolicy)
+		if err != nil {
+			return nil, nil, err
+		}
 
 		if !strutil.StrListSubset(sanitizedParentPolicies, sanitizedInputPolicies) {
 			return logical.ErrorResponse("child policies must be subset of parent"), nil, logical.ErrInvalidRequest
@@ -4341,7 +4391,10 @@ func (ts *TokenStore) resolveTokenPolicies(ctx context.Context, req *logical.Req
 		addDefault = !noDefaultPolicy
 	}
 
-	finalPolicies := policyutil.SanitizePolicies(policies, addDefault)
+	finalPolicies, err := policyutil.SanitizePolicies(policies, addDefault)
+	if err != nil {
+		return nil, nil, err
+	}
 
 	// Yes, this is a little inefficient to do it like this, but meh
 	if noDefaultPolicy {

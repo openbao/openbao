@@ -355,13 +355,16 @@ func testAccStepReadUser(t *testing.T, name string, policies string) logicaltest
 			}
 
 			var d struct {
-				Policies []string `mapstructure:"policies"`
+				Policies []string `mapstructure:"token_policies"`
 			}
 			if err := mapstructure.Decode(resp.Data, &d); err != nil {
 				return err
 			}
 
-			if !reflect.DeepEqual(d.Policies, policyutil.ParsePolicies(policies)) {
+			parsed, err := policyutil.ParsePolicies(policies)
+			require.NoError(t, err)
+
+			if !reflect.DeepEqual(d.Policies, parsed) {
 				return fmt.Errorf("bad: %#v", resp)
 			}
 

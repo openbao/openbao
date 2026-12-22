@@ -51,7 +51,7 @@ func (b *backend) pathExportKeys() *framework.Path {
 
 		Fields: map[string]*framework.FieldSchema{
 			"type": {
-				Type:        framework.TypeString,
+				Type:        framework.TypeLowerCaseString,
 				Description: "Type of key to export (encryption-key, signing-key, hmac-key, public-key)",
 			},
 			"name": {

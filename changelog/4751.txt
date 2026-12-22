@@ -1,0 +1,3 @@
+```release-note:bug
+auth/jwt: Fix a race condition during concurrent login operations and configuration updates.
+```

@@ -4,6 +4,7 @@
 package tokenutil
 
 import (
+	"context"
 	"errors"
 	"fmt"
 	"slices"
@@ -131,6 +132,7 @@ func TokenFields() map[string]*framework.FieldSchema {
 				Group:       "Tokens",
 				Description: "A list of policies that will apply to the generated token for this user.",
 			},
+			Canonicalizer: CanonicalizePolicies,
 		},
 
 		"token_type": {
@@ -360,13 +362,17 @@ func upgradeIntValue(d *framework.FieldData, oldKey, newKey string, oldVal, newV
 }
 
 func upgradeStringSliceValue(d *framework.FieldData, oldKey, newKey string, oldVal, newVal *[]string) error {
+	var err error
 	_, ok := d.GetOk(newKey)
 	if !ok {
 		raw, ok := d.GetOk(oldKey)
 		if ok {
 			// Special case: if we're looking at "token_policies" parse the policies
 			if newKey == "token_policies" {
-				*oldVal = policyutil.ParsePolicies(raw)
+				*oldVal, err = policyutil.ParsePolicies(raw)
+				if err != nil {
+					return err
+				}
 			} else {
 				*oldVal = raw.([]string)
 			}
@@ -444,6 +450,11 @@ func UpgradeValue(d *framework.FieldData, oldKey, newKey string, oldVal, newVal 
 	default:
 		return errors.New("unhandled type in tokenutil.UpgradeValue")
 	}
+}
+
+// A canonicalizer for policies.
+func CanonicalizePolicies(_ context.Context, policiesRaw any) (any, error) {
+	return policyutil.ParsePolicies(policiesRaw)
 }
 
 const (

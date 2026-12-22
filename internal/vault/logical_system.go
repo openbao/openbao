@@ -17,7 +17,6 @@ import (
 	"maps"
 	"math/rand"
 	"net/http"
-	"path"
 	"path/filepath"
 	"slices"
 	"sort"
@@ -1268,7 +1267,11 @@ func (b *SystemBackend) handleUnmount(ctx context.Context, req *logical.Request,
 
 func validateMountPath(p string) error {
 	hasSuffix := strings.HasSuffix(p, "/")
-	s := path.Clean(p)
+	s, err := logical.SafeClean(p)
+	if err != nil {
+		return err
+	}
+
 	// Retain the trailing slash if it was provided
 	if hasSuffix {
 		s = s + "/"
@@ -2541,7 +2544,10 @@ func (b *SystemBackend) handlePoliciesList(policyType policy.Type) framework.Ope
 func (b *SystemBackend) handlePoliciesResolvePath(policyType policy.Type) framework.OperationFunc {
 	return func(ctx context.Context, req *logical.Request, data *framework.FieldData) (*logical.Response, error) {
 		name := data.Get("name").(string)
-		name = b.Core.policyStore.SanitizeName(name)
+		name, err := b.Core.policyStore.SanitizeName(name)
+		if err != nil {
+			return nil, err
+		}
 
 		result := fmt.Sprintf("policies/%s/%s", policyType.String(), name)
 		if policyType == policy.TypeACL && strings.HasPrefix(req.Path, "policy") {

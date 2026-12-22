@@ -32,6 +32,7 @@ func TestSysPprof(t *testing.T) {
 	core := cluster.Cores[0].Core
 	vault.TestWaitActive(t, core)
 	SysPprof_Test(t, cluster)
+	SysPprof_ErrorTest(t, cluster)
 }
 
 func TestSysPprof_MaxRequestDuration(t *testing.T) {

@@ -5,6 +5,7 @@ package policy
 
 import (
 	"context"
+	"encoding/json"
 	"errors"
 	"fmt"
 	"reflect"
@@ -141,6 +142,10 @@ func NewACL(ctx context.Context, policies []*Policy) (*ACL, error) {
 					return nil, fmt.Errorf("error cloning ACL control group: %w", err)
 				}
 
+				if clonedPerms.ControlGroup != nil {
+					clonedPerms.ControlGroup.source.policyName = policy.Name // TODO: this should be set by the parser
+				}
+
 				switch {
 				case pc.HasSegmentWildcards:
 					a.segmentWildcardPaths[pc.Path] = clonedPerms
@@ -168,7 +173,7 @@ func NewACL(ctx context.Context, policies []*Policy) (*ACL, error) {
 
 			default:
 				// Insert the capabilities in this new policy into the existing
-				// value
+				// value.
 				existingPerms.CapabilitiesBitmap = existingPerms.CapabilitiesBitmap | pc.Permissions.CapabilitiesBitmap
 				existingPerms.GrantingPoliciesMap = addGrantingPoliciesToMap(existingPerms.GrantingPoliciesMap, policy, pc.Permissions.CapabilitiesBitmap)
 			}
@@ -273,6 +278,22 @@ func NewACL(ctx context.Context, policies []*Policy) (*ACL, error) {
 			// list_scan_response_keys_filter_path value wins.
 			if len(pc.Permissions.ResponseKeysFilterPath) > 0 && len(existingPerms.ResponseKeysFilterPath) == 0 {
 				existingPerms.ResponseKeysFilterPath = pc.Permissions.ResponseKeysFilterPath
+			}
+
+			// ControlGroup conflict is an error.
+			if existingPerms.ControlGroup != nil && pc.ControlGroup != nil &&
+				!existingPerms.ControlGroup.Equal(pc.ControlGroup) {
+				source := pc.ControlGroup.source
+				source.policyName = policy.Name // TODO: this should be set by the parser
+				return nil, fmt.Errorf("conflicting control_group permissions for %q: %s conflicts with %s, please resolve", pc.Path, existingPerms.ControlGroup.source, source)
+			}
+			// Otherwise, incoming ControlGroup can supersede.
+			if existingPerms.ControlGroup == nil && pc.ControlGroup != nil {
+				existingPerms.ControlGroup, err = pc.ControlGroup.Clone()
+				if err != nil {
+					return nil, err
+				}
+				existingPerms.ControlGroup.source.policyName = policy.Name // TODO: this should be set by the parser
 			}
 
 		INSERT:
@@ -531,7 +552,7 @@ CHECK:
 			// Check if parameter has been explicitly denied
 			if valueSlice, ok := permissions.DeniedParameters[strings.ToLower(parameter)]; ok {
 				// If the value exists in denied values slice, deny
-				if valueInParameterList(value, valueSlice) {
+				if eq, err := valueInParameterList(value, valueSlice); err != nil || eq {
 					return ret
 				}
 			}
@@ -559,8 +580,10 @@ CHECK:
 
 			// If the value doesn't exists in the allowed values slice,
 			// deny
-			if ok && !valueInParameterList(value, valueSlice) {
-				return ret
+			if ok {
+				if eq, err := valueInParameterList(value, valueSlice); err != nil || !eq {
+					return ret
+				}
 			}
 		}
 	} else if op == logical.ListOperation || op == logical.ScanOperation {
@@ -848,35 +871,68 @@ func (a *ACL) Root() *namespace.Namespace {
 	return a.root.Clone(false)
 }
 
-func valueInParameterList(v any, list []any) bool {
+func valueInParameterList(v any, list []any) (bool, error) {
 	// Empty list is equivalent to the item always existing in the list
 	if len(list) == 0 {
-		return true
+		return true, nil
 	}
 
 	return valueInSlice(v, list)
 }
 
-func valueInSlice(v any, list []any) bool {
+func valueInSlice(v any, list []any) (bool, error) {
 	for _, el := range list {
 		if el == nil || v == nil {
 			// It doesn't seem possible to set up a nil entry in the list, but it is possible
 			// to pass in a null entry in the API request being checked. Just in case,
 			// nil will match nil.
 			if el == v {
-				return true
+				return true, nil
 			}
 		} else if reflect.TypeOf(el).String() == "string" && reflect.TypeOf(v).String() == "string" {
 			item := el.(string)
 			val := v.(string)
 
 			if strutil.GlobbedStringsMatch(item, val) {
-				return true
+				return true, nil
 			}
-		} else if reflect.DeepEqual(el, v) {
-			return true
+		} else {
+			eq, err := valueEqual(el, v)
+			if eq || err != nil {
+				return eq, err
+			}
 		}
 	}
 
-	return false
+	return false, nil
+}
+
+func valueEqual(left, right any) (bool, error) {
+	// We cannot directly use reflect.DeepEqual because:
+	//
+	//    map[string]string{"a":"b"} != map[string]any{"a":"b"}
+	//
+	// Thus we serialize left and write, deserialize, and compare. We yield
+	// errors up to the caller to reject.
+	leftBytes, err := json.Marshal(left)
+	if err != nil {
+		return false, fmt.Errorf("error marshalling parameter requirement: %w", err)
+	}
+
+	var leftComparable any
+	if err := json.Unmarshal(leftBytes, &leftComparable); err != nil {
+		return false, fmt.Errorf("error unmarshalling parameter requirement: %w", err)
+	}
+
+	rightBytes, err := json.Marshal(right)
+	if err != nil {
+		return false, fmt.Errorf("error marshalling request parameter: %w", err)
+	}
+
+	var rightComparable any
+	if err := json.Unmarshal(rightBytes, &rightComparable); err != nil {
+		return false, fmt.Errorf("error unmarshalling parameter requirement: %w", err)
+	}
+
+	return reflect.DeepEqual(leftComparable, rightComparable), nil
 }

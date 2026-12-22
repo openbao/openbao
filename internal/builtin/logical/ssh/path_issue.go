@@ -37,7 +37,7 @@ func pathIssue(b *backend) *framework.Path {
 				Description: `The desired role with configuration for this request.`,
 			},
 			"key_type": {
-				Type:        framework.TypeString,
+				Type:        framework.TypeLowerCaseString,
 				Description: "Specifies the desired key type; must be `rsa`, `ed25519` or `ec`",
 				Default:     "rsa",
 			},

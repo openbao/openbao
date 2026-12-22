@@ -1122,9 +1122,10 @@ func (ns *NamespaceStore) unsealNamespace(ctx context.Context, namespaceToUnseal
 		ns.namespacesByUUID[namespaceToUnseal.UUID] = namespaceToUnseal
 		ns.namespacesByAccessor[namespaceToUnseal.ID] = namespaceToUnseal
 
-		nsStorage := ns.core.NamespaceView(namespaceToUnseal)
-		return logical.WithTransaction(ctx, nsStorage, func(s logical.Storage) error {
-			return ns.loadNamespacesRecursive(ctx, s, s, func(newNs *namespace.Namespace) error {
+		nsBarrier := ns.core.sealManager.NamespaceBarrierByLongestPrefix(namespaceToUnseal.Path)
+		if err := logical.WithTransaction(ctx, nsBarrier, func(s logical.Storage) error {
+			parentView := NamespaceScopedView(s, namespaceToUnseal)
+			return ns.loadNamespacesRecursive(ctx, s, parentView, func(newNs *namespace.Namespace) error {
 				if _, ok := ns.namespacesByUUID[newNs.UUID]; ok {
 					return fmt.Errorf("namespace with UUID %q is not unique in storage", newNs.UUID)
 				}
@@ -1134,13 +1135,20 @@ func (ns *NamespaceStore) unsealNamespace(ctx context.Context, namespaceToUnseal
 				ns.namespacesByUUID[newNs.UUID] = newNs
 				ns.namespacesByAccessor[newNs.ID] = newNs
 
-				if !ns.core.NamespaceSealed(newNs) {
-					collected = append(collected, newNs.Clone(false))
-				}
+				collected = append(collected, newNs.Clone(false))
 
 				return nil
 			})
+		}); err != nil {
+			return err
+		}
+
+		// Filter out sealed namespaces as seal manager registers seals during callback load.
+		collected = slices.DeleteFunc(collected, func(loaded *namespace.Namespace) bool {
+			return ns.core.NamespaceSealed(loaded)
 		})
+
+		return nil
 	}(); err != nil {
 		return err
 	}

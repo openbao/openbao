@@ -140,7 +140,6 @@ func TestLogin_fetchGroups(t *testing.T) {
 		},
 	}
 
-	// Ensure b.cachedConfig is populated
 	config, err := b.(*jwtAuthBackend).config(ctx, storage)
 	require.NoError(t, err)
 

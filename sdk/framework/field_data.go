@@ -4,6 +4,7 @@
 package framework
 
 import (
+	"context"
 	"encoding/base64"
 	"encoding/json"
 	"errors"
@@ -297,6 +298,8 @@ func (d *FieldData) getPrimitive(k string, schema *FieldSchema) (any, bool, erro
 		case nil:
 			// Handle nil value as a non-error case
 			return nil, false, nil
+		case time.Time:
+			return inp, true, nil
 		default:
 			time, err := parseutil.ParseAbsoluteTime(inp)
 			if err != nil {
@@ -506,4 +509,75 @@ func (d *FieldData) GetTimeWithExplicitDefault(field string, defaultValue time.D
 		return time.Duration(assignedValue.(int)) * time.Second
 	}
 	return defaultValue
+}
+
+// Canonicalize normalizes any fields that are present in data, keeping any
+// unknown fields for warnings down the line. The framework will do this first
+// and then plugins should perform their own canonicalization afterwards.
+func (d *FieldData) Canonicalize(ctx context.Context) (bool, error) {
+	result := make(map[string]any, len(d.Raw))
+	haveMaxLimit := false
+
+	for field, rawValue := range d.Raw {
+		if schema, ok := d.Schema[field]; ok {
+			if schema.Deprecated && schema.DirectReplacement && schema.Replacement != "" {
+				rSchema, ok := d.Schema[schema.Replacement]
+				if !ok {
+					return false, fmt.Errorf("field %q indicates %q as a replacement but does not exist on endpoint", field, schema.Replacement)
+				}
+
+				if _, ok := d.Raw[schema.Replacement]; ok {
+					// Skip canonicalizing the deprecated value and do not
+					// include it in the results. The preferred value will be
+					// used instead.
+					continue
+				}
+
+				// We're intending to handle this under the replacement; use its
+				// canonicalizer and definition.
+				field = schema.Replacement
+				schema = rSchema
+				d.Raw[field] = rawValue
+			}
+
+			if strValue, isStr := rawValue.(string); field == "limit" && schema.Type == TypeInt && isStr && strValue == "max" {
+				// Limit is a special case: we support the value `max` which
+				// gets translated to the maximum integer value allowed at the
+				// ACL layer before the plugin layer is called. The plugin
+				// layer thus never sees the value "max".
+				result[field] = -1
+				haveMaxLimit = true
+				continue
+			}
+
+			value, ok, err := d.GetOkErr(field)
+			if err != nil {
+				return false, fmt.Errorf("failed to get field %q: %w", field, err)
+			}
+
+			if !ok {
+				continue
+			}
+
+			if schema.Canonicalizer != nil {
+				canonicalized, err := schema.Canonicalizer(ctx, value)
+				if err != nil {
+					return false, fmt.Errorf("while canonicalizing field %q: %w", field, err)
+				}
+
+				value = canonicalized
+			}
+
+			result[field] = value
+		} else {
+			result[field] = d.Raw[field]
+		}
+
+		if ctx.Err() != nil {
+			return false, ctx.Err()
+		}
+	}
+
+	d.Raw = result
+	return haveMaxLimit, nil
 }

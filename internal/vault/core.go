@@ -933,7 +933,7 @@ func CreateCore(conf *CoreConfig) (*Core, error) {
 		redirectAddr:        conf.RedirectAddr,
 		seal:                conf.Seal,
 		stateLock:           stateLock,
-		router:              routing.NewRouter(routerLogger),
+		router:              routing.NewRouter(routerLogger, conf.UnsafeRelativePaths),
 		baseLogger:          conf.Logger,
 		logger:              coreLogger,
 		logLevel:            conf.LogLevel,
@@ -1309,16 +1309,16 @@ func (c *Core) configureLogicalBackends(backends map[string]logical.Factory, log
 		identityLogger := logger.Named("identity")
 		c.AddLogger(identityLogger)
 		identityStoreConfig := &ident.IdentityStoreConfig{
-			Logger:        c.Logger(),
-			Router:        c.router,
-			RedirectAddr:  c.redirectAddr,
-			LocalNode:     c,
-			Namespacer:    c,
-			MetricsSink:   c.metricSink,
-			TOTPPersister: c,
-			TokenStorer:   c,
-			MFABackend:    c.loginMFABackend,
-			LoggerAdder:   c,
+			LocalNode:                    c,
+			Namespacer:                   c,
+			TOTPPersister:                c,
+			TokenStorer:                  c,
+			LoggerAdder:                  c,
+			Router:                       c.router,
+			MetricsSink:                  c.metricSink,
+			RedirectAddr:                 c.redirectAddr,
+			MFABackend:                   c.loginMFABackend,
+			UnsafeCrossNamespaceIdentity: c.unsafeCrossNamespaceIdentity,
 		}
 		return ident.NewIdentityStore(ctx, identityStoreConfig, config, identityLogger)
 	}

@@ -36,10 +36,16 @@ const (
 type AzureProvider struct {
 	// Context for azure calls
 	ctx context.Context
+
+	oidcDiscoveryCAPEM         string
+	overrideAllowedServerNames []string
 }
 
 // Initialize anything in the AzureProvider struct - satisfying the CustomProvider interface
-func (a *AzureProvider) Initialize(_ context.Context, _ *jwtConfig) error {
+func (a *AzureProvider) Initialize(_ context.Context, config *jwtConfig) error {
+	a.oidcDiscoveryCAPEM = config.OIDCDiscoveryCAPEM
+	a.overrideAllowedServerNames = config.OverrideAllowedServerNames
+
 	return nil
 }
 
@@ -61,7 +67,7 @@ func (a *AzureProvider) FetchGroups(_ context.Context, b *jwtAuthBackend, allCla
 			return nil, fmt.Errorf("unable to get claim sources: %s", err)
 		}
 
-		a.ctx, err = b.createCAContext(b.providerCtx, b.cachedConfig.OIDCDiscoveryCAPEM, b.cachedConfig.OverrideAllowedServerNames)
+		a.ctx, err = b.createCAContext(b.providerCtx, a.oidcDiscoveryCAPEM, a.overrideAllowedServerNames)
 		if err != nil {
 			return nil, fmt.Errorf("unable to create CA Context: %s", err)
 		}

@@ -4,6 +4,8 @@
 package pki
 
 import (
+	"context"
+	"strings"
 	"time"
 
 	"github.com/openbao/openbao/sdk/v2/framework"
@@ -40,7 +42,7 @@ Defaults to false (CN is included).`,
 	}
 
 	fields["format"] = &framework.FieldSchema{
-		Type:    framework.TypeString,
+		Type:    framework.TypeLowerCaseString,
 		Default: "pem",
 		Description: `Format for returned data. Can be "pem", "der",
 or "pem_bundle". If "pem_bundle", any private
@@ -126,6 +128,7 @@ email addresses.`,
 		DisplayAttrs: &framework.DisplayAttributes{
 			Name: "DNS/Email Subject Alternative Names (SANs)",
 		},
+		Canonicalizer: canonicalizeAltNames,
 	}
 
 	fields["serial_number"] = &framework.FieldSchema{
@@ -196,6 +199,7 @@ DNS names and email addresses.`,
 		DisplayAttrs: &framework.DisplayAttributes{
 			Name: "DNS/Email Subject Alternative Names (SANs)",
 		},
+		Canonicalizer: canonicalizeAltNames,
 	}
 
 	fields["common_name"] = &framework.FieldSchema{
@@ -369,6 +373,9 @@ RSA key-type issuer. Defaults to false.`,
 	fields[externalKeyRefParam] = &framework.FieldSchema{
 		Type:        framework.TypeString,
 		Description: externalKeyRefDesc,
+		Canonicalizer: func(_ context.Context, valueRaw any) (any, error) {
+			return strings.TrimSpace(valueRaw.(string)), nil
+		},
 	}
 
 	fields = addKeyRefNameFields(fields)
@@ -409,6 +416,7 @@ func addIssuerNameField(fields map[string]*framework.FieldSchema) map[string]*fr
 		Type: framework.TypeString,
 		Description: `Provide a name to the generated or existing issuer, the name
 must be unique across all issuers and not be the reserved value 'default'`,
+		Canonicalizer: canonicalizeRef,
 	}
 	return fields
 }
@@ -419,7 +427,8 @@ func addIssuerRefField(fields map[string]*framework.FieldSchema) map[string]*fra
 		Description: `Reference to a existing issuer; either "default"
 for the configured default issuer, an identifier or the name assigned
 to the issuer.`,
-		Default: defaultRef,
+		Default:       defaultRef,
+		Canonicalizer: canonicalizeRef,
 	}
 	return fields
 }
@@ -435,6 +444,7 @@ func addKeyNameField(fields map[string]*framework.FieldSchema) map[string]*frame
 		Type: framework.TypeString,
 		Description: `Provide a name to the generated or existing key, the name
 must be unique across all keys and not be the reserved value 'default'`,
+		Canonicalizer: canonicalizeRef,
 	}
 
 	return fields
@@ -446,7 +456,8 @@ func addKeyRefField(fields map[string]*framework.FieldSchema) map[string]*framew
 		Description: `Reference to a existing key; either "default"
 for the configured default key, an identifier or the name assigned
 to the key.`,
-		Default: defaultRef,
+		Default:       defaultRef,
+		Canonicalizer: canonicalizeRef,
 	}
 	return fields
 }
@@ -459,8 +470,11 @@ the certificate store`,
 	}
 
 	fields["tidy_revocation_list"] = &framework.FieldSchema{
-		Type:        framework.TypeBool,
-		Description: `Deprecated; synonym for 'tidy_revoked_certs`,
+		Type:              framework.TypeBool,
+		Description:       `Deprecated; synonym for 'tidy_revoked_certs`,
+		Deprecated:        true,
+		Replacement:       "tidy_revoked_certs",
+		DirectReplacement: true,
 	}
 
 	fields["tidy_revoked_certs"] = &framework.FieldSchema{
@@ -673,6 +687,7 @@ https://golang.org/pkg/crypto/x509/#KeyUsage
 -- simply drop the "KeyUsage" part of the name.
 To remove all key usages from being set, set
 this value to an empty list.`,
+		Canonicalizer: canonicalizeKeyUsage,
 	}
 
 	fields["ext_key_usage"] = &framework.FieldSchema{
@@ -683,11 +698,13 @@ https://golang.org/pkg/crypto/x509/#ExtKeyUsage
 -- simply drop the "ExtKeyUsage" part of the name.
 To remove all key usages from being set, set
 this value to an empty list.`,
+		Canonicalizer: canonicalizeKeyUsage,
 	}
 
 	fields["ext_key_usage_oids"] = &framework.FieldSchema{
-		Type:        framework.TypeCommaStringSlice,
-		Description: `A comma-separated string or list of extended key usage oids.`,
+		Type:          framework.TypeCommaStringSlice,
+		Description:   `A comma-separated string or list of extended key usage oids.`,
+		Canonicalizer: canonicalizeKeyUsage,
 	}
 
 	return fields

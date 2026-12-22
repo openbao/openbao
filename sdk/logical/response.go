@@ -333,10 +333,38 @@ func ResolveRoleResponse(roleName string) (*Response, error) {
 
 // ResolvePathResponse returns a standard response to be returned by functions
 // handling a ResolvePathOperation.
+//
+// When data also needs to be canonicalized, see ResolvePathResponseWithData.
 func ResolvePathResponse(path string) (*Response, error) {
 	return &Response{
 		Data: map[string]any{
 			"path": path,
+		},
+	}, nil
+}
+
+// ResolvePathResponseWithData returns a standard response to be returned by
+// functions handling a ResolvePathOperation. This also returns the
+// canonicalized request parameters.
+func ResolvePathResponseWithData(path string, data map[string]any) (*Response, error) {
+	return &Response{
+		Data: map[string]any{
+			"path": path,
+			"data": data,
+		},
+	}, nil
+}
+
+// ResolvePathSkipResponse returns a special response that indicates that
+// the plugin intends to skip canonicalization for this request. This should
+// only be used in exceptional circumstances, e.g., for an OCSP responder
+// supporting the GET operation (as this uses standard and not URL-safe
+// base64 in the URL which may include multiple `/` characters after
+// each other).
+func ResolvePathSkipResponse() (*Response, error) {
+	return &Response{
+		Data: map[string]any{
+			"skip": true,
 		},
 	}, nil
 }

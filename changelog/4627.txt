@@ -1,0 +1,3 @@
+```release-note:feature
+identity/oidc: Add a unique `jti` claim to ID tokens
+```

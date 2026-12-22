@@ -17,7 +17,6 @@ import (
 	"github.com/openbao/openbao/sdk/v2/helper/cidrutil"
 	"github.com/openbao/openbao/sdk/v2/helper/locksutil"
 	"github.com/openbao/openbao/sdk/v2/logical"
-	"github.com/openbao/openbao/v2/internal/helper/parseip"
 )
 
 // secretIDStorageEntry represents the information stored in storage
@@ -150,7 +149,7 @@ func decodeSecretIDStorageEntry(entry *logical.StorageEntry) (*secretIDStorageEn
 		}
 		var out []string
 		for _, s := range in {
-			out = append(out, parseip.TrimLeadingZeroesCIDR(s))
+			out = append(out, trimLeadingZeroesCIDR(s))
 		}
 		return out
 	}

@@ -1809,7 +1809,7 @@ func getCertificateNotAfter(b *backend, data *inputBundle, caSign *certutil.CAIn
 				return notAfter, warnings, errutil.UserError{Err: err.Error()}
 			}
 			// if data was provided and not_before_bound=forbid, errors out
-		} else if forbidBound {
+		} else if notAfterAltRaw != "" && forbidBound {
 			return time.Time{}, warnings, errutil.UserError{Err: fmt.Sprintf("not_after_bound is set to %s. not_after cannot be provided.", notAfterBound)}
 		}
 	}

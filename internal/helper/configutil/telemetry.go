@@ -7,6 +7,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"net/url"
 	"time"
 
 	"github.com/hashicorp/go-secure-stdlib/parseutil"
@@ -32,6 +33,9 @@ const (
 	MaximumGaugeCardinalityDefault    = 500
 	LeaseMetricsEpsilonDefault        = time.Hour
 	NumLeaseMetricsTimeBucketsDefault = 168
+	OTLPDefaultExportInterval         = 60 * time.Second
+	OTLPProtocolHTTPProtobuf          = "http/protobuf"
+	OTLPProtocolGRPC                  = "grpc"
 )
 
 // Telemetry is the telemetry configuration for the server
@@ -162,6 +166,28 @@ type Telemetry struct {
 	// PrefixFilter is a list of filter rules to apply for allowing
 	// or blocking metrics by prefix.
 	PrefixFilter []string `hcl:"prefix_filter"`
+
+	// OTelEnabled enables experimental OpenTelemetry metrics.
+	// Default: false
+	OTelEnabled bool `hcl:"otel_enabled"`
+
+	// OTLPEndpoint is the OTLP receiver URL.
+	// For http/protobuf the URL must include the metrics path,
+	// e.g. "http://localhost:4318/v1/metrics".
+	OTLPEndpoint string `hcl:"otlp_endpoint"`
+
+	// OTLPProtocol is the OTLP transport protocol: "http/protobuf" or "grpc".
+	// Default: "http/protobuf"
+	OTLPProtocol string `hcl:"otlp_protocol"`
+
+	// OTLPCACertFile is the path to a PEM-encoded CA certificate file
+	// used to verify the OTLP receiver's server certificate.
+	OTLPCACertFile string `hcl:"otlp_ca_cert_file"`
+
+	// OTLPExportInterval is the time interval between metric exports.
+	// Default: 60s
+	OTLPExportInterval    time.Duration `hcl:"-"`
+	OTLPExportIntervalRaw any           `hcl:"otlp_export_interval"`
 }
 
 func (t *Telemetry) Validate(source string) []ConfigError {
@@ -232,6 +258,52 @@ func parseTelemetry(result *SharedConfig, list *ast.ObjectList) error {
 
 	if result.Telemetry.NumLeaseMetricsTimeBuckets == 0 {
 		result.Telemetry.NumLeaseMetricsTimeBuckets = NumLeaseMetricsTimeBucketsDefault
+	}
+
+	result.Telemetry.OTLPExportInterval = OTLPDefaultExportInterval
+	if result.Telemetry.OTLPExportIntervalRaw != nil {
+		interval, err := parseutil.ParseDurationSecond(
+			result.Telemetry.OTLPExportIntervalRaw,
+		)
+		if err != nil {
+			return fmt.Errorf("invalid otlp_export_interval: %w", err)
+		}
+		if interval <= 0 {
+			return errors.New("otlp_export_interval must be positive")
+		}
+
+		result.Telemetry.OTLPExportInterval = interval
+		result.Telemetry.OTLPExportIntervalRaw = nil
+	}
+
+	switch result.Telemetry.OTLPProtocol {
+	case "":
+		result.Telemetry.OTLPProtocol = OTLPProtocolHTTPProtobuf
+	case OTLPProtocolHTTPProtobuf, OTLPProtocolGRPC:
+	default:
+		return fmt.Errorf(
+			"unsupported otlp_protocol %q; expected %q or %q",
+			result.Telemetry.OTLPProtocol, OTLPProtocolHTTPProtobuf, OTLPProtocolGRPC,
+		)
+	}
+
+	if result.Telemetry.OTelEnabled && result.Telemetry.OTLPEndpoint == "" {
+		return errors.New("otlp_endpoint is required when otel_enabled is true")
+	}
+
+	if result.Telemetry.OTLPEndpoint != "" {
+		endpoint, err := url.Parse(result.Telemetry.OTLPEndpoint)
+		if err != nil {
+			return fmt.Errorf("invalid otlp_endpoint: %w", err)
+		}
+
+		if (endpoint.Scheme != "http" && endpoint.Scheme != "https") || endpoint.Hostname() == "" {
+			return errors.New("otlp_endpoint must be an http or https URL with a host")
+		}
+
+		if result.Telemetry.OTLPCACertFile != "" && endpoint.Scheme != "https" {
+			return errors.New("otlp_ca_cert_file requires an https otlp_endpoint")
+		}
 	}
 
 	return nil

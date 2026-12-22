@@ -186,7 +186,7 @@ is implicit and always set.`,
 		Default: []string{"read-only", "issuing-certificates", "crl-signing", "ocsp-signing"},
 	}
 	fields["revocation_signature_algorithm"] = &framework.FieldSchema{
-		Type: framework.TypeString,
+		Type: framework.TypeLowerCaseString,
 		Description: `Which x509.SignatureAlgorithm name to use for
 signing CRLs. This parameter allows differentiation between PKCS#1v1.5
 and PSS keys and choice of signature hash algorithm. The default (empty

@@ -10,18 +10,18 @@ disable_cache = true
  	 allow_stuff = true
  }
 
- backend "consul" {
+ backend "raft" {
      foo = "bar"
      advertise_addr = "foo"
  }
 
- ha_backend "consul" {
+ ha_backend "raft" {
      bar = "baz"
      advertise_addr = "snafu"
      disable_clustering = "true"
  }
 
- service_registration "consul" {
+ service_registration "kubernetes" {
      foo = "bar"
  }
 

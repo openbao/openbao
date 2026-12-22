@@ -83,33 +83,41 @@ func pathUsers(b *backend) *framework.Path {
 			},
 
 			"policies": {
-				Type:        framework.TypeCommaStringSlice,
-				Description: tokenutil.DeprecationText("token_policies"),
-				Deprecated:  true,
+				Type:              framework.TypeCommaStringSlice,
+				Description:       tokenutil.DeprecationText("token_policies"),
+				Deprecated:        true,
+				Replacement:       "token_policies",
+				DirectReplacement: true,
 			},
 
 			"ttl": {
-				Type:        framework.TypeDurationSecond,
-				Description: tokenutil.DeprecationText("token_ttl"),
-				Deprecated:  true,
+				Type:              framework.TypeDurationSecond,
+				Description:       tokenutil.DeprecationText("token_ttl"),
+				Deprecated:        true,
+				Replacement:       "token_ttl",
+				DirectReplacement: true,
 			},
 
 			"max_ttl": {
-				Type:        framework.TypeDurationSecond,
-				Description: tokenutil.DeprecationText("token_max_ttl"),
-				Deprecated:  true,
+				Type:              framework.TypeDurationSecond,
+				Description:       tokenutil.DeprecationText("token_max_ttl"),
+				Deprecated:        true,
+				Replacement:       "token_max_ttl",
+				DirectReplacement: true,
 			},
 
 			"bound_cidrs": {
-				Type:        framework.TypeCommaStringSlice,
-				Description: tokenutil.DeprecationText("token_bound_cidrs"),
-				Deprecated:  true,
+				Type:              framework.TypeCommaStringSlice,
+				Description:       tokenutil.DeprecationText("token_bound_cidrs"),
+				Deprecated:        true,
+				Replacement:       "token_bound_cidrs",
+				DirectReplacement: true,
 			},
 		},
 
 		Operations: map[logical.Operation]framework.OperationHandler{
 			logical.ResolvePathOperation: &framework.PathOperation{
-				Callback: b.pathUserResolvePath,
+				Callback: b.pathUserResolvePath(""),
 			},
 			logical.DeleteOperation: &framework.PathOperation{
 				Callback: b.pathUserDelete,
@@ -187,9 +195,11 @@ func (b *backend) setUser(ctx context.Context, s logical.Storage, username strin
 	return s.Put(ctx, entry)
 }
 
-func (b *backend) pathUserResolvePath(ctx context.Context, req *logical.Request, d *framework.FieldData) (*logical.Response, error) {
-	username := strings.ToLower(d.Get("username").(string))
-	return logical.ResolvePathResponse("users/" + username)
+func (b *backend) pathUserResolvePath(suffix string) func(context.Context, *logical.Request, *framework.FieldData) (*logical.Response, error) {
+	return func(ctx context.Context, req *logical.Request, d *framework.FieldData) (*logical.Response, error) {
+		username := strings.ToLower(d.Get("username").(string))
+		return logical.ResolvePathResponse("users/" + username + suffix)
+	}
 }
 
 func (b *backend) pathUserList(ctx context.Context, req *logical.Request, data *framework.FieldData) (*logical.Response, error) {

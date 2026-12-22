@@ -7,6 +7,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"strings"
 	"time"
 
 	"github.com/go-viper/mapstructure/v2"
@@ -75,6 +76,9 @@ func (b *backend) pathRoles() []*framework.Path {
 					Type:        framework.TypeCommaStringSlice,
 					Description: `A list of the Kubernetes namespaces in which credentials can be generated. If set to "*" all namespaces are allowed.`,
 					Required:    false,
+					Canonicalizer: func(_ context.Context, valueRaw any) (any, error) {
+						return strutil.RemoveDuplicates(valueRaw.([]string), true), nil
+					},
 				},
 				"allowed_kubernetes_namespace_selector": {
 					Type:        framework.TypeString,
@@ -95,6 +99,9 @@ func (b *backend) pathRoles() []*framework.Path {
 					Type:        framework.TypeCommaStringSlice,
 					Description: "The default audiences for generated Kubernetes service account tokens. If not set or set to \"\", will use k8s cluster default.",
 					Required:    false,
+					Canonicalizer: func(_ context.Context, valueRaw any) (any, error) {
+						return strutil.RemoveDuplicates(valueRaw.([]string), false), nil
+					},
 				},
 				"service_account_name": {
 					Type:        framework.TypeString,
@@ -111,6 +118,9 @@ func (b *backend) pathRoles() []*framework.Path {
 					Description: "Specifies whether the Kubernetes role is a Role or ClusterRole.",
 					Required:    false,
 					Default:     defaultRoleType,
+					Canonicalizer: func(_ context.Context, valueRaw any) (any, error) {
+						return strings.ToLower(valueRaw.(string)), nil
+					},
 				},
 				"generated_role_rules": {
 					Type:        framework.TypeString,

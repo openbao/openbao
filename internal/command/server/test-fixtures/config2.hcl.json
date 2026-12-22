@@ -15,18 +15,18 @@
     }
   ],
   "storage":{
-    "consul":{
+    "raft":{
       "foo":"bar"
     }
   },
   "ha_storage":{
-    "consul":{
+    "raft":{
       "bar":"baz",
       "disable_clustering": "true"
     }
   },
   "service_registration":{
-    "consul":{
+    "kubernetes":{
       "foo":"bar"
     }
   },
@@ -52,13 +52,5 @@
     "circonus_broker_id": "0",
     "circonus_broker_select_tag": "dc:sfo",
     "prometheus_retention_time": "30s"
-  },
-  "sentinel": {
-    "additional_enabled_modules": ["http"]
-  },
-  "entropy": {
-    "seal": {
-      "mode": "augmentation"
-    }
   }
 }

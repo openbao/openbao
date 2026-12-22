@@ -151,7 +151,6 @@ func TestSysConfigState_Sanitized(t *testing.T) {
 				"raw_storage_endpoint":                false,
 				"detect_deadlocks":                    "",
 				"introspection_endpoint":              false,
-				"disable_sentinel_trace":              false,
 				"enable_ui":                           false,
 				"log_format":                          "",
 				"log_level":                           "",

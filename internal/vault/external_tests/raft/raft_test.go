@@ -167,7 +167,7 @@ func TestRaft_RetryAutoJoin(t *testing.T) {
 
 	leaderInfos := []*raft.LeaderJoinInfo{
 		{
-			AutoJoin:  "provider=aws region=eu-west-1 tag_key=consul tag_value=tag access_key_id=a secret_access_key=a",
+			AutoJoin:  "provider=aws region=eu-west-1 tag_key=raft tag_value=tag access_key_id=a secret_access_key=a",
 			TLSConfig: leaderCore.TLSConfig(),
 			Retry:     true,
 		},

@@ -106,11 +106,8 @@ type HABackend interface {
 // holder at the time the write commits. Without this timing might allow a lock
 // holder not to notice it's no longer the active node for long enough for it to
 // write data to storage even while a new active node is writing causing
-// corruption. For Consul backend the fencing token is the session id which is
-// submitted with `check-session` operation on each write to ensure the write
-// only completes if the session is still holding the lock. For raft backend
-// this isn't needed because our in-process raft library is unable to write if
-// it's not the leader anyway.
+// corruption. For Raft backend this isn't needed because our in-process raft
+// library is unable to write if it's not the leader anyway.
 //
 // If you implement this, Vault will call RegisterActiveNodeLock with the Lock
 // instance returned by LockWith after it successfully locks it. This keeps the

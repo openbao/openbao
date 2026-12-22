@@ -21,7 +21,6 @@ import (
 	"github.com/openbao/openbao/sdk/v2/physical"
 	"github.com/openbao/openbao/v2/internal/helper/namespace"
 	"github.com/openbao/openbao/v2/internal/helper/pgpkeys"
-	"github.com/openbao/openbao/v2/internal/vault/barrier"
 	vaultseal "github.com/openbao/openbao/v2/internal/vault/seal"
 )
 
@@ -423,15 +422,9 @@ func (sm *SealManager) performRootRotation(ctx context.Context, ns *namespace.Na
 	sm.logger.Info("root key rotated", "namespace", ns.Path, "shares", rotationConfig.SecretShares, "threshold", rotationConfig.SecretThreshold)
 
 	if isShamirSeal {
-		if len(newSealKey) > 0 {
-			err := b.Put(ctx, &logical.StorageEntry{
-				Key:   barrier.ShamirKekPath,
-				Value: newSealKey,
-			})
-			if err != nil {
-				sm.logger.Error("failed to store new seal key", "error", err)
-				return logical.CodedError(http.StatusInternalServerError, "failed to store new seal key: %w", err)
-			}
+		if err := b.StoreShamirKEK(ctx, newSealKey); err != nil {
+			sm.logger.Error("failed to store new seal key", "error", err)
+			return logical.CodedError(http.StatusInternalServerError, "failed to store new seal key: %v", err)
 		}
 
 		// Unset VerificationKey and Nonce as we finished rotation.

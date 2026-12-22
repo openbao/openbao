@@ -3,7 +3,7 @@
 
 disable_cache = true
 
-backend "consul" {
+storage "raft" {
     foo = "bar"
     disable_clustering = "true"
 }

@@ -12,18 +12,18 @@ listener "tcp" {
     address = "127.0.0.1:443"
 }
 
-storage "consul" {
+storage "raft" {
     foo = "bar"
     redirect_addr = "foo"
 }
 
-ha_storage "consul" {
+ha_storage "raft" {
     bar = "baz"
     redirect_addr = "snafu"
     disable_clustering = "true"
 }
 
-service_registration "consul" {
+service_registration "kubernetes" {
     foo = "bar"
 }
 

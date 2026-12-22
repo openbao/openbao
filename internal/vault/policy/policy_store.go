@@ -7,7 +7,6 @@ import (
 	"context"
 	"errors"
 	"fmt"
-	"path"
 	"slices"
 	"strings"
 	"time"
@@ -16,6 +15,7 @@ import (
 	metrics "github.com/hashicorp/go-metrics/compat"
 	lru "github.com/hashicorp/golang-lru/v2"
 	"github.com/openbao/openbao/sdk/v2/helper/locksutil"
+	"github.com/openbao/openbao/sdk/v2/helper/policyutil"
 	"github.com/openbao/openbao/sdk/v2/logical"
 	"github.com/openbao/openbao/v2/internal/helper/identity"
 	"github.com/openbao/openbao/v2/internal/helper/namespace"
@@ -262,8 +262,13 @@ func (ps *Store) SetPolicy(ctx context.Context, p *Policy, casVersion *int) erro
 	if p.Name == "" {
 		return errors.New("policy name missing")
 	}
+
 	// Policies are normalized to lower-case
-	p.Name = ps.SanitizeName(p.Name)
+	var err error
+	p.Name, err = ps.SanitizeName(p.Name)
+	if err != nil {
+		return err
+	}
 	if slices.Contains(immutablePolicies, p.Name) {
 		return fmt.Errorf("cannot update %q policy", p.Name)
 	}
@@ -373,7 +378,10 @@ func (ps *Store) switchedGetPolicy(ctx context.Context, name string, policyType 
 	}
 
 	// Policies are normalized to lower-case
-	name = ps.SanitizeName(name)
+	name, err = ps.SanitizeName(name)
+	if err != nil {
+		return nil, err
+	}
 	index := ps.cacheKey(ns, name)
 
 	var cache *lru.TwoQueueCache[cacheKey, *Policy]
@@ -475,8 +483,6 @@ func (ps *Store) switchedGetPolicy(ctx context.Context, name string, policyType 
 		return nil, nil
 	}
 
-	// Set these up here so that they're available for loading into
-	// Sentinel
 	if err := pol.Decode(name, ns); err != nil {
 		return nil, fmt.Errorf("error decoding policy: %w", err)
 	}
@@ -557,7 +563,10 @@ func (ps *Store) switchedDeletePolicy(ctx context.Context, name string, policyTy
 	}
 
 	// Policies are normalized to lower-case
-	name = ps.SanitizeName(name)
+	name, err = ps.SanitizeName(name)
+	if err != nil {
+		return err
+	}
 	index := ps.cacheKey(ns, name)
 
 	view := ps.getBarrierView(ns, policyType)
@@ -698,13 +707,8 @@ func (ps *Store) LoadACLPolicy(ctx context.Context, policyName, policyText strin
 	return ps.setPolicyInternal(ctx, pol, &cas)
 }
 
-func (ps *Store) SanitizeName(name string) string {
-	sanitized := path.Clean(strings.ToLower(strings.TrimSpace(name)))
-	if sanitized == "." {
-		return ""
-	}
-
-	return sanitized
+func (ps *Store) SanitizeName(name string) (string, error) {
+	return policyutil.SanitizeName(name)
 }
 
 type cacheKey struct {

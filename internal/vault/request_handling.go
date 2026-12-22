@@ -24,6 +24,7 @@ import (
 	"github.com/hashicorp/go-secure-stdlib/strutil"
 	"github.com/hashicorp/go-sockaddr"
 	"github.com/hashicorp/go-uuid"
+	"github.com/mitchellh/copystructure"
 	"google.golang.org/protobuf/proto"
 
 	"github.com/openbao/openbao/api/v2"
@@ -349,7 +350,10 @@ func (c *Core) fetchACLTokenEntryAndEntity(ctx context.Context, req *logical.Req
 		return nil, nil, nil, nil, ErrInternalError
 	}
 	for nsID, nsPolicies := range identityPolicies {
-		policyNames[nsID] = policyutil.SanitizePolicies(append(policyNames[nsID], nsPolicies...), false)
+		policyNames[nsID], err = policyutil.SanitizePolicies(append(policyNames[nsID], nsPolicies...), false)
+		if err != nil {
+			return nil, nil, nil, nil, err
+		}
 	}
 
 	// Attach token's namespace information to the context. Wrapping tokens by
@@ -516,11 +520,16 @@ func (c *Core) CheckToken(ctx context.Context, req *logical.Request, unauth bool
 		Accessor:    req.ClientTokenAccessor,
 	}
 
+	var err error
 	var clientID string
 	if te != nil {
 		auth.IdentityPolicies = identityPolicies[te.NamespaceID]
 		auth.TokenPolicies = te.Policies
-		auth.Policies = policyutil.SanitizePolicies(append(te.Policies, identityPolicies[te.NamespaceID]...), false)
+		auth.Policies, err = policyutil.SanitizePolicies(append(te.Policies, identityPolicies[te.NamespaceID]...), false)
+		if err != nil {
+			return nil, nil, nil, nil, err
+		}
+
 		auth.Metadata = te.Meta
 		auth.DisplayName = te.DisplayName
 		auth.EntityID = te.EntityID
@@ -568,9 +577,7 @@ func (c *Core) CheckToken(ctx context.Context, req *logical.Request, unauth bool
 		// Create logical.ControlGroup for PolicyResults
 		auth.PolicyResults.ControlGroup = makeLogicalControlGroup(authResults.ACLResults.ControlGroup)
 	}
-	if authResults.SentinelResults != nil && len(authResults.SentinelResults.GrantingPolicies) > 0 {
-		auth.PolicyResults.GrantingPolicies = append(auth.PolicyResults.GrantingPolicies, authResults.SentinelResults.GrantingPolicies...)
-	}
+
 	return auth, acl, te, entity, nil
 }
 
@@ -580,6 +587,19 @@ func (c *Core) HandleRequest(httpCtx context.Context, req *logical.Request) (res
 }
 
 func (c *Core) switchedLockHandleRequest(httpCtx context.Context, req *logical.Request, doLocking bool) (resp *logical.Response, err error) {
+	// Preserve original request data for auditing purposes.
+	req.OriginalPath = req.Path
+	var originalData any
+	originalData, err = copystructure.Copy(req.Data)
+	if err != nil {
+		return nil, fmt.Errorf("error preserving original data: %w", err)
+	}
+	req.OriginalData = originalData.(map[string]any)
+
+	// Prevent requests with relative paths (unsafe); these must be URL encoded
+	// at the wire level (e.g., using `%2F`) and thus are a quasi-intentional
+	// bypass of the ACL system. However, certain plugins may behave
+	// differently with unsafe paths so we can't normalize them out.
 	if !c.unsafeRelativePaths && logical.IsRelativePath(req.Path) {
 		return nil, logical.CodedError(http.StatusBadRequest, logical.ErrRelativePath.Error())
 	}
@@ -877,10 +897,13 @@ func (c *Core) handleCancelableRequest(ctx context.Context, req *logical.Request
 
 	// Resolve the path suffix after the mount point. This ensures we use the
 	// canonical URL for any ACL resolution.
-	req.Path, err = c.router.ResolvePath(ctx, req.MountPoint, req.Path, req.Data)
+	reqPath, reqData, err := c.router.ResolvePath(ctx, req.MountPoint, req.Path, req.Data, req.Operation)
 	if err != nil {
 		return nil, err
 	}
+
+	req.Path = reqPath
+	req.Data = reqData
 
 	err = c.PopulateTokenEntry(ctx, req)
 	if err != nil {
@@ -1648,9 +1671,15 @@ func (c *Core) handleRequest(ctx context.Context, req *logical.Request) (retResp
 			if resp.Auth.ClientToken == tok {
 				resp.Auth.ClientToken = req.InboundSSCToken
 			}
-			resp.Auth.Policies = policyutil.SanitizePolicies(resp.Auth.TokenPolicies, policyutil.DoNotAddDefaultPolicy)
+			resp.Auth.Policies, err = policyutil.SanitizePolicies(resp.Auth.TokenPolicies, policyutil.DoNotAddDefaultPolicy)
+			if err != nil {
+				return nil, nil, err
+			}
 		} else {
-			resp.Auth.TokenPolicies = policyutil.SanitizePolicies(resp.Auth.Policies, policyutil.DoNotAddDefaultPolicy)
+			resp.Auth.TokenPolicies, err = policyutil.SanitizePolicies(resp.Auth.Policies, policyutil.DoNotAddDefaultPolicy)
+			if err != nil {
+				return nil, nil, err
+			}
 
 			switch resp.Auth.TokenType {
 			case logical.TokenTypeBatch:
@@ -1683,8 +1712,14 @@ func (c *Core) handleRequest(ctx context.Context, req *logical.Request) (retResp
 		// have what is purely a snapshot of current identity policies, and
 		// plugins can be confused if they are checking contents of
 		// Auth.Policies instead of Auth.TokenPolicies
-		resp.Auth.Policies = policyutil.SanitizePolicies(append(resp.Auth.Policies, identityPolicies[te.NamespaceID]...), policyutil.DoNotAddDefaultPolicy)
-		resp.Auth.IdentityPolicies = policyutil.SanitizePolicies(identityPolicies[te.NamespaceID], policyutil.DoNotAddDefaultPolicy)
+		resp.Auth.Policies, err = policyutil.SanitizePolicies(append(resp.Auth.Policies, identityPolicies[te.NamespaceID]...), policyutil.DoNotAddDefaultPolicy)
+		if err != nil {
+			return nil, nil, err
+		}
+		resp.Auth.IdentityPolicies, err = policyutil.SanitizePolicies(identityPolicies[te.NamespaceID], policyutil.DoNotAddDefaultPolicy)
+		if err != nil {
+			return nil, nil, err
+		}
 		delete(identityPolicies, te.NamespaceID)
 		resp.Auth.ExternalNamespacePolicies = identityPolicies
 	}
@@ -2157,8 +2192,14 @@ func (c *Core) LoginCreateToken(ctx context.Context, ns *namespace.Namespace, re
 		return false, nil, ErrInternalError
 	}
 
-	auth.TokenPolicies = policyutil.SanitizePolicies(auth.Policies, !auth.NoDefaultPolicy)
-	allPolicies := policyutil.SanitizePolicies(append(auth.TokenPolicies, identityPolicies[ns.ID]...), policyutil.DoNotAddDefaultPolicy)
+	auth.TokenPolicies, err = policyutil.SanitizePolicies(auth.Policies, !auth.NoDefaultPolicy)
+	if err != nil {
+		return false, nil, err
+	}
+	allPolicies, err := policyutil.SanitizePolicies(append(auth.TokenPolicies, identityPolicies[ns.ID]...), policyutil.DoNotAddDefaultPolicy)
+	if err != nil {
+		return false, nil, err
+	}
 
 	// Prevent internal policies from being assigned to tokens. We check
 	// this on auth.Policies including derived ones from Identity before
@@ -2185,7 +2226,11 @@ func (c *Core) LoginCreateToken(ctx context.Context, ns *namespace.Namespace, re
 		return false, logical.ErrorResponse(err.Error()), logical.ErrInvalidRequest
 	}
 
-	auth.IdentityPolicies = policyutil.SanitizePolicies(identityPolicies[ns.ID], policyutil.DoNotAddDefaultPolicy)
+	auth.IdentityPolicies, err = policyutil.SanitizePolicies(identityPolicies[ns.ID], policyutil.DoNotAddDefaultPolicy)
+	if err != nil {
+		return false, nil, err
+	}
+
 	delete(identityPolicies, ns.ID)
 	auth.ExternalNamespacePolicies = identityPolicies
 	auth.Policies = allPolicies

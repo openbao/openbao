@@ -107,9 +107,6 @@ type Config struct {
 	DisableIndexing    bool `hcl:"-"`
 	DisableIndexingRaw any  `hcl:"disable_indexing,alias:DisableIndexing"`
 
-	DisableSentinelTrace    bool `hcl:"-"`
-	DisableSentinelTraceRaw any  `hcl:"disable_sentinel_trace,alias:DisableSentinelTrace"`
-
 	EnableResponseHeaderHostname    bool `hcl:"-"`
 	EnableResponseHeaderHostnameRaw any  `hcl:"enable_response_header_hostname"`
 
@@ -533,11 +530,6 @@ func (c *Config) Merge(c2 *Config) *Config {
 		result.DisableCache = c2.DisableCache
 	}
 
-	result.DisableSentinelTrace = c.DisableSentinelTrace
-	if c2.DisableSentinelTrace {
-		result.DisableSentinelTrace = c2.DisableSentinelTrace
-	}
-
 	result.DisablePrintableCheck = c.DisablePrintableCheck
 	if c2.DisablePrintableCheckRaw != nil {
 		result.DisablePrintableCheck = c2.DisablePrintableCheck
@@ -959,12 +951,6 @@ func ParseConfig(d, source string) (*Config, error) {
 			return nil, fmt.Errorf("file permission value %v cannot be safely cast to int: exceeds bounds (%v, %v)", pluginFilePermissions, math.MinInt, math.MaxInt)
 		}
 		result.PluginFilePermissions = int(pluginFilePermissions)
-	}
-
-	if result.DisableSentinelTraceRaw != nil {
-		if result.DisableSentinelTrace, err = parseutil.ParseBool(result.DisableSentinelTraceRaw); err != nil {
-			return nil, err
-		}
 	}
 
 	if result.DisablePerformanceStandbyRaw != nil {
@@ -1414,7 +1400,6 @@ func (c *Config) Sanitized() map[string]any {
 	sharedResult := c.SharedConfig.Sanitized()
 	result := map[string]any{
 		"cache_size":              c.CacheSize,
-		"disable_sentinel_trace":  c.DisableSentinelTrace,
 		"disable_cache":           c.DisableCache,
 		"disable_printable_check": c.DisablePrintableCheck,
 

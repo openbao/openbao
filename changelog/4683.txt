@@ -1,0 +1,3 @@
+```release-note:bug
+core/ha: Force the physical cache to refresh when reading the leader so that a nil entry does not prevent standby nodes from discovering the leader.
+```

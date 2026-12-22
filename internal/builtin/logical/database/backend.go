@@ -65,8 +65,7 @@ func Factory(ctx context.Context, conf *logical.BackendConfig) (logical.Backend,
 	go b.initQueue(b.queueCtx, conf, conf.System.ReplicationState())
 
 	// collect metrics on number of plugin instances
-	var err error
-	b.gaugeCollectionProcess, err = metricsutil.NewGaugeCollectionProcess(
+	b.gaugeCollectionProcess = metricsutil.NewGaugeCollectionProcess(
 		[]string{"secrets", "database", "backend", "pluginInstances", "count"},
 		[]metricsutil.Label{},
 		b.collectPluginInstanceGaugeValues,
@@ -75,9 +74,7 @@ func Factory(ctx context.Context, conf *logical.BackendConfig) (logical.Backend,
 		configutil.MaximumGaugeCardinalityDefault,
 		b.logger,
 	)
-	if err != nil {
-		return nil, err
-	}
+
 	go b.gaugeCollectionProcess.Run()
 	return b, nil
 }

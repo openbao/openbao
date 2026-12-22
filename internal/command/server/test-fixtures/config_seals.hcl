@@ -5,8 +5,7 @@ listener "tcp" {
   address = "127.0.0.1:443"
 }
 
-backend "consul" {
-}
+storage "raft" {}
 
 seal "pkcs11" {
   purpose = "many,purposes"

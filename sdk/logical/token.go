@@ -98,20 +98,20 @@ func (t TokenType) String() string {
 
 // TokenEntry is used to represent a given token
 type TokenEntry struct {
-	Type TokenType `json:"type" mapstructure:"type" structs:"type" sentinel:""`
+	Type TokenType `json:"type" mapstructure:"type" structs:"type"`
 
 	// ID of this entry, generally a random UUID
-	ID string `json:"id" mapstructure:"id" structs:"id" sentinel:""`
+	ID string `json:"id" mapstructure:"id" structs:"id"`
 
 	// ExternalID is the ID of a newly created service
 	// token that will be returned to a user
 	ExternalID string `json:"-"`
 
 	// Accessor for this token, a random UUID
-	Accessor string `json:"accessor" mapstructure:"accessor" structs:"accessor" sentinel:""`
+	Accessor string `json:"accessor" mapstructure:"accessor" structs:"accessor"`
 
 	// Parent token, used for revocation trees
-	Parent string `json:"parent" mapstructure:"parent" structs:"parent" sentinel:""`
+	Parent string `json:"parent" mapstructure:"parent" structs:"parent"`
 
 	// Which named policies should be used
 	Policies []string `json:"policies" mapstructure:"policies" structs:"policies"`
@@ -123,7 +123,7 @@ type TokenEntry struct {
 	Path string `json:"path" mapstructure:"path" structs:"path"`
 
 	// Used for auditing. This could include things like "source", "user", "ip"
-	Meta map[string]string `json:"meta" mapstructure:"meta" structs:"meta" sentinel:"meta"`
+	Meta map[string]string `json:"meta" mapstructure:"meta" structs:"meta"`
 
 	// InternalMeta is used to store internal metadata. This metadata will not be audit logged or returned from lookup APIs.
 	InternalMeta map[string]string `json:"internal_meta" mapstructure:"internal_meta" structs:"internal_meta"`
@@ -141,13 +141,13 @@ type TokenEntry struct {
 	NumUses int `json:"num_uses" mapstructure:"num_uses" structs:"num_uses"`
 
 	// Time of token creation
-	CreationTime int64 `json:"creation_time" mapstructure:"creation_time" structs:"creation_time" sentinel:""`
+	CreationTime int64 `json:"creation_time" mapstructure:"creation_time" structs:"creation_time"`
 
 	// Duration set when token was created
-	TTL time.Duration `json:"ttl" mapstructure:"ttl" structs:"ttl" sentinel:""`
+	TTL time.Duration `json:"ttl" mapstructure:"ttl" structs:"ttl"`
 
 	// Explicit maximum TTL on the token
-	ExplicitMaxTTL time.Duration `json:"explicit_max_ttl" mapstructure:"explicit_max_ttl" structs:"explicit_max_ttl" sentinel:""`
+	ExplicitMaxTTL time.Duration `json:"explicit_max_ttl" mapstructure:"explicit_max_ttl" structs:"explicit_max_ttl"`
 
 	// If set, the role that was used for parameters at creation time
 	Role string `json:"role" mapstructure:"role" structs:"role"`
@@ -155,13 +155,13 @@ type TokenEntry struct {
 	// If set, the period of the token. This is only used when created directly
 	// through the create endpoint; periods managed by roles or other auth
 	// backends are subject to those renewal rules.
-	Period time.Duration `json:"period" mapstructure:"period" structs:"period" sentinel:""`
+	Period time.Duration `json:"period" mapstructure:"period" structs:"period"`
 
 	// These are the deprecated fields
-	DisplayNameDeprecated    string        `json:"DisplayName" mapstructure:"DisplayName" structs:"DisplayName" sentinel:""`
-	NumUsesDeprecated        int           `json:"NumUses" mapstructure:"NumUses" structs:"NumUses" sentinel:""`
-	CreationTimeDeprecated   int64         `json:"CreationTime" mapstructure:"CreationTime" structs:"CreationTime" sentinel:""`
-	ExplicitMaxTTLDeprecated time.Duration `json:"ExplicitMaxTTL" mapstructure:"ExplicitMaxTTL" structs:"ExplicitMaxTTL" sentinel:""`
+	DisplayNameDeprecated    string        `json:"DisplayName" mapstructure:"DisplayName" structs:"DisplayName"`
+	NumUsesDeprecated        int           `json:"NumUses" mapstructure:"NumUses" structs:"NumUses"`
+	CreationTimeDeprecated   int64         `json:"CreationTime" mapstructure:"CreationTime" structs:"CreationTime"`
+	ExplicitMaxTTLDeprecated time.Duration `json:"ExplicitMaxTTL" mapstructure:"ExplicitMaxTTL" structs:"ExplicitMaxTTL"`
 
 	// EntityID is the ID of the entity associated with this token.
 	EntityID string `json:"entity_id" mapstructure:"entity_id" structs:"entity_id"`
@@ -171,16 +171,16 @@ type TokenEntry struct {
 	NoIdentityPolicies bool `json:"no_identity_policies" mapstructure:"no_identity_policies" structs:"no_identity_policies"`
 
 	// The set of CIDRs that this token can be used with
-	BoundCIDRs []*sockaddr.SockAddrMarshaler `json:"bound_cidrs" sentinel:""`
+	BoundCIDRs []*sockaddr.SockAddrMarshaler `json:"bound_cidrs"`
 
 	// NamespaceID is the identifier of the namespace to which this token is
 	// confined to. Do not return this value over the API when the token is
 	// being looked up.
-	NamespaceID string `json:"namespace_id" mapstructure:"namespace_id" structs:"namespace_id" sentinel:""`
+	NamespaceID string `json:"namespace_id" mapstructure:"namespace_id" structs:"namespace_id"`
 
 	// CubbyholeID is the identifier of the cubbyhole storage belonging to this
 	// token
-	CubbyholeID string `json:"cubbyhole_id" mapstructure:"cubbyhole_id" structs:"cubbyhole_id" sentinel:""`
+	CubbyholeID string `json:"cubbyhole_id" mapstructure:"cubbyhole_id" structs:"cubbyhole_id"`
 }
 
 // CreateClientID returns the client ID, and a boolean which is false if the clientID
@@ -221,87 +221,6 @@ func (te *TokenEntry) CreateClientID() (string, bool) {
 	// Step 5: Hash the sum
 	hashed := sha256.Sum256([]byte(clientIDInput))
 	return base64.StdEncoding.EncodeToString(hashed[:]), true
-}
-
-func (te *TokenEntry) SentinelGet(key string) (any, error) {
-	if te == nil {
-		return nil, nil
-	}
-	switch key {
-	case "policies":
-		return te.Policies, nil
-
-	case "path":
-		return te.Path, nil
-
-	case "display_name":
-		return te.DisplayName, nil
-
-	case "num_uses":
-		return te.NumUses, nil
-
-	case "role":
-		return te.Role, nil
-
-	case "entity_id":
-		return te.EntityID, nil
-
-	case "period":
-		return te.Period, nil
-
-	case "period_seconds":
-		return int64(te.Period.Seconds()), nil
-
-	case "explicit_max_ttl":
-		return te.ExplicitMaxTTL, nil
-
-	case "explicit_max_ttl_seconds":
-		return int64(te.ExplicitMaxTTL.Seconds()), nil
-
-	case "creation_ttl":
-		return te.TTL, nil
-
-	case "creation_ttl_seconds":
-		return int64(te.TTL.Seconds()), nil
-
-	case "creation_time":
-		return time.Unix(te.CreationTime, 0).Format(time.RFC3339Nano), nil
-
-	case "creation_time_unix":
-		return time.Unix(te.CreationTime, 0), nil
-
-	case "meta", "metadata":
-		return te.Meta, nil
-
-	case "type":
-		teType := te.Type
-		switch teType {
-		case TokenTypeBatch, TokenTypeService:
-		case TokenTypeDefault:
-			teType = TokenTypeService
-		default:
-			return "unknown", nil
-		}
-		return teType.String(), nil
-	}
-
-	return nil, nil
-}
-
-func (te *TokenEntry) SentinelKeys() []string {
-	return []string{
-		"period",
-		"period_seconds",
-		"explicit_max_ttl",
-		"explicit_max_ttl_seconds",
-		"creation_ttl",
-		"creation_ttl_seconds",
-		"creation_time",
-		"creation_time_unix",
-		"meta",
-		"metadata",
-		"type",
-	}
 }
 
 // IsRoot returns false if the token is not root (or doesn't exist)

@@ -153,6 +153,9 @@ func (b *SystemBackend) generateRootPaths() []*framework.Path {
 					Type:        framework.TypeString,
 					Required:    true,
 					Description: "Unseal key share.",
+					Canonicalizer: func(_ context.Context, valueRaw any) (any, error) {
+						return strings.TrimSpace(valueRaw.(string)), nil
+					},
 				},
 				"nonce": {
 					Type:        framework.TypeString,

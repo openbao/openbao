@@ -1102,8 +1102,7 @@ func (c *ServerCommand) Run(args []string) int {
 	info[key] = strings.Join(envVarKeys, ", ")
 	infoKeys = append(infoKeys, key)
 
-	barrierSeal, _, unwrapSeal, seals, sealConfigError, err := setSeal(c, config, kms, &infoKeys, info)
-	// Check error here
+	barrierSeal, unwrapSeal, seals, sealConfigError, err := setSeal(c, config, kms, &infoKeys, info)
 	if err != nil {
 		c.UI.Error(err.Error())
 		return 1
@@ -2509,11 +2508,11 @@ func CheckStorageMigration(b physical.Backend) (*StorageMigrationStatus, error) 
 	return &status, nil
 }
 
-// setSeal return barrierSeal, barrierWrapper, unwrapSeal, and all the created seals from the configs so we can close them in Run
-// The two errors are the sealConfigError and the regular error
-func setSeal(c *ServerCommand, config *server.Config, kms *kmsplugin.Catalog, infoKeys *[]string, info map[string]string) (vault.Seal, wrapping.Wrapper, vault.Seal, []vault.Seal, error, error) {
+// setSeal returns barrierSeal, unwrapSeal and all created seals declared in
+// the configs so we can close them in Run method. The two errors are the
+// sealConfigError and the regular error.
+func setSeal(c *ServerCommand, config *server.Config, kms *kmsplugin.Catalog, infoKeys *[]string, info map[string]string) (vault.Seal, vault.Seal, []vault.Seal, error, error) {
 	var barrierSeal vault.Seal
-	var barrierWrapper wrapping.Wrapper
 	var unwrapSeal vault.Seal
 
 	if c.flagDevAutoSeal {
@@ -2521,9 +2520,9 @@ func setSeal(c *ServerCommand, config *server.Config, kms *kmsplugin.Catalog, in
 		access, _ := vaultseal.NewTestSeal(nil)
 		barrierSeal, err = vault.NewAutoSeal(access)
 		if err != nil {
-			return nil, nil, nil, nil, nil, err
+			return nil, nil, nil, nil, err
 		}
-		return barrierSeal, nil, nil, nil, nil, nil
+		return barrierSeal, nil, nil, nil, nil
 	}
 
 	// Handle the case where no seal is provided
@@ -2553,7 +2552,7 @@ func setSeal(c *ServerCommand, config *server.Config, kms *kmsplugin.Catalog, in
 			)
 			if err != nil {
 				//nolint:staticcheck // User-facing error.
-				return nil, nil, nil, nil, nil, fmt.Errorf("Error configuring seal %q: %w", configSeal.Type, err)
+				return nil, nil, nil, nil, fmt.Errorf("Error configuring seal %q: %w", configSeal.Type, err)
 			}
 
 			seal, err = vault.NewAutoSealWithHealthCheck(
@@ -2565,7 +2564,7 @@ func setSeal(c *ServerCommand, config *server.Config, kms *kmsplugin.Catalog, in
 			)
 			if err != nil {
 				//nolint:staticcheck // User-facing error.
-				return nil, nil, nil, nil, nil, fmt.Errorf("Error creating auto seal: %w", err)
+				return nil, nil, nil, nil, fmt.Errorf("Error creating auto seal: %w", err)
 			}
 
 			infoKey := "auto seal"
@@ -2585,7 +2584,8 @@ func setSeal(c *ServerCommand, config *server.Config, kms *kmsplugin.Catalog, in
 
 		createdSeals = append(createdSeals, seal)
 	}
-	return barrierSeal, barrierWrapper, unwrapSeal, createdSeals, nil, nil
+
+	return barrierSeal, unwrapSeal, createdSeals, nil, nil
 }
 
 func initHaBackend(c *ServerCommand, config *server.Config, coreConfig *vault.CoreConfig, backend physical.Backend) (bool, error) {
@@ -2805,7 +2805,6 @@ func createCoreConfig(c *ServerCommand, config *server.Config, backend physical.
 		Logger:                         c.logger,
 		DetectDeadlocks:                config.DetectDeadlocks,
 		ImpreciseLeaseRoleTracking:     config.ImpreciseLeaseRoleTracking,
-		DisableSentinelTrace:           config.DisableSentinelTrace,
 		DisableCache:                   config.DisableCache,
 		MaxLeaseTTL:                    config.MaxLeaseTTL,
 		DefaultLeaseTTL:                config.DefaultLeaseTTL,

@@ -102,7 +102,7 @@ func getSysHealth(core *vault.Core, r *http.Request) (int, *HealthResponse, erro
 		sealedCode = code
 	}
 
-	standbyCode := http.StatusTooManyRequests // Consul warning code
+	standbyCode := http.StatusTooManyRequests
 	if code, found, ok := fetchStatusCode(r, "standbycode"); !ok {
 		return http.StatusBadRequest, nil, nil
 	} else if found {

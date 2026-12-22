@@ -10,7 +10,7 @@ import (
 )
 
 func TestRelativePaths(t *testing.T) {
-	for path, result := range map[string]bool{
+	for testcase, result := range map[string]bool{
 		// Negative
 		"":       false,
 		"/":      false,
@@ -62,6 +62,9 @@ func TestRelativePaths(t *testing.T) {
 		"a/./a":  true,
 		"a/../a": true,
 	} {
-		require.Equal(t, result, IsRelativePath(path), "difference for path: %v", path)
+		require.Equal(t, result, IsRelativePath(testcase), "difference for path: %v", testcase)
+
+		_, err := SafeClean(testcase)
+		require.Equal(t, result, err != nil, "unexpected error for path %q: result=%v / err=%q", testcase, result, err)
 	}
 }

@@ -13,20 +13,20 @@ listener "tcp" {
   address = "127.0.0.1:443"
 }
 
-backend "consul" {
+storage "raft" {
   advertise_addr = "foo"
-  token = "foo"
+  max_entry_size = 1000
 }
 
-ha_backend "consul" {
+ha_storage "raft" {
   bar = "baz"
   advertise_addr = "snafu"
   disable_clustering = "true"
-  token = "foo"
+  max_entry_size = 1000
 }
 
-service_registration "consul" {
-  token = "foo"
+service_registration "kubernetes" {
+  pod_name = "pod_1"
 }
 
 telemetry {
@@ -35,10 +35,6 @@ telemetry {
   metrics_prefix = "pfx"
   usage_gauge_period = "5m"
   maximum_gauge_cardinality = 100
-}
-
-sentinel {
-  additional_enabled_modules = ["http"]
 }
 
 seal "awskms" {
@@ -53,4 +49,3 @@ cluster_name = "testcluster"
 pid_file = "./pidfile"
 raw_storage_endpoint = true
 disable_sealwrap = true
-disable_sentinel_trace = true

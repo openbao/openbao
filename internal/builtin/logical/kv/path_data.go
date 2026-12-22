@@ -96,6 +96,13 @@ func (b *versionedKVBackend) dataExistenceCheck() framework.ExistenceFunc {
 // pathDataRead handles read commands to a kv entry
 func (b *versionedKVBackend) pathDataRead() framework.OperationFunc {
 	return func(ctx context.Context, req *logical.Request, data *framework.FieldData) (*logical.Response, error) {
+		key := data.Get("path").(string)
+
+		// Lock before the transaction, same as writes, or reads and writes can deadlock.
+		lock := locksutil.LockForKey(b.locks, key)
+		lock.RLock()
+		defer lock.RUnlock()
+
 		// Create a read-only transaction if we can. We do not need to commit
 		// this as we're not writing to storage.
 		if txnStorage, ok := req.Storage.(logical.TransactionalStorage); ok {
@@ -107,12 +114,6 @@ func (b *versionedKVBackend) pathDataRead() framework.OperationFunc {
 			defer txn.Rollback(ctx) //nolint:errcheck
 			req.Storage = txn
 		}
-
-		key := data.Get("path").(string)
-
-		lock := locksutil.LockForKey(b.locks, key)
-		lock.RLock()
-		defer lock.RUnlock()
 
 		meta, err := b.getKeyMetadata(ctx, req.Storage, key)
 		if err != nil {

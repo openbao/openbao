@@ -70,7 +70,7 @@ func (b *backend) pathKeys() *framework.Path {
 			},
 
 			"type": {
-				Type:    framework.TypeString,
+				Type:    framework.TypeLowerCaseString,
 				Default: "aes256-gcm96",
 				Description: `
 The type of key to create. Currently, "aes128-gcm96", "aes256-gcm96",

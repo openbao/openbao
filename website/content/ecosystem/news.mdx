@@ -12,12 +12,87 @@ import { YouTubeTalk, NewsBlurb } from './lib/News.tsx';
 
 ## 2026
 
+### December 2026
+
+<div className="container">
+  <div className="row">
+    <Randomize>
+      <NewsBlurb title="Exclusive: Adfinis CTO says AI agents add to secrets sprawl" memberName="adfinis" link="https://itbrief.news/story/exclusive-adfinis-cto-says-ai-agents-add-to-secrets-sprawl">
+        Adfinis, an open source systems integrator, said the growth of machine
+        credentials, driven by cloud-native infrastructure and agentic AI, is
+        pushing organisations to replace proprietary secrets management tools
+        with open source alternatives.
+      </NewsBlurb>
+
+      <YouTubeTalk title="Adfinis CTO Michael Hofer discusses secrets management in the AI age" memberName="adfinis" vid="YFPv7S4UJJY">
+        Michael Hofer's interview with TechDay, exploring the mounting
+        challenges of securing a rapidly growing IT infrastructure, from
+        protecting hundreds of microservices to managing the secrets and
+        credentials that come with the rise of agentic AI workloads.
+      </YouTubeTalk>
+    </Randomize>
+  </div>
+</div>
+
+### November 2026
+
+<div className="container">
+  <div className="row">
+    <Randomize>
+      <NewsBlurb title="Credential Injection Patterns for AI Agents: Part 3, Protecting the Token Vault with OpenBao" link="https://agentgateway.dev/blog/2026-11-02-protecting-token-vault-openbao-credential-injection/">
+        Parts 2 and 2.5 built broker-gated envelope encryption for agentgateway's
+        token store on AWS KMS. Lots of orgs can't or won't put that key in a
+        hyperscaler, so here are two ways to run Mode 3 on Vault/OpenBao, side by
+        side, what each one costs you, and how I'd pick between them.
+      </NewsBlurb>
+
+      <NewsBlurb title="Adfinis and letsboot.ch Announce Worldwide Training and Certification Program for OpenBao" memberName="adfinis" link="https://www.adfinis.com/en/news/worldwide-openbao-training-program">
+        Adfinis and letsboot.ch launch a Secretz-certified learning path for
+        OpenBao, empowering organizations to accelerate secrets management
+        adoption and strengthen their cybersecurity posture.
+      </NewsBlurb>
+
+      <YouTubeTalk title="Secrets and identity for AI agents - Open Source Summit Europe 2026" vid="XzO-FXcyYqs">
+        Toni Tauro's and Luca Berton's Open Source Summit Europe 2026
+        interview, sharing insights on SPIFFE identities and short-lived
+        dynamic secrets for AI agents, external keys in HSMs with OpenBao 2.7,
+        and its place in the OpenSSF.
+      </YouTubeTalk>
+
+      <YouTubeTalk title="OpenBao 2.7: post-quantum and HSM keys - Open Source Summit Europe 2026" vid="Pzy2WQjJuWs">
+        Alex Scheel's and Luca Berton's Open Source Summit Europe 2026
+        interview, sharing insights on OpenBao 2.7, horizontal scaling on
+        Postgres, PKI roots backed by an HSM, post-quantum support, and what
+        comes next.
+      </YouTubeTalk>
+
+      <NewsBlurb title="Adfinis and Crypto4A Expand Strategic Partnership to Advance Sovereign, Quantum-Safe Secrets Management" memberName="adfinis" link="https://www.adfinis.com/en/news/adfinis-crypto4a-secrets-management-partnership">
+        As agentic AI workloads and short-lived machine identities reshape
+        cybersecurity, Crypto4A and Adfinis jointly offer QxVault™ as the
+        sovereign, quantum-safe secrets management platform – celebrated at a
+        signing ceremony in Bern witnessed by the Canadian Ambassador to
+        Switzerland.
+      </NewsBlurb>
+
+      <NewsBlurb title="Crypto4A and Adfinis deepen ties for quantum-safe secrets" memberName="c4a" link="https://quantumzeitgeist.com/quantum-safe-secrets-crypto4a-adfinis-deepen/">
+        Adfinis and Crypto4A formalized an expanded partnership on November 26,
+        2026, embedding Secretz Enterprise into Crypto4A's QxVault platform
+        just six months after their initial alliance. The collaboration
+        addresses a critical juncture in cybersecurity as agentic AI workloads
+        and short-lived machine identities strain traditional secrets
+        management systems. Canadian Ambassador to Switzerland and
+        Liechtenstein, Jean-Paul Lemieux, witnessed the signing in Bern.
+      </NewsBlurb>
+    </Randomize>
+  </div>
+</div>
+
 ### October 2026
 
 <div className="container">
   <div className="row">
     <Randomize>
-      <NewsBlurb title="Agentic Identity with OpenBao" memberName="controlplane" link="https://control-plane.io/posts/agentic-identity-with-openbao/">
+      <NewsBlurb title="Agentic Identity with OpenBao" memberName="controlplane" link="https://control-plane.io/blog/agentic-identity-with-openbao">
         We recently published a deep dive into hardening SPIRE with OpenBao,
         showing how OpenBao's PKI and Transit engines can act as the
         cryptographic root of trust behind a SPIFFE identity plane. That post
@@ -25,6 +100,43 @@ import { YouTubeTalk, NewsBlurb } from './lib/News.tsx';
         This post steps back a level, to a question that keeps coming up: why
         does an AI agent need an identity of its own at all? Isn't sandboxing
         it, or tightly scoping its permissions, sufficient?
+      </NewsBlurb>
+
+      <NewsBlurb title="Migrating from HashiCorp Vault to OpenBao in 2026" link="https://lucaberton.com/blog/migrate-hashicorp-vault-to-openbao-2026/">
+        At Open Source Summit Europe 2026 in Prague, the OpenBao crew in their
+        green hoodies were one of the most visible groups around the OpenSSF
+        area. The question I heard most often near them was not "what is
+        OpenBao?" any more. It was "how do we move from Vault?".
+      </NewsBlurb>
+
+      <NewsBlurb title="OpenBao Secrets Management" memberName="adfinis" link="https://www.admin-it.io/openbao-secrets-management/">
+        The open source OpenBao offers security for enterprise IT with digital
+        secrets such as credentials, tokens, and SSH access. In this article,
+        you will discover how OpenBao protects and manages secrets.
+      </NewsBlurb>
+
+      <YouTubeTalk title="What's New and Coming to OpenBao" memberName="adfinis" lowres="true" vid="t80nQ5cT1U8">
+        Michael Hofer's and Yannis Rachdi's webinar, taking a look at some of
+        the latest enterprise capabilities and showcasing a glimpse of what's
+        next with OpenBao.
+      </YouTubeTalk>
+
+      <NewsBlurb title="Post-Quantum Cryptography in OpenBao" memberName="controlplane" link="https://control-plane.io/blog/pqc-tls-and-pki-in-openbao">
+        The ongoing post-quantum cryptography (PQC) migration has mostly
+        focused on securing the key exchange of protocols like TLS and SSH.
+        TLS, for example, uses a hybrid scheme that combines the ECC-based
+        X25519 curve and ML-KEM (FIPS 203) into a single mechanism called
+        X25519MLKEM768.
+      </NewsBlurb>
+
+      <NewsBlurb title="OpenBao - An Open Source Security Foundation for Platform" memberName="controlplane" link="https://control-plane.io/blog/openbao-platform">
+        As software development matures within an organization, application
+        architectures inevitably expands and development teams need platform
+        engineering support, which in turn requires a stable cryptographic base
+        to deploy the product onto. ControlPlane Enterprise for OpenBao
+        provides a strong, open source root-of-trust for an organization's
+        platform and, in turn, product engineering team to build on top of and
+        extend.
       </NewsBlurb>
     </Randomize>
   </div>
@@ -64,7 +176,7 @@ import { YouTubeTalk, NewsBlurb } from './lib/News.tsx';
         and the official MCP Python SDK.
       </NewsBlurb>
 
-      <YouTubeTalk title="Sovereign Workload Identities with OpenBao" memberName="adfinis" vid="xR4p2rbre5w">
+      <YouTubeTalk title="Sovereign Workload Identities with OpenBao - Securosys User & Developer Conference 2026" memberName="adfinis" vid="xR4p2rbre5w">
         Pascal Reeb's and Toni Tauro's Securosys User & Developer Conference
         2026 talk, describing how to implement sovereign workload identities
         with OpenBao, SPIFFE, and SPIRE.
@@ -442,7 +554,7 @@ import { YouTubeTalk, NewsBlurb } from './lib/News.tsx';
 <div className="container">
   <div className="row">
     <Randomize>
-      <YouTubeTalk title="OpenBao on RISC-V DeepComputing" vid="TtqX43iAXPw" >
+      <YouTubeTalk title="OpenBao on RISC-V DeepComputing - Open Source Summit Europe 2025" vid="TtqX43iAXPw" >
         Luca Berton, Pascal Reeb, and Toni Tauro showcase how to run OpenBao on RISC-V DeepComputing, open secrets management on open hardware.
       </YouTubeTalk>
     </Randomize>

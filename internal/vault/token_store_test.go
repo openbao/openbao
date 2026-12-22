@@ -3658,13 +3658,11 @@ func TestTokenStore_RoleCRUD(t *testing.T) {
 		"name":                     "test",
 		"orphan":                   true,
 		"token_period":             int64(259200),
-		"period":                   int64(259200),
 		"allowed_policies":         []string{"test1", "test2"},
 		"disallowed_policies":      []string{},
 		"allowed_policies_glob":    []string{},
 		"disallowed_policies_glob": []string{},
 		"path_suffix":              "happenin",
-		"explicit_max_ttl":         int64(7200),
 		"token_explicit_max_ttl":   int64(7200),
 		"renewable":                true,
 		"token_type":               "default-service",
@@ -3673,10 +3671,6 @@ func TestTokenStore_RoleCRUD(t *testing.T) {
 		"token_no_default_policy":  false,
 	}
 
-	if resp.Data["bound_cidrs"].([]*sockaddr.SockAddrMarshaler)[0].String() != "0.0.0.0/0" {
-		t.Fatal("unexpected bound cidrs")
-	}
-	delete(resp.Data, "bound_cidrs")
 	if resp.Data["token_bound_cidrs"].([]*sockaddr.SockAddrMarshaler)[0].String() != "0.0.0.0/0" {
 		t.Fatal("unexpected bound cidrs")
 	}
@@ -3722,7 +3716,6 @@ func TestTokenStore_RoleCRUD(t *testing.T) {
 	expected = map[string]any{
 		"name":                     "test",
 		"orphan":                   true,
-		"period":                   int64(284400),
 		"token_period":             int64(284400),
 		"allowed_policies":         []string{"test3"},
 		"disallowed_policies":      []string{},
@@ -3730,17 +3723,12 @@ func TestTokenStore_RoleCRUD(t *testing.T) {
 		"disallowed_policies_glob": []string{},
 		"path_suffix":              "happenin",
 		"token_explicit_max_ttl":   int64(288000),
-		"explicit_max_ttl":         int64(288000),
 		"renewable":                false,
 		"token_type":               "default-service",
 		"allowed_entity_aliases":   []string(nil),
 		"token_no_default_policy":  true,
 	}
 
-	if resp.Data["bound_cidrs"].([]*sockaddr.SockAddrMarshaler)[0].String() != "0.0.0.0/0" {
-		t.Fatal("unexpected bound cidrs")
-	}
-	delete(resp.Data, "bound_cidrs")
 	if resp.Data["token_bound_cidrs"].([]*sockaddr.SockAddrMarshaler)[0].String() != "0.0.0.0/0" {
 		t.Fatal("unexpected bound cidrs")
 	}
@@ -3775,14 +3763,12 @@ func TestTokenStore_RoleCRUD(t *testing.T) {
 	expected = map[string]any{
 		"name":                     "test",
 		"orphan":                   true,
-		"explicit_max_ttl":         int64(5),
 		"token_explicit_max_ttl":   int64(5),
 		"allowed_policies":         []string{"test3"},
 		"disallowed_policies":      []string{},
 		"allowed_policies_glob":    []string{},
 		"disallowed_policies_glob": []string{},
 		"path_suffix":              "happenin",
-		"period":                   int64(0),
 		"token_period":             int64(0),
 		"renewable":                false,
 		"token_type":               "default-service",
@@ -3790,10 +3776,6 @@ func TestTokenStore_RoleCRUD(t *testing.T) {
 		"token_no_default_policy":  true,
 	}
 
-	if resp.Data["bound_cidrs"].([]*sockaddr.SockAddrMarshaler)[0].String() != "0.0.0.0/0" {
-		t.Fatal("unexpected bound cidrs")
-	}
-	delete(resp.Data, "bound_cidrs")
 	if resp.Data["token_bound_cidrs"].([]*sockaddr.SockAddrMarshaler)[0].String() != "0.0.0.0/0" {
 		t.Fatal("unexpected bound cidrs")
 	}
@@ -3830,13 +3812,11 @@ func TestTokenStore_RoleCRUD(t *testing.T) {
 		"name":                     "test",
 		"orphan":                   true,
 		"token_explicit_max_ttl":   int64(5),
-		"explicit_max_ttl":         int64(5),
 		"allowed_policies":         []string{"test3"},
 		"disallowed_policies":      []string{},
 		"allowed_policies_glob":    []string{},
 		"disallowed_policies_glob": []string{},
 		"path_suffix":              "",
-		"period":                   int64(0),
 		"token_period":             int64(0),
 		"renewable":                false,
 		"token_type":               "default-service",
@@ -4865,7 +4845,6 @@ func TestTokenStore_RoleTokenFields(t *testing.T) {
 		expected := map[string]any{
 			"name":                     "test",
 			"orphan":                   false,
-			"period":                   int64(1),
 			"token_period":             int64(1),
 			"allowed_policies":         []string(nil),
 			"disallowed_policies":      []string(nil),
@@ -4873,17 +4852,12 @@ func TestTokenStore_RoleTokenFields(t *testing.T) {
 			"disallowed_policies_glob": []string(nil),
 			"path_suffix":              "",
 			"token_explicit_max_ttl":   int64(3600),
-			"explicit_max_ttl":         int64(3600),
 			"renewable":                false,
 			"token_type":               "batch",
 			"allowed_entity_aliases":   []string(nil),
 			"token_no_default_policy":  false,
 		}
 
-		if resp.Data["bound_cidrs"].([]*sockaddr.SockAddrMarshaler)[0].String() != "127.0.0.1" {
-			t.Fatalf("unexpected bound cidrs: %s", resp.Data["bound_cidrs"].([]*sockaddr.SockAddrMarshaler)[0].String())
-		}
-		delete(resp.Data, "bound_cidrs")
 		if resp.Data["token_bound_cidrs"].([]*sockaddr.SockAddrMarshaler)[0].String() != "127.0.0.1" {
 			t.Fatalf("unexpected token bound cidrs: %s", resp.Data["token_bound_cidrs"].([]*sockaddr.SockAddrMarshaler)[0].String())
 		}
@@ -4919,7 +4893,6 @@ func TestTokenStore_RoleTokenFields(t *testing.T) {
 		expected := map[string]any{
 			"name":                     "test",
 			"orphan":                   false,
-			"period":                   int64(5),
 			"token_period":             int64(5),
 			"allowed_policies":         []string(nil),
 			"disallowed_policies":      []string(nil),
@@ -4927,17 +4900,12 @@ func TestTokenStore_RoleTokenFields(t *testing.T) {
 			"disallowed_policies_glob": []string(nil),
 			"path_suffix":              "",
 			"token_explicit_max_ttl":   int64(7200),
-			"explicit_max_ttl":         int64(7200),
 			"renewable":                false,
 			"token_type":               "default-service",
 			"allowed_entity_aliases":   []string(nil),
 			"token_no_default_policy":  false,
 		}
 
-		if resp.Data["bound_cidrs"].([]*sockaddr.SockAddrMarshaler)[0].String() != "127.0.0.1" {
-			t.Fatalf("unexpected bound cidrs: %s", resp.Data["bound_cidrs"].([]*sockaddr.SockAddrMarshaler)[0].String())
-		}
-		delete(resp.Data, "bound_cidrs")
 		if resp.Data["token_bound_cidrs"].([]*sockaddr.SockAddrMarshaler)[0].String() != "127.0.0.1" {
 			t.Fatalf("unexpected token bound cidrs: %s", resp.Data["token_bound_cidrs"].([]*sockaddr.SockAddrMarshaler)[0].String())
 		}
@@ -4972,7 +4940,6 @@ func TestTokenStore_RoleTokenFields(t *testing.T) {
 		expected := map[string]any{
 			"name":                     "test",
 			"orphan":                   false,
-			"period":                   int64(0),
 			"token_period":             int64(7),
 			"allowed_policies":         []string(nil),
 			"disallowed_policies":      []string(nil),
@@ -4980,7 +4947,6 @@ func TestTokenStore_RoleTokenFields(t *testing.T) {
 			"disallowed_policies_glob": []string(nil),
 			"path_suffix":              "",
 			"token_explicit_max_ttl":   int64(5200),
-			"explicit_max_ttl":         int64(0),
 			"renewable":                false,
 			"token_type":               "default-service",
 			"allowed_entity_aliases":   []string(nil),
@@ -5027,7 +4993,6 @@ func TestTokenStore_RoleTokenFields(t *testing.T) {
 		expected := map[string]any{
 			"name":                     "test",
 			"orphan":                   false,
-			"period":                   int64(0),
 			"token_period":             int64(5),
 			"allowed_policies":         []string(nil),
 			"disallowed_policies":      []string(nil),
@@ -5035,7 +5000,6 @@ func TestTokenStore_RoleTokenFields(t *testing.T) {
 			"disallowed_policies_glob": []string(nil),
 			"path_suffix":              "",
 			"token_explicit_max_ttl":   int64(7200),
-			"explicit_max_ttl":         int64(0),
 			"renewable":                false,
 			"token_type":               "service",
 			"allowed_entity_aliases":   []string(nil),
@@ -5081,6 +5045,9 @@ func TestTokenStore_Periodic(t *testing.T) {
 		req.ClientToken = root
 		req.Operation = logical.UpdateOperation
 		req.Path = "auth/token/create"
+		req.Data = map[string]any{
+			"period": 5,
+		}
 		resp, err = core.HandleRequest(namespace.RootContext(t.Context()), req)
 		require.NoError(t, err)
 		if resp == nil {

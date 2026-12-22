@@ -67,7 +67,8 @@ func addIssuerRefField(fields map[string]*framework.FieldSchema) map[string]*fra
 		Description: `Reference to a existing issuer; either "default"
 for the configured default issuer, an identifier or the name assigned
 to the issuer.`,
-		Default: defaultRef,
+		Default:       defaultRef,
+		Canonicalizer: canonicalizeRef,
 	}
 	return fields
 }
@@ -77,6 +78,7 @@ func addIssuerNameField(fields map[string]*framework.FieldSchema) map[string]*fr
 		Type: framework.TypeString,
 		Description: `Provide a name to the generated or existing issuer, the name
 must be unique across all issuers and not be the reserved value 'default'`,
+		Canonicalizer: canonicalizeRef,
 	}
 	return fields
 }

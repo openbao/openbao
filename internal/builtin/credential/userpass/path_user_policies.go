@@ -29,9 +29,11 @@ func pathUserPolicies(b *backend) *framework.Path {
 				Description: "Username for this user.",
 			},
 			"policies": {
-				Type:        framework.TypeCommaStringSlice,
-				Description: tokenutil.DeprecationText("token_policies"),
-				Deprecated:  true,
+				Type:              framework.TypeCommaStringSlice,
+				Description:       tokenutil.DeprecationText("token_policies"),
+				Deprecated:        true,
+				Replacement:       "token_policies",
+				DirectReplacement: true,
 			},
 			"token_policies": {
 				Type:        framework.TypeCommaStringSlice,
@@ -39,10 +41,16 @@ func pathUserPolicies(b *backend) *framework.Path {
 				DisplayAttrs: &framework.DisplayAttributes{
 					Description: "A list of policies that will apply to the generated token for this user.",
 				},
+				Canonicalizer: func(_ context.Context, policiesRaw any) (any, error) {
+					return policyutil.ParsePolicies(policiesRaw)
+				},
 			},
 		},
 
 		Operations: map[logical.Operation]framework.OperationHandler{
+			logical.ResolvePathOperation: &framework.PathOperation{
+				Callback: b.pathUserResolvePath("/policies"),
+			},
 			logical.UpdateOperation: &framework.PathOperation{
 				Callback: b.pathUserPoliciesUpdate,
 			},
@@ -74,11 +82,19 @@ func (b *backend) pathUserPoliciesUpdate(ctx context.Context, req *logical.Reque
 	if !ok {
 		policiesRaw, ok = d.GetOk("policies")
 		if ok {
-			userEntry.Policies = policyutil.ParsePolicies(policiesRaw)
+			userEntry.Policies, err = policyutil.ParsePolicies(policiesRaw)
+			if err != nil {
+				return nil, err
+			}
+
 			userEntry.TokenPolicies = userEntry.Policies
 		}
 	} else {
-		userEntry.TokenPolicies = policyutil.ParsePolicies(policiesRaw)
+		userEntry.TokenPolicies, err = policyutil.ParsePolicies(policiesRaw)
+		if err != nil {
+			return nil, err
+		}
+
 		_, ok = d.GetOk("policies")
 		if ok {
 			userEntry.Policies = userEntry.TokenPolicies

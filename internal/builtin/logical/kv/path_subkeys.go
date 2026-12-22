@@ -95,6 +95,13 @@ func removeValues(input map[string]any, maxDepth int) {
 // leaf keys with null.
 func (b *versionedKVBackend) pathSubkeysRead() framework.OperationFunc {
 	return func(ctx context.Context, req *logical.Request, data *framework.FieldData) (*logical.Response, error) {
+		key := data.Get("path").(string)
+
+		// Lock before the transaction, same as writes, or reads and writes can deadlock.
+		lock := locksutil.LockForKey(b.locks, key)
+		lock.RLock()
+		defer lock.RUnlock()
+
 		// Create a read-only transaction if we can. We do not need to commit
 		// this as we're not writing to storage.
 		if txnStorage, ok := req.Storage.(logical.TransactionalStorage); ok {
@@ -107,12 +114,7 @@ func (b *versionedKVBackend) pathSubkeysRead() framework.OperationFunc {
 			req.Storage = txn
 		}
 
-		key := data.Get("path").(string)
 		depth := data.Get("depth").(int)
-
-		lock := locksutil.LockForKey(b.locks, key)
-		lock.RLock()
-		defer lock.RUnlock()
 
 		meta, err := b.getKeyMetadata(ctx, req.Storage, key)
 		if err != nil {

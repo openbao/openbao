@@ -1,0 +1,3 @@
+```release-note:bug
+database: Fix a panic when initializing or processing the cred rotation queue if a static role or its associated static account is missing.
+```

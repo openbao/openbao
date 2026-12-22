@@ -32,10 +32,7 @@ also supports split data/HA mode, whereby the lock value and the rest of the
 data live separately. This can be done by specifying both the
 [`storage`](../configuration/index.mdx#storage) and
 [`ha_storage`](../configuration/index.mdx#ha_storage) stanzas in the configuration file
-with different backends. For instance, an OpenBao cluster can be set up to use
-Consul as the [`ha_storage`](../configuration/index.mdx#ha_storage) to manage the lock,
-and use Amazon S3 as the [`storage`](../configuration/index.mdx#storage) for all other
-persisted data.
+with different backends.
 
 The sections below explain the server communication patterns and each type of
 request handling in more detail. At a minimum, the requirements for redirection

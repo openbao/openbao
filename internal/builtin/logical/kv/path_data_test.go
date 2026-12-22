@@ -4,6 +4,7 @@
 package kv
 
 import (
+	"context"
 	"encoding/json"
 	"fmt"
 	"reflect"
@@ -15,8 +16,10 @@ import (
 	"github.com/stretchr/testify/require"
 
 	log "github.com/hashicorp/go-hclog"
+	"github.com/openbao/openbao/sdk/v2/helper/locksutil"
 	"github.com/openbao/openbao/sdk/v2/helper/logging"
 	"github.com/openbao/openbao/sdk/v2/logical"
+	"github.com/openbao/openbao/sdk/v2/physical/inmem"
 )
 
 func getBackend(t *testing.T) (logical.Backend, logical.Storage) {
@@ -1521,5 +1524,125 @@ func TestVersionedKV_Data_Patch_CleanupOldVersions_EntryGreaterThanMount(t *test
 				t.Fatalf("version %d was unexpectedly deleted, it should have been kept", i)
 			}
 		}
+	}
+}
+
+// TestVersionedKV_FailedFirstWrite_SaltPersisted is a regression test for
+// https://github.com/openbao/openbao/issues/4331.
+func TestVersionedKV_FailedFirstWrite_SaltPersisted(t *testing.T) {
+	// Transactional storage with a small value size limit to trigger write failure
+	inm, err := inmem.NewInmem(map[string]string{"max_value_size": "4096"}, logging.NewVaultLogger(log.Trace))
+	require.NoError(t, err)
+	storage := logical.NewLogicalStorage(inm)
+
+	// newBackend creates a backend on the shared storage, as core does on
+	// mount and unseal.
+	newBackend := func() logical.Backend {
+		config := &logical.BackendConfig{
+			Logger:      logging.NewVaultLogger(log.Trace),
+			System:      &logical.StaticSystemView{},
+			StorageView: storage,
+			BackendUUID: "testUUID",
+		}
+
+		b, err := VersionedKVFactory(t.Context(), config)
+		require.NoError(t, err)
+		require.NoError(t, b.Initialize(t.Context(), &logical.InitializationRequest{Storage: storage}))
+
+		select {
+		case <-b.(*versionedKVBackend).upgrading:
+		case <-time.After(10 * time.Second):
+			t.Fatal("timeout expired waiting for upgrade")
+		}
+
+		return b
+	}
+
+	b := newBackend()
+
+	// Write fails because value size exceeded
+	invalidReq := &logical.Request{
+		Operation: logical.CreateOperation,
+		Path:      "data/foo",
+		Storage:   storage,
+		Data:      map[string]any{"data": map[string]any{"value": strings.Repeat("X", 5000)}},
+	}
+	validReq := &logical.Request{
+		Operation: logical.CreateOperation,
+		Path:      "data/foo",
+		Storage:   storage,
+		Data:      map[string]any{"data": map[string]any{"value": "good"}},
+	}
+	_, err = b.HandleRequest(t.Context(), invalidReq)
+	require.Error(t, err)
+
+	// A retry succeeds.
+	resp, err := b.HandleRequest(t.Context(), validReq)
+	require.NoError(t, err)
+	require.False(t, resp.IsError(), "unexpected error response: %#v", resp)
+
+	// After a restart, the data must still be readable.
+	b = newBackend()
+	resp, err = b.HandleRequest(t.Context(), &logical.Request{
+		Operation: logical.ReadOperation,
+		Path:      "data/foo",
+		Storage:   storage,
+	})
+	require.NoError(t, err)
+	require.NotNil(t, resp)
+	require.False(t, resp.IsError(), "unexpected error response: %#v", resp)
+	require.Equal(t, map[string]any{"value": "good"}, resp.Data["data"])
+}
+
+// lockCheckingStorage fails the test if a read transaction is opened while
+// the key's lock is free, i.e. before the read took it.
+type lockCheckingStorage struct {
+	logical.TransactionalStorage
+	t     *testing.T
+	lock  *locksutil.LockEntry
+	reads int
+}
+
+func (s *lockCheckingStorage) BeginReadOnlyTx(ctx context.Context) (logical.Transaction, error) {
+	s.reads++
+	if s.lock.TryLock() {
+		s.lock.Unlock()
+		s.t.Error("read transaction opened before the key lock")
+	}
+	return s.TransactionalStorage.BeginReadOnlyTx(ctx)
+}
+
+func TestVersionedKV_ReadTakesKeyLockFirst(t *testing.T) {
+	for _, path := range []string{"data/foo", "subkeys/foo"} {
+		t.Run(path, func(t *testing.T) {
+			b, _ := getBackend(t)
+
+			phys, err := inmem.NewInmem(nil, logging.NewVaultLogger(log.Trace))
+			require.NoError(t, err)
+
+			storage := &lockCheckingStorage{
+				TransactionalStorage: logical.NewLogicalStorage(phys).(logical.TransactionalStorage),
+				t:                    t,
+				lock:                 locksutil.LockForKey(b.(*versionedKVBackend).locks, "foo"),
+			}
+
+			resp, err := b.HandleRequest(t.Context(), &logical.Request{
+				Operation: logical.CreateOperation,
+				Path:      "data/foo",
+				Storage:   storage,
+				Data:      map[string]any{"data": map[string]any{"bar": "baz"}},
+			})
+			require.NoError(t, err)
+			require.False(t, resp != nil && resp.IsError(), "write failed: %#v", resp)
+
+			resp, err = b.HandleRequest(t.Context(), &logical.Request{
+				Operation: logical.ReadOperation,
+				Path:      path,
+				Storage:   storage,
+			})
+			require.NoError(t, err)
+			require.False(t, resp != nil && resp.IsError(), "read failed: %#v", resp)
+			require.Positive(t, storage.reads)
+		})
 	}
 }

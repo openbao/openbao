@@ -842,7 +842,8 @@ func (b *backend) decrementTotalRevokedCertificatesCountNoReport() uint32 {
 }
 
 func resolvePathIssuer(path string, data *framework.FieldData) string {
-	if !strings.Contains(path, "/issuer/") && !strings.HasPrefix(path, "issuer/") {
+	prefix, value, suffix := framework.PathValueAfterSegment(path, "issuer")
+	if value == "" {
 		return path
 	}
 
@@ -850,14 +851,13 @@ func resolvePathIssuer(path string, data *framework.FieldData) string {
 		return path
 	}
 
-	original := data.Get(issuerRefParam).(string)
 	resolved := getIssuerRef(data)
-
-	return strings.Replace(path, "issuer/"+original, "issuer/"+resolved, 1)
+	return prefix + resolved + suffix
 }
 
 func resolvePathKey(path string, data *framework.FieldData) string {
-	if !strings.Contains(path, "/key/") && !strings.HasPrefix(path, "key/") {
+	prefix, value, suffix := framework.PathValueAfterSegment(path, "key")
+	if value == "" {
 		return path
 	}
 
@@ -865,10 +865,8 @@ func resolvePathKey(path string, data *framework.FieldData) string {
 		return path
 	}
 
-	original := data.Get(keyRefParam).(string)
 	resolved := getKeyRef(data)
-
-	return strings.Replace(path, "key/"+original, "key/"+resolved, 1)
+	return prefix + resolved + suffix
 }
 
 func (b *backend) resolvePathIssuerKey(ctx context.Context, req *logical.Request, data *framework.FieldData) (*logical.Response, error) {

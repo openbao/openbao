@@ -163,6 +163,10 @@ func (c *mySQLConnectionProducer) Connection(ctx context.Context) (any, error) {
 		return nil, fmt.Errorf("unable to parse connectionURL: %w", err)
 	}
 
+	// Disallow loading of local files unless explicitly registered. This prevents
+	// the connection string DSN parameter "allowAllFiles=true" from taking effect.
+	config.AllowAllFiles = false
+
 	// Set TLS config if configured
 	if c.tlsConfigName != "" {
 		config.TLSConfig = c.tlsConfigName

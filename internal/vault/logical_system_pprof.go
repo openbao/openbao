@@ -291,6 +291,11 @@ func (b *SystemBackend) handlePprofGoroutine(ctx context.Context, req *logical.R
 		return nil, err
 	}
 
+	debug := req.HTTPRequest.FormValue("debug")
+	if debug != "" && debug != "0" && debug != "1" {
+		return nil, logical.CodedError(http.StatusForbidden, "illegal debug parameter: only 0 and 1 are allowed")
+	}
+
 	pprof.Handler("goroutine").ServeHTTP(req.ResponseWriter, req.HTTPRequest)
 	return nil, nil
 }

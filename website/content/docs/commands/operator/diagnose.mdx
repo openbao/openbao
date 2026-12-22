@@ -134,17 +134,6 @@ the name and value is as expected.
 `Check Storage Access` will warn if any operation takes longer than 100ms, and error out if the
 entire check takes longer than 30s.
 
-#### Check service discovery / check consul service discovery TLS
-
-`Check Consul Service Discovery TLS` verifies TLS information included in the service discovery
- stanza if the storage type is consul. If a certificate chain is provided, Diagnose parses
- the root, intermediate, and leaf certificates, and checks each one for correctness.
-
-#### Check service discovery / check consul direct service discovery
-
-`Check Consul Direct Service Discovery` is a consul-specific check that ensures OpenBao
-is not accessing the consul server directly, but rather through a local agent.
-
 #### Create OpenBao server configuration seals
 
 `Create OpenBao Server Configuration Seals` creates seals from the OpenBao configuration

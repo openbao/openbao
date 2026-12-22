@@ -9,18 +9,18 @@ listener "tcp" {
     address = "127.0.0.1:443"
 }
 
-backend "consul" {
+backend "raft" {
     foo = "bar"
     advertise_addr = "foo"
 }
 
-ha_backend "consul" {
+ha_backend "raft" {
     bar = "baz"
     advertise_addr = "snafu"
     disable_clustering = "true"
 }
 
-service_registration "consul" {
+service_registration "kubernetes" {
     foo = "bar"
 }
 
@@ -34,10 +34,6 @@ telemetry {
     dogstatsd_tags = ["tag_1:val_1", "tag_2:val_2"]
     metrics_prefix = "myprefix"
     bad_value = "shouldn't be here"
-}
-
-sentinel {
-    additional_enabled_modules = []
 }
 
 max_lease_ttl = "10h"

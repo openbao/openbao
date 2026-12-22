@@ -8,7 +8,7 @@
     },
     "log_level": "info",
     "storage": {
-        "consul": {
+        "raft": {
             "address": "127.0.0.1:8500"
         }
     },

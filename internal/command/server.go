@@ -55,6 +55,7 @@ import (
 	"github.com/openbao/openbao/v2/internal/helper/testhelpers/teststorage"
 	"github.com/openbao/openbao/v2/internal/helper/useragent"
 	vaulthttp "github.com/openbao/openbao/v2/internal/http"
+	"github.com/openbao/openbao/v2/internal/kmip"
 	sr "github.com/openbao/openbao/v2/internal/serviceregistration"
 	"github.com/openbao/openbao/v2/internal/vault"
 	vaultseal "github.com/openbao/openbao/v2/internal/vault/seal"
@@ -546,6 +547,13 @@ func (c *ServerCommand) runRecoveryMode() int {
 		if err != nil {
 			c.UI.Error(fmt.Sprintf("Error initializing listener of type %s: %s", lnConfig.Type, err))
 			return 1
+		}
+
+		// KMIP is not served in recovery mode.
+		if lnConfig.Type == listenerTypeKMIP {
+			c.UI.Warn(fmt.Sprintf("KMIP listener %s is not served in recovery mode", lnConfig.Address))
+			_ = ln.Close()
+			continue
 		}
 
 		lns = append(lns, listenerutil.Listener{
@@ -1248,7 +1256,11 @@ func (c *ServerCommand) Run(args []string) int {
 		return 1
 	}
 
-	// Make sure we close all HTTP servers and listeners from this point on.
+	// Partition listeners by type http returns first then kmip
+	lns, kmiplns := partitionListeners(lns)
+	var kmipServers []*kmip.Server
+
+	// Make sure we close all HTTP & KMIP servers and listeners from this point on.
 	var servers []*http.Server
 	listenerCloseFunc := func() {
 		var errs error
@@ -1258,6 +1270,13 @@ func (c *ServerCommand) Run(args []string) int {
 		// Closing an HTTP server will close the underlying listener, so avoid
 		// double-closing it.
 		for _, ln := range lns[len(servers):] {
+			errs = errors.Join(errs, ln.Close())
+		}
+		// Closing Kmip servers & their listeners
+		for _, srv := range kmipServers {
+			errs = errors.Join(errs, srv.Shutdown())
+		}
+		for _, ln := range kmiplns {
 			errs = errors.Join(errs, ln.Close())
 		}
 		if errs != nil {
@@ -1390,6 +1409,8 @@ func (c *ServerCommand) Run(args []string) int {
 	if c.flagTestServerConfig {
 		return 0
 	}
+
+	kmipServers = startKmipServers(c, core, kmiplns)
 
 	if sealConfigError != nil {
 		init, err := core.InitializedLocally(context.Background())

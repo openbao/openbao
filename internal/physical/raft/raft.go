@@ -444,14 +444,14 @@ func (b *RaftBackend) parseTLSInfo(leaderInfo *LeaderJoinInfo) (*tls.Config, err
 	return tlsdebug.Inject(b.logger, tlsConfig), nil
 }
 
-// syncDirFunc is the directory fsync EnsurePath uses. Tests replace it to
-// record synced parents while still calling syncDir.
-var syncDirFunc = syncDir
-
 // EnsurePath is used to make sure a path exists. Each newly created
 // directory level is fsync'd into its parent so a power cut cannot drop
 // an intermediate name.
 func EnsurePath(path string, dir bool) error {
+	return ensurePath(path, dir, syncDir)
+}
+
+func ensurePath(path string, dir bool, syncFn func(string) error) error {
 	if !dir {
 		path = filepath.Dir(path)
 	}
@@ -479,7 +479,7 @@ func EnsurePath(path string, dir bool) error {
 		return err
 	}
 	for i := len(created) - 1; i >= 0; i-- {
-		if err := syncDirFunc(filepath.Dir(created[i])); err != nil {
+		if err := syncFn(filepath.Dir(created[i])); err != nil {
 			return err
 		}
 	}
@@ -506,9 +506,6 @@ func NewRaftBackend(conf map[string]string, logger log.Logger) (physical.Backend
 	// Ensure the top-level raft path exists so operators don't need to manually
 	// create it.
 	if err := EnsurePath(path, true); err != nil {
-		return nil, err
-	}
-	if err := syncDir(filepath.Dir(path)); err != nil {
 		return nil, err
 	}
 
@@ -586,9 +583,6 @@ func NewRaftBackend(conf map[string]string, logger log.Logger) (physical.Backend
 		// Create the base raft path.
 		path := filepath.Join(path, raftState)
 		if err := EnsurePath(path, true); err != nil {
-			return nil, err
-		}
-		if err := syncDir(filepath.Dir(path)); err != nil {
 			return nil, err
 		}
 
@@ -1226,7 +1220,7 @@ func (b *RaftBackend) SetupCluster(ctx context.Context, opts SetupOpts) error {
 			return fmt.Errorf("raft recovery failed: %w", err)
 		}
 
-		err = os.Remove(peersFile)
+		err = safeio.Remove(peersFile)
 		if err != nil {
 			return fmt.Errorf("raft recovery failed to delete peers.json; please delete manually: %w", err)
 		}

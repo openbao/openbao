@@ -87,11 +87,8 @@ func NewBoltSnapshotStore(base string, logger log.Logger, fsm *FSM) (*BoltSnapsh
 
 	// Ensure our path exists
 	path := filepath.Join(base, snapPath)
-	if err := os.MkdirAll(path, 0o700); err != nil && !os.IsExist(err) {
+	if err := EnsurePath(path, true); err != nil {
 		return nil, fmt.Errorf("snapshot path not accessible: %v", err)
-	}
-	if err := syncDir(filepath.Dir(path)); err != nil {
-		return nil, fmt.Errorf("snapshot path not synced: %v", err)
 	}
 
 	// Setup the store
@@ -328,7 +325,7 @@ func (s *BoltSnapshotSink) writeBoltDBFile() error {
 	s.logger.Info("creating new snapshot", "path", path)
 
 	// Make the directory
-	if err := os.MkdirAll(path, 0o700); err != nil {
+	if err := EnsurePath(path, true); err != nil {
 		s.logger.Error("failed to make snapshot directory", "error", err)
 		return err
 	}

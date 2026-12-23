@@ -107,11 +107,33 @@ normalization of `go-metrics` labels should be retained.
 
 ### Documentation
 Each OpenTelemetry metric will be documented in a list that serves as the
-authoritative reference for operators and contributors.
+authoritative reference for operators and contributors. Attributes will be
+documented additionally in a shared attribute reference.
 
-Additionally, attributes will be documented in a shared attribute reference.
+WIP: workflow
+Metric and attribute definitions will be maintained in YAML files. The
+OpenTelemetry metrics documentation will be generated from these definitions
+using [OpenTelemetry Weaver](https://github.com/open-telemetry/weaver/blob/main/docs/codegen.md).
+with a Jinja template.
 
-Example of a metric entry:
+```mermaid
+flowchart LR
+    subgraph def["YAML definitions"]
+        metrics["Metrics"]
+        attrs["Attributes"]
+    end
+
+    subgraph gen["OpenTelemetry Weaver"]
+        resolve["Resolve attribute references"]
+        template["Jinja template"]
+        resolve --> template
+    end
+
+    metrics --> resolve
+    attrs --> resolve
+    template --> doc["otel-metrics.mdx"]
+```
+Example of a generated metric entry:
 
 > #### openbao.route.operation.duration
 >
@@ -123,7 +145,7 @@ Example of a metric entry:
 >   - `openbao.request.operation` (Required)
 >   - [`openbao.mount.path`](#openbao-mount-path) (Opt-In)
 
-Example of an attribute entry:
+Example of a generated attribute entry:
 
 > #### openbao.mount.path \{#openbao-mount-path}
 >

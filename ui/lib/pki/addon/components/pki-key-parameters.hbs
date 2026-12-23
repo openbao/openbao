@@ -2,11 +2,7 @@
 {{#each @fields as |attr|}}
   {{#if (eq attr.name "keyBits")}}
     <div class="field" data-test-field="keyBits">
-      <FormFieldLabel
-        for={{attr.name}}
-        @label={{capitalize (or attr.options.label (humanize (dasherize attr.name)))}}
-        @subText={{attr.options.subText}}
-      />
+      <FormFieldLabel for={{attr.name}} @label={{attr-label attr}} @subText={{attr.options.subText}} />
       <div class="control is-expanded">
         <ToolTip @verticalPosition="above" @horizontalPosition="center" as |T|>
           <T.Trigger tabindex="-1">
@@ -20,7 +16,7 @@
               >
                 {{#if (and attr.options.noDefault (not @model.keyType))}}
                   <option value="">
-                    Select one
+                    {{t "pki.form.selectOne"}}
                   </option>
                 {{/if}}
                 {{#each this.keyBitOptions as |val|}}
@@ -34,7 +30,7 @@
           {{#unless @model.keyType}}
             <T.Content @defaultClass="tool-tip smaller-font">
               <div class="box">
-                Choose a key type before specifying bit length.
+                {{t "pki.form.keyTypeFirst"}}
               </div>
             </T.Content>
           {{/unless}}

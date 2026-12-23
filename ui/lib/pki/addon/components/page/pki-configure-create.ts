@@ -9,6 +9,7 @@ import { tracked } from '@glimmer/tracking';
 import type Store from '@ember-data/store';
 import type Router from '@ember/routing/router';
 import type FlashMessageService from 'vault/services/flash-messages';
+import type IntlService from 'ember-intl/services/intl';
 import type PkiActionModel from 'vault/models/pki/action';
 import type { Breadcrumb } from 'vault/vault/app-types';
 
@@ -29,31 +30,34 @@ export default class PkiConfigureCreate extends Component<Args> {
   @service declare readonly store: Store;
   @service declare readonly 'host-router': Router;
   @service declare readonly flashMessages: FlashMessageService;
+  @service declare readonly intl: IntlService;
 
-  @tracked title = 'Configure PKI';
+  @tracked title = '';
+
+  constructor(owner: unknown, args: Args) {
+    super(owner, args);
+    this.title = this.intl.t('pki.titles.configurePki');
+  }
 
   get configTypes() {
     return [
       {
         key: 'import',
         icon: 'download',
-        label: 'Import a CA',
-        description:
-          'Import CA information via a PEM file containing the CA certificate and any private keys, concatenated together, in any order.',
+        label: this.intl.t('pki.form.importCa'),
+        description: this.intl.t('pki.form.importCaDescription'),
       },
       {
         key: 'generate-root',
         icon: 'file-plus',
-        label: 'Generate root',
-        description:
-          'Generates a new self-signed CA certificate and private key. This generated root will sign its own CRL.',
+        label: this.intl.t('pki.form.generateRoot'),
+        description: this.intl.t('pki.form.generateRootDescription'),
       },
       {
         key: 'generate-csr',
         icon: 'files',
-        label: 'Generate intermediate CSR',
-        description:
-          'Generate a new CSR for signing, optionally generating a new private key. No new issuer is created by this call.',
+        label: this.intl.t('pki.form.generateIntermediateCsr'),
+        description: this.intl.t('pki.form.generateIntermediateCsrDescription'),
       },
     ];
   }

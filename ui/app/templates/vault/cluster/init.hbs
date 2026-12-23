@@ -2,7 +2,7 @@
   {{#if (and this.model.usingRaft (not this.prefersInit))}}
     <Page.header>
       <h1 class="title is-4">
-        Raft Storage
+        {{t "auth.raftStorage"}}
       </h1>
     </Page.header>
     <Page.content>
@@ -12,12 +12,11 @@
     <Page.header>
       {{#let (or this.keyData.recovery_keys this.keyData.keys) as |keyArray|}}
         <h1 class="title is-4">
-          OpenBao has been initialized!
+          {{t "auth.initialized"}}
           {{#if (eq keyArray.length 1)}}
-            Here is your key.
+            {{t "auth.keySingular"}}
           {{else}}
-            Here are your
-            {{pluralize keyArray.length "key"}}.
+            {{t "auth.keysProvidedCount" count=keyArray.length}}
           {{/if}}
         </h1>
       {{/let}}
@@ -27,24 +26,16 @@
         <div class="content">
           <p>
             {{#if this.keyData.recovery_keys}}
-              Please securely distribute the keys below. Certain privileged operations in OpenBao such as rotating the
-              barrier or generating a new root token will require you to provide at least
-              <strong class="has-text-danger">{{this.secret_threshold}}</strong>
-              of these keys to perform the operation.
+              {{t "auth.distributeRecoveryKeys" threshold=this.secret_threshold}}
             {{else}}
-              Please securely distribute the keys below. When the OpenBao is re-sealed, restarted, or stopped, you must
-              provide at least
-              <strong class="has-text-danger">{{this.secret_threshold}}</strong>
-              of these keys to unseal it again. OpenBao does not store the root key. Without at least
-              <strong class="has-text-danger">{{this.secret_threshold}}</strong>
-              keys, your OpenBao will remain permanently sealed.
+              {{t "auth.distributeUnsealKeys" threshold=this.secret_threshold}}
             {{/if}}
           </p>
         </div>
         <div class="message is-list is-highlight">
           <div class="message-body">
             <h4 class="title is-7 is-marginless">
-              Initial root token
+              {{t "auth.initialRootToken"}}
             </h4>
             <MaskedInput
               @class="is-highlight has-label"
@@ -61,8 +52,7 @@
           <div data-test-key-box class="message is-list">
             <div class="message-body">
               <h4 class="title is-7 is-marginless">
-                Key
-                {{add index 1}}
+                {{t "auth.keyNumber" number=(add index 1)}}
               </h4>
               <MaskedInput @class="has-label" @displayOnly={{true}} @value={{key}} @allowCopy={{true}} />
             </div>
@@ -74,7 +64,7 @@
           {{#if (and this.model.sealed (not this.keyData.recovery_keys))}}
             <div data-test-advance-button class="control">
               <LinkTo @route="vault.cluster.unseal" @model={{this.model.name}} class="button is-primary">
-                Continue to Unseal
+                {{t "auth.continueUnseal"}}
               </LinkTo>
             </div>
           {{else}}
@@ -85,7 +75,7 @@
                 @disabled={{this.model.sealed}}
                 class={{concat (if this.model.sealed "is-loading " "") "button is-primary"}}
               >
-                Continue to Authenticate
+                {{t "auth.continueAuthenticate"}}
               </LinkTo>
             </div>
           {{/if}}
@@ -97,7 +87,7 @@
             @stringify={{true}}
           >
             <Icon @name="download" />
-            Download keys
+            {{t "auth.downloadKeys"}}
           </DownloadButton>
         </div>
       </div>
@@ -105,7 +95,7 @@
   {{else}}
     <Page.header>
       <h1 class="title h5">
-        Let's set up the initial set of root keys that you’ll need in case of an emergency
+        {{t "auth.setupRootKeys"}}
       </h1>
     </Page.header>
     <Page.content>
@@ -114,7 +104,7 @@
           <MessageError @errors={{this.errors}} />
           <div class="field">
             <label for="key-shares" class="is-label">
-              Key shares
+              {{t "auth.keyShares"}}
             </label>
             <div class="control">
               <Input
@@ -131,12 +121,12 @@
               />
             </div>
             <p class="help has-text-grey">
-              The number of key shares to split the root key into
+              {{t "auth.numberOfKeyShares"}}
             </p>
           </div>
           <div class="field">
             <label for="key-threshold" class="is-label">
-              Key threshold
+              {{t "auth.keyThreshold"}}
             </label>
             <div class="control">
               <Input
@@ -153,35 +143,35 @@
               />
             </div>
             <p class="help has-text-grey">
-              The number of key shares required to reconstruct the root key
+              {{t "auth.requiredKeyShares"}}
             </p>
           </div>
           <ToggleButton
             @isOpen={{this.use_pgp}}
-            @openLabel="Encrypt output with PGP"
-            @closedLabel="Encrypt output with PGP"
+            @openLabel="{{t 'auth.encryptWithPgp'}}"
+            @closedLabel="{{t 'auth.encryptWithPgp'}}"
             @onClick={{fn (mut this.use_pgp)}}
             class="is-block"
           />
           {{#if this.use_pgp}}
             <div class="box init-box">
               <p class="help has-text-grey">
-                The output unseal keys will be encrypted and hex-encoded, in order, with the given public keys.
+                {{t "auth.pgpUnsealHelp"}}
               </p>
               <PgpList @listLength={{this.secret_shares}} @onDataUpdate={{this.setKeys}} />
             </div>
           {{/if}}
           <ToggleButton
             @isOpen={{this.use_pgp_for_root}}
-            @openLabel="Encrypt root token with PGP"
-            @closedLabel="Encrypt root token with PGP"
+            @openLabel="{{t 'auth.encryptRootWithPgp'}}"
+            @closedLabel="{{t 'auth.encryptRootWithPgp'}}"
             @onClick={{fn (mut this.use_pgp_for_root)}}
             class="is-block"
           />
           {{#if this.use_pgp_for_root}}
             <div class="box init-box">
               <p class="help has-text-grey">
-                The root unseal key will be encrypted and hex-encoded with the given public key.
+                {{t "auth.pgpRootHelp"}}
               </p>
               <PgpList @listLength={{1}} @onDataUpdate={{this.setRootKey}} />
             </div>
@@ -194,7 +184,7 @@
             class="button is-primary {{if this.loading 'is-loading'}}"
             disabled={{this.loading}}
           >
-            Initialize
+            {{t "auth.initialize"}}
           </button>
           <div class="init-illustration">
             {{svg-jar "initialize"}}

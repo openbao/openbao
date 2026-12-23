@@ -1,12 +1,10 @@
 <WizardSection
   @headerText="Azure"
   @headerIcon="azure-color"
-  @docText="Docs: Azure Secrets"
+  @docText={{t "engines.wizard.docs" name=(t "engines.wizard.docsName.azure")}}
   @docPath="/docs/secrets/azure/index.html"
 >
   <p>
-    The Azure Secrets Engine dynamically generates Azure service principals and role assignments. OpenBao roles can be mapped
-    to one or more Azure roles, providing a simple, flexible way to manage the permissions granted to generated service
-    principals.
+    {{t "engines.wizard.azure"}}
   </p>
 </WizardSection>

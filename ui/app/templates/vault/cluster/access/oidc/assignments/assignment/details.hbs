@@ -1,11 +1,11 @@
 <PageHeader as |p|>
   <p.top>
-    <nav class="breadcrumb" aria-label="breadcrumbs">
+    <nav class="breadcrumb" aria-label={{t "common.breadcrumbsAria"}}>
       <ul>
         <li>
           <span class="sep">&#x0002f;</span>
           <LinkTo @route="vault.cluster.access.oidc.assignments">
-            Assignments
+            {{t "oidc.page.tabs.assignments"}}
           </LinkTo>
         </li>
       </ul>
@@ -19,14 +19,14 @@
 </PageHeader>
 
 <div class="tabs-container box is-sideless is-fullwidth is-paddingless is-marginless">
-  <nav class="tabs" aria-label="tabs">
+  <nav class="tabs" aria-label={{t "common.tabsAria"}}>
     <ul>
       <LinkTo
         @route="vault.cluster.access.oidc.assignments.assignment.details"
         @model={{@model}}
         data-test-oidc-assignment-details
       >
-        Details
+        {{t "oidc.details"}}
       </LinkTo>
     </ul>
   </nav>
@@ -38,12 +38,12 @@
       <ConfirmAction
         @buttonClasses="toolbar-link"
         @onConfirmAction={{this.delete}}
-        @confirmTitle="Delete assignment?"
-        @confirmMessage="This assignment will be permanently deleted. You will not be able to recover it."
-        @confirmButtonText="Delete"
+        @confirmTitle={{t "oidc.deleteAssignment"}}
+        @confirmMessage={{t "oidc.confirm.deleteAssignmentMessage"}}
+        @confirmButtonText={{t "common.delete"}}
         data-test-oidc-assignment-delete
       >
-        Delete assignment
+        {{t "oidc.buttons.deleteAssignment"}}
       </ConfirmAction>
       <div class="toolbar-separator"></div>
     {{/if}}
@@ -53,16 +53,16 @@
         @model={{@model.name}}
         data-test-oidc-assignment-edit
       >
-        Edit assignment
+        {{t "oidc.titles.editAssignment"}}
       </ToolbarLink>
     {{/if}}
   </ToolbarActions>
 </Toolbar>
 
 <div class="box is-fullwidth is-sideless is-paddingless is-marginless">
-  <InfoTableRow @label="Name" @value={{@model.name}} />
+  <InfoTableRow @label={{t "oidc.fields.name"}} @value={{@model.name}} />
   <InfoTableRow
-    @label="Entities"
+    @label={{t "oidc.fields.entities"}}
     @type="array"
     @value={{@model.entityIds}}
     @model={{@model}}
@@ -74,7 +74,7 @@
     @toggleViewAll={{true}}
   />
   <InfoTableRow
-    @label="Groups"
+    @label={{t "oidc.fields.groups"}}
     @type="array"
     @value={{@model.groupIds}}
     @model={{@model}}

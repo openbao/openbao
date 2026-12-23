@@ -4,7 +4,7 @@
   </p.top>
   <p.levelLeft>
     <h1 class="title is-3">
-      {{if @model.isNew "Create role" "Edit role"}}
+      {{if @model.isNew (t "engines.kubernetesUi.createRole") (t "engines.kubernetesUi.editRole")}}
     </h1>
   </p.levelLeft>
 </PageHeader>
@@ -12,8 +12,7 @@
 <hr class="is-marginless has-background-gray-200" />
 
 <p class="has-top-margin-m">
-  A role in OpenBao dictates what will be generated for Kubernetes and what kind of rules will be used to do so. It is not a
-  Kubernetes role.
+  {{t "engines.kubernetesUi.roleIntro"}}
 </p>
 
 <div class="is-flex-row has-top-margin-s">
@@ -32,7 +31,7 @@
 
 <div class="has-top-margin-xl has-bottom-margin-l">
   <h2 class="title is-4">
-    Role options
+    {{t "engines.kubernetesUi.roleOptions"}}
   </h2>
   <hr class="is-marginless has-background-gray-200" />
 </div>
@@ -51,22 +50,26 @@
       <ToggleButton
         data-test-field="annotations"
         @isOpen={{this.showAnnotations}}
-        @openLabel="Hide annotations and labels"
-        @closedLabel="Annotations and labels"
+        @openLabel={{t "engines.kubernetesUi.hideAnnotationsAndLabels"}}
+        @closedLabel={{t "engines.kubernetesUi.annotationsAndLabels"}}
         @onClick={{fn (mut this.showAnnotations)}}
       />
       {{#if this.showAnnotations}}
         <div class="box" data-test-annotations>
           {{#each this.extraFields as |field|}}
             <div class={{if (eq field.type "labels") "has-top-margin-xl"}}>
-              <h2 class="title is-4">Extra {{field.type}}</h2>
+              <h2 class="title is-4">{{t field.titleKey}}</h2>
               <p>
-                {{field.description}}
-                See
+                {{t field.descriptionKey}}
                 <ExternalLink @href="https://kubernetes.io/docs/concepts/overview/working-with-objects/{{field.type}}/">
-                  Kubernetes
-                  {{singularize field.type}}
-                  documentation here
+                  {{t
+                    "engines.kubernetesUi.kubernetesDocumentation"
+                    type=(if
+                      (eq field.type "labels")
+                      (t "engines.kubernetesUi.labelsLabel")
+                      (t "engines.kubernetesUi.annotationsLabel")
+                    )
+                  }}
                 </ExternalLink>.
               </p>
               <KvObjectEditor
@@ -85,12 +88,12 @@
     {{#if (eq @model.generationPreference "full")}}
       <div class="has-top-margin-m has-bottom-margin-l" data-test-generated-role-rules>
         <h2 class="title is-4">
-          Generated role rules
+          {{t "engines.kubernetesUi.generatedRoleRules"}}
         </h2>
         <FormFieldLabel
           for="templates"
-          @label="Role rules template"
-          @subText="Start with a template for role rules based on your use case"
+          @label={{t "engines.roleRulesTemplate"}}
+          @subText={{t "engines.kubernetesUi.roleRulesTemplateSubText"}}
         />
         <div class="select is-fullwidth">
           <select id="templates" data-test-select-template {{on "change" this.selectTemplate}}>
@@ -105,14 +108,14 @@
           <JsonEditor
             class="has-top-margin-l"
             data-test-rules
-            @title="Role rules"
+            @title={{t "engines.kubernetesUi.roleRulesTitle"}}
             @value={{template.rules}}
             @mode="ruby"
             @valueUpdated={{fn (mut template.rules)}}
             @helpText={{sanitized-html this.roleRulesHelpText}}
           >
             <button type="button" class="toolbar-link" {{on "click" this.resetRoleRules}} data-test-restore-example>
-              Restore example
+              {{t "engines.kubernetesUi.restoreExample"}}
               <Icon @name="reload" />
             </button>
           </JsonEditor>
@@ -128,8 +131,8 @@
 {{else}}
   <EmptyState
     class="is-shadowless"
-    @title="Choose an option above"
-    @message="To configure a OpenBao role, choose what should be generated in Kubernetes by OpenBao."
+    @title={{t "engines.kubernetesUi.chooseOptionTitle"}}
+    @message={{t "engines.kubernetesUi.chooseOptionMessage"}}
   />
 {{/if}}
 
@@ -143,9 +146,9 @@
     disabled={{or (not @model.generationPreference) this.save.isRunning}}
     data-test-save
   >
-    Save
+    {{t "common.save"}}
   </button>
   <button type="button" class="button has-left-margin-s" data-test-cancel {{on "click" this.cancel}}>
-    Back
+    {{t "common.back"}}
   </button>
 </div>

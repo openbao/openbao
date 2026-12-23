@@ -27,6 +27,7 @@ import { task } from 'ember-concurrency';
 export default class OidcKeyForm extends Component {
   @service store;
   @service flashMessages;
+  @service intl;
   @tracked errorBanner;
   @tracked invalidFormAlert;
   @tracked modelValidations;
@@ -80,15 +81,18 @@ export default class OidcKeyForm extends Component {
         if (Number(verificationTtl) === 0) this.args.model.verificationTtl = '24h';
         yield this.args.model.save();
         this.flashMessages.success(
-          `Successfully ${isNew ? 'created' : 'updated'} the key
-          ${name}.`
+          this.intl.t('oidc.saveSuccess', {
+            action: this.intl.t(`oidc.actions.key.${isNew ? 'created' : 'updated'}`),
+            entity: this.intl.t('oidc.entities.key'),
+            name,
+          })
         );
         this.args.onSave();
       }
     } catch (error) {
       const message = error.errors ? error.errors.join('. ') : error.message;
       this.errorBanner = message;
-      this.invalidFormAlert = 'There was an error submitting this form.';
+      this.invalidFormAlert = this.intl.t('oidc.messages.submitError');
     }
   }
 }

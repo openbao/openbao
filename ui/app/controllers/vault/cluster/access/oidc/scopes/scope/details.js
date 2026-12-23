@@ -11,12 +11,13 @@ import transitionToSafe from 'vault/utils/transition-to-safe';
 export default class OidcScopeDetailsController extends Controller {
   @service router;
   @service flashMessages;
+  @service intl;
 
   @action
   async delete() {
     try {
       await this.model.destroyRecord();
-      this.flashMessages.success('Scope deleted successfully');
+      this.flashMessages.success(this.intl.t('oidc.scopeDeleted'));
       transitionToSafe(this.router, 'vault.cluster.access.oidc.scopes');
     } catch (error) {
       this.model.rollbackAttributes();

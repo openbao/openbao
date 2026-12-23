@@ -11,6 +11,7 @@ import { tracked } from '@glimmer/tracking';
 import { waitFor } from '@ember/test-waiters';
 import errorMessage from 'vault/utils/error-message';
 import type FlashMessageService from 'vault/services/flash-messages';
+import type IntlService from 'ember-intl/services/intl';
 import type PkiActionModel from 'vault/models/pki/action';
 
 /**
@@ -43,6 +44,7 @@ interface Args {
 
 export default class PkiImportPemBundle extends Component<Args> {
   @service declare readonly flashMessages: FlashMessageService;
+  @service declare readonly intl: IntlService;
 
   @tracked errorBanner = '';
 
@@ -78,12 +80,12 @@ export default class PkiImportPemBundle extends Component<Args> {
     event.preventDefault();
     this.errorBanner = '';
     if (!this.args.model.pemBundle) {
-      this.errorBanner = 'please upload your PEM bundle';
+      this.errorBanner = this.intl.t('pki.errors.uploadPemBundle');
       return;
     }
     try {
       yield this.args.model.save({ adapterOptions: this.args.adapterOptions });
-      this.flashMessages.success('Successfully imported data.');
+      this.flashMessages.success(this.intl.t('pki.imported'));
       // This component shows the results, but call `onSave` for any side effects on parent
       if (this.args.onSave) {
         this.args.onSave();

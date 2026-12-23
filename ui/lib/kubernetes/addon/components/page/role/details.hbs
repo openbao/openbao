@@ -13,7 +13,7 @@
   <ToolbarActions>
     {{#if @model.canDelete}}
       <ConfirmAction @buttonClasses="toolbar-link" @onConfirmAction={{this.delete}} data-test-delete>
-        Delete role
+        {{t "engines.kubernetesUi.roles.delete"}}
       </ConfirmAction>
       <div class="toolbar-separator"></div>
     {{/if}}
@@ -23,12 +23,12 @@
         @models={{array (current-mount-path) @model.name}}
         data-test-generate-credentials
       >
-        Generate credentials
+        {{t "engines.generateCredentials"}}
       </ToolbarLink>
     {{/if}}
     {{#if @model.canEdit}}
       <ToolbarLink @route="roles.role.edit" @models={{array (current-mount-path) @model.name}} data-test-edit>
-        Edit role
+        {{t "engines.kubernetesUi.editRole"}}
       </ToolbarLink>
     {{/if}}
   </ToolbarActions>
@@ -46,9 +46,9 @@
 
 {{#if @model.generatedRoleRules}}
   <div class="has-top-margin-xl" data-test-generated-role-rules>
-    <h2 class="title is-4">Generated role rules</h2>
+    <h2 class="title is-4">{{t "engines.kubernetesUi.generatedRoleRules"}}</h2>
     <JsonEditor
-      @title="Role rules"
+      @title={{t "engines.kubernetesUi.roleRulesTitle"}}
       @value={{@model.generatedRoleRules}}
       @mode="ruby"
       @readOnly={{true}}

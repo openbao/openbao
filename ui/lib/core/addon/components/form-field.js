@@ -4,6 +4,7 @@
  */
 
 import Component from '@glimmer/component';
+import { service } from '@ember/service';
 import { tracked } from '@glimmer/tracking';
 import { action } from '@ember/object';
 import { capitalize } from 'vault/helpers/capitalize';
@@ -48,6 +49,7 @@ import { assert } from '@ember/debug';
  */
 
 export default class FormFieldComponent extends Component {
+  @service intl;
   emptyData = '{\n}';
   shouldHideLabel = [
     'boolean',
@@ -100,6 +102,10 @@ export default class FormFieldComponent extends Component {
       return label;
     }
     if (this.args.attr.name) {
+      const key = `common.fields.${dasherize([this.args.attr.name])}`;
+      if (this.intl.exists(key)) {
+        return this.intl.t(key);
+      }
       return capitalize([humanize([dasherize([this.args.attr.name])])]);
     }
     return '';

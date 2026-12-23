@@ -14,5 +14,5 @@
     </div>
   </div>
 {{else}}
-  <EmptyState @title="No metadata associated with {{@model.name}} yet" />
+  <EmptyState @title={{t "identity.empty.aliasMetadata" name=@model.name}} />
 {{/each-in}}

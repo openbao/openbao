@@ -5,12 +5,7 @@
     </p>
   {{else}}
     <p class="namespace-reminder">
-      This
-      {{@noun}}
-      will be
-      {{this.modeVerb}}
-      in the
-      <span class="tag">{{this.namespace.path}}/</span>namespace.
+      {{t "common.namespaceReminder" noun=@noun verb=this.modeVerb namespace=this.namespace.path}}
     </p>
   {{/if}}
 {{/if}}

@@ -7,57 +7,56 @@ import Model, { attr } from '@ember-data/model';
 
 export default class MountConfigModel extends Model {
   @attr({
-    label: 'Default Lease TTL',
+    labelKey: 'access.mount.config.defaultLeaseTtl',
     editType: 'ttl',
   })
   defaultLeaseTtl;
 
   @attr({
-    label: 'Max Lease TTL',
+    labelKey: 'access.mount.config.maxLeaseTtl',
     editType: 'ttl',
   })
   maxLeaseTtl;
 
   @attr({
-    label: 'Request keys excluded from HMACing in audit',
+    labelKey: 'access.mount.config.auditRequestKeys',
     editType: 'stringArray',
-    helpText: "Keys that will not be HMAC'd by audit devices in the request data object.",
+    helpTextKey: 'access.mount.config.auditRequestKeysHelp',
   })
   auditNonHmacRequestKeys;
 
   @attr({
-    label: 'Response keys excluded from HMACing in audit',
+    labelKey: 'access.mount.config.auditResponseKeys',
     editType: 'stringArray',
-    helpText: "Keys that will not be HMAC'd by audit devices in the response data object.",
+    helpTextKey: 'access.mount.config.auditResponseKeysHelp',
   })
   auditNonHmacResponseKeys;
 
   @attr('string', {
     editType: 'boolean',
-    label: 'List method when unauthenticated',
+    labelKey: 'access.mount.config.listingVisibility',
     trueValue: 'unauth',
     falseValue: 'hidden',
   })
   listingVisibility;
 
   @attr({
-    label: 'Allowed passthrough request headers',
-    helpText: 'Headers to allow and pass from the request to the backend',
+    labelKey: 'access.mount.config.passthroughHeaders',
+    helpTextKey: 'access.mount.config.passthroughHeadersHelp',
     editType: 'stringArray',
   })
   passthroughRequestHeaders;
 
   @attr({
-    label: 'Allowed response headers',
-    helpText: 'Headers to allow, allowing a plugin to include them in the response.',
+    labelKey: 'access.mount.config.responseHeaders',
+    helpTextKey: 'access.mount.config.responseHeadersHelp',
     editType: 'stringArray',
   })
   allowedResponseHeaders;
 
   @attr('string', {
-    label: 'Token Type',
-    helpText:
-      'The type of token that should be generated via this role. For `default-service` and `default-batch` service and batch tokens will be issued respectively, unless the auth method explicitly requests a different type.',
+    labelKey: 'access.mount.config.tokenType',
+    helpTextKey: 'access.mount.config.tokenTypeHelp',
     possibleValues: ['default-service', 'default-batch', 'batch', 'service'],
     noDefault: true,
   })

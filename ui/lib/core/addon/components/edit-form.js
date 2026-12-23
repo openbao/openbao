@@ -14,14 +14,12 @@ import { waitFor } from '@ember/test-waiters';
 export default Component.extend({
   layout,
   flashMessages: service(),
+  intl: service(),
 
   // public API
   model: null,
-  successMessage: 'Saved!',
-  deleteSuccessMessage: 'Deleted!',
-  deleteButtonText: 'Delete',
-  saveButtonText: 'Save',
-  cancelButtonText: 'Cancel',
+  successMessage: null,
+  deleteSuccessMessage: null,
   cancelLink: null,
   flashEnabled: true,
   includeBox: true,
@@ -53,7 +51,8 @@ export default Component.extend({
         return;
       }
       if (this.flashEnabled) {
-        this.flashMessages.success(this.get(messageKey));
+        const fallbackKey = method === 'save' ? 'common.saved' : 'common.deleted';
+        this.flashMessages.success(this.get(messageKey) || this.intl.t(fallbackKey));
       }
       if (this.callOnSaveAfterRender) {
         next(() => {

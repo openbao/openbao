@@ -33,8 +33,10 @@
 import Component from '@glimmer/component';
 import { tracked } from '@glimmer/tracking';
 import { action } from '@ember/object';
+import { inject as service } from '@ember/service';
 
 export default class RegexValidator extends Component {
+  @service intl;
   @tracked testValue = '';
   @tracked showTestValue = false;
 
@@ -44,7 +46,7 @@ export default class RegexValidator extends Component {
   }
 
   get testInputLabel() {
-    return this.args.testInputLabel || 'Test string';
+    return this.args.testInputLabel || this.intl.t('common.testString');
   }
   get regex() {
     return new RegExp(this.args.value, 'g');

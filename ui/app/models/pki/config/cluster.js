@@ -19,15 +19,13 @@ export default class PkiConfigClusterModel extends Model {
   }
 
   @attr('string', {
-    label: "Mount's API path",
-    subText:
-      "Specifies the path to this performance replication cluster's API mount path, including any namespaces as path components. This address is used for the ACME directories, which must be served over a TLS-enabled listener.",
+    labelKey: 'pki.fields.mountApiPath',
+    subTextKey: 'pki.subText.clusterPath',
   })
   path;
   @attr('string', {
-    label: 'AIA path',
-    subText:
-      "Specifies the path to this performance replication cluster's AIA distribution point; may refer to an external, non-OpenBao responder.",
+    labelKey: 'pki.fields.aiaPath',
+    subTextKey: 'pki.subText.aiaPath',
   })
   aiaPath;
 

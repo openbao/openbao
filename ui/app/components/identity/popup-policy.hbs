@@ -3,23 +3,22 @@
     <ul class="menu-list">
       <li class="action">
         <LinkTo @route="vault.cluster.policy.show" @models={{array "acl" this.policyName}}>
-          View Policy
+          {{t "identity.popups.viewPolicy"}}
         </LinkTo>
       </li>
       <li class="action">
         <LinkTo @route="vault.cluster.policy.edit" @models={{array "acl" this.policyName}}>
-          Edit Policy
+          {{t "identity.popups.editPolicy"}}
         </LinkTo>
       </li>
       <li class="action">
         <ConfirmAction
           @buttonClasses="link is-destroy"
-          @confirmButtonText="Remove"
-          @confirmMessage="This policy may affect permissions to access OpenBao data."
+          @confirmButtonText={{t "common.remove"}}
+          @confirmMessage={{t "identity.popups.removePolicyMessage"}}
           @onConfirmAction={{action "performTransaction" this.model this.policyName}}
         >
-          Remove from
-          {{this.model.identityType}}
+          {{t "identity.popups.removePolicy" type=(t (concat "identity.types." this.model.identityType ".genitive"))}}
         </ConfirmAction>
       </li>
     </ul>

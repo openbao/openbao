@@ -15,7 +15,11 @@
       >
         <Icon @name="user" class="has-text-grey-light is-pulled-left" />
         <div class="role-item-details">
-          <span class="is-underline">{{if (eq @item.id " ") "(self)" (or @item.keyWithoutParent @item.id)}}</span>
+          <span class="is-underline">{{if
+              (eq @item.id " ")
+              (t "engines.sshUi.self")
+              (or @item.keyWithoutParent @item.id)
+            }}</span>
           <span class="tag has-text-grey-dark">{{this.keyTypeValue}}</span>
         </div>
       </LinkTo>
@@ -27,21 +31,21 @@
             {{#if @item.canEdit}}
               <li class="action">
                 <SecretLink @mode="show" @secret={{@item.id}} class="has-text-black has-text-weight-semibold">
-                  Edit connection
+                  {{t "engines.editConnection"}}
                 </SecretLink>
               </li>
             {{/if}}
             {{#if @item.canEditRole}}
               <li class="action">
                 <SecretLink @mode="edit" @secret={{concat "role/" @item.id}} class="has-text-black has-text-weight-semibold">
-                  Edit Role
+                  {{t "engines.editRole"}}
                 </SecretLink>
               </li>
             {{/if}}
             {{#if @item.canReset}}
               <li class="action">
                 <button type="button" class="link" {{on "click" (fn this.resetConnection @item.id)}}>
-                  Reset connection
+                  {{t "engines.resetConnectionAction"}}
                 </button>
               </li>
             {{/if}}
@@ -52,7 +56,7 @@
                   @model={{@item.id}}
                   @query={{hash roleType=this.keyTypeValue}}
                 >
-                  Generate credentials
+                  {{t "engines.generateCredentials"}}
                 </LinkTo>
               </li>
             {{else if (and (eq @item.type "static") @item.canGetCredentials)}}
@@ -62,21 +66,21 @@
                   @model={{@item.id}}
                   @query={{hash roleType=this.keyTypeValue}}
                 >
-                  Get credentials
+                  {{t "engines.getCredentials"}}
                 </LinkTo>
               </li>
             {{/if}}
             {{#if (and @item.canRotateRoleCredentials (eq this.keyTypeValue "static"))}}
               <li class="action">
                 <button type="button" class="link" {{on "click" (fn this.rotateRoleCred @item.id)}}>
-                  Rotate credentials
+                  {{t "engines.rotateCredentials"}}
                 </button>
               </li>
             {{/if}}
             {{#if @item.canRotateRoot}}
               <li class="action">
                 <button type="button" class="link" {{on "click" (fn this.rotateRootCred @item.id)}}>
-                  Rotate root credentials
+                  {{t "engines.rotateRootCredentials"}}
                 </button>
               </li>
             {{/if}}

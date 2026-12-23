@@ -4,6 +4,7 @@
  */
 
 import Component from '@glimmer/component';
+import { inject as service } from '@ember/service';
 
 /**
  * @module ToggleButton
@@ -27,10 +28,12 @@ import Component from '@glimmer/component';
  * @param {string} [closedLabel="More options"] - The message to display when the toggle is closed.
  */
 export default class ToggleButtonComponent extends Component {
+  @service intl;
+
   get openLabel() {
-    return this.args.openLabel || 'Hide options';
+    return this.args.openLabel || this.intl.t('common.hideOptions');
   }
   get closedLabel() {
-    return this.args.closedLabel || 'More options';
+    return this.args.closedLabel || this.intl.t('common.moreOptions');
   }
 }

@@ -10,14 +10,14 @@ import fieldToAttrs, { expandAttributeMeta } from 'vault/utils/field-to-attrs';
 import apiPath from 'vault/utils/api-path';
 import { capability } from 'vault/lib/capabilities';
 import { withModelValidations } from 'vault/decorators/model-validations';
+import { translateModelFields, translateModelFieldGroups } from 'vault/utils/translate-model-fields';
 
 const validations = {
   path: [
-    { type: 'presence', message: "Path can't be blank." },
+    { type: 'presence', message: (model) => model.intl.t('engines.secretEngine.pathRequired') },
     {
       type: 'containsWhiteSpace',
-      message:
-        "Path contains whitespace. If this is desired, you'll need to encode it with %20 in API requests.",
+      message: (model) => model.intl.t('engines.secretEngine.pathWhitespace'),
       level: 'warn',
     },
   ],
@@ -29,12 +29,22 @@ const validations = {
 class AuthMethodModel extends Model {}
 export default class ModelExport extends AuthMethodModel {
   @service store;
+  @service intl;
 
   @belongsTo('mount-config', { async: false, inverse: null }) config; // one-to-none that replaces former fragment
-  @attr('string') path;
-  @attr('string') accessor;
+  @attr('string', {
+    labelKey: 'access.authMethod.path',
+  })
+  path;
+  @attr('string', {
+    labelKey: 'access.authMethod.accessor',
+  })
+  accessor;
   @attr('string') name;
-  @attr('string') type;
+  @attr('string', {
+    labelKey: 'access.authMethod.type',
+  })
+  type;
   // namespaces introduced types with a `ns_` prefix for built-in engines
   // so we need to strip that to normalize the type
   get methodType() {
@@ -46,16 +56,16 @@ export default class ModelExport extends AuthMethodModel {
   }
   @attr('string', {
     editType: 'textarea',
+    labelKey: 'access.authMethod.description',
   })
   description;
   @attr('boolean', {
-    helpText:
-      'When Replication is enabled, a local mount will not be replicated across clusters. This can only be specified at mount time.',
+    labelKey: 'access.authMethod.local',
+    helpTextKey: 'access.authMethod.localHelp',
   })
   local;
   @attr('boolean', {
-    helpText:
-      'When enabled - if a seal supporting seal wrapping is specified in the configuration, all critical security parameters (CSPs) in this backend will be seal wrapped. (For K/V mounts, all values will be seal wrapped.) This can only be specified at mount time.',
+    helpTextKey: 'access.authMethod.sealWrapHelp',
   })
   sealWrap;
 
@@ -65,7 +75,7 @@ export default class ModelExport extends AuthMethodModel {
     return `auth/${this.path}`;
   }
   get localDisplay() {
-    return this.local ? 'local' : 'replicated';
+    return this.local ? this.intl.t('access.authMethod.local') : this.intl.t('access.authMethod.replicated');
   }
 
   get tuneAttrs() {
@@ -83,7 +93,7 @@ export default class ModelExport extends AuthMethodModel {
         'config.{listingVisibility,defaultLeaseTtl,maxLeaseTtl,tokenType,auditNonHmacRequestKeys,auditNonHmacResponseKeys,passthroughRequestHeaders}',
       ];
     }
-    return expandAttributeMeta(this, tuneAttrs);
+    return translateModelFields(expandAttributeMeta(this, tuneAttrs), this.intl);
   }
 
   get formFields() {
@@ -114,11 +124,11 @@ export default class ModelExport extends AuthMethodModel {
   }
 
   get attrs() {
-    return expandAttributeMeta(this, this.formFields);
+    return translateModelFields(expandAttributeMeta(this, this.formFields), this.intl);
   }
 
   get fieldGroups() {
-    return fieldToAttrs(this, this.formFieldGroups);
+    return translateModelFieldGroups(fieldToAttrs(this, this.formFieldGroups), this.intl);
   }
   // These currently use proxies, so we need to use .get instead
   // of direct property access, and the paths can sometimes

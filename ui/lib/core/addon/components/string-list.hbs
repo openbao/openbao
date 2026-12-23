@@ -40,7 +40,7 @@
             data-test-string-list-button="add"
             {{on "click" this.addInput}}
           >
-            Add
+            {{t "common.add"}}
           </button>
         {{else}}
           <button
@@ -59,10 +59,6 @@
     </div>
   {{/each}}
   {{#if this.indicesWithComma}}
-    <AlertInline
-      @type="warning"
-      @message="Input contains a comma. Please separate values into individual rows."
-      @isMarginless={{true}}
-    />
+    <AlertInline @type="warning" @message={{t "common.inputContainsComma"}} @isMarginless={{true}} />
   {{/if}}
 </div>

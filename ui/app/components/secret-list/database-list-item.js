@@ -24,6 +24,7 @@ export default class DatabaseListItem extends Component {
   @tracked roleType = '';
   @service store;
   @service flashMessages;
+  @service intl;
 
   get keyTypeValue() {
     const item = this.args.item;
@@ -44,7 +45,7 @@ export default class DatabaseListItem extends Component {
     adapter
       .resetConnection(backend, id)
       .then(() => {
-        this.flashMessages.success(`Success: ${id} connection was reset`);
+        this.flashMessages.success(this.intl.t('engines.connectionReset', { id }));
       })
       .catch((e) => {
         this.flashMessages.danger(e.errors);
@@ -57,7 +58,7 @@ export default class DatabaseListItem extends Component {
     adapter
       .rotateRootCredentials(backend, id)
       .then(() => {
-        this.flashMessages.success(`Success: ${id} connection was rotated`);
+        this.flashMessages.success(this.intl.t('engines.connectionRotated', { id }));
       })
       .catch((e) => {
         this.flashMessages.danger(e.errors);
@@ -70,7 +71,7 @@ export default class DatabaseListItem extends Component {
     adapter
       .rotateRoleCredentials(backend, id)
       .then(() => {
-        this.flashMessages.success(`Success: Credentials for ${id} role were rotated`);
+        this.flashMessages.success(this.intl.t('engines.credentialsRotated', { id }));
       })
       .catch((e) => {
         this.flashMessages.danger(e.errors);

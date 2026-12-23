@@ -1,20 +1,20 @@
-<Hds::SideNav::Portal @ariaLabel="Policies Navigation Links" data-test-sidebar-nav-panel="Policies" as |Nav|>
+<Hds::SideNav::Portal @ariaLabel={{t "navigation.policiesLinks"}} data-test-sidebar-nav-panel="Policies" as |Nav|>
   <Nav.BackLink
     @route="vault.cluster"
     @current-when={{false}}
     @icon="arrow-left"
-    @text="Back to main navigation"
+    @text={{t "common.backToMain"}}
     data-test-sidebar-nav-link="Back to main navigation"
   />
 
-  <Nav.Title data-test-sidebar-nav-heading="Policies">Policies</Nav.Title>
+  <Nav.Title data-test-sidebar-nav-heading="Policies">{{t "navigation.policies"}}</Nav.Title>
 
   {{#if (has-permission "policies" routeParams="acl")}}
     <Nav.Link
       @route="vault.cluster.policies"
       @model="acl"
       @current-when="vault.cluster.policies vault.cluster.policy"
-      @text="ACL Policies"
+      @text={{t "policies.aclPolicies"}}
       data-test-sidebar-nav-link="ACL Policies"
     />
   {{/if}}

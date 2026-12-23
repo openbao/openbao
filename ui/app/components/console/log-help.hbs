@@ -2,20 +2,20 @@
 {{! prettier-ignore }}
 <div class="console-ui-alert has-text-grey">
 <Icon @name="info" />
-<pre>Usage: bao &lt;command&gt; [args]
+<pre>{{t "common.consoleHelpUsage"}}
 
-Commands:
-  read        Read data and retrieves secrets
-  kv-get      Read data for kv v2 secret engines. Use -metadata flag to read metadata
-  write       Write data, configuration, and secrets
-  delete      Delete secrets and configuration
-  list        List data or secrets
+{{t "common.consoleHelpCommands"}}
+  read        {{t "common.consoleHelpRead"}}
+  kv-get      {{t "common.consoleHelpKvGet"}}
+  write       {{t "common.consoleHelpWrite"}}
+  delete      {{t "common.consoleHelpDelete"}}
+  list        {{t "common.consoleHelpList"}}
 
-Web CLI Commands:
-  api         Navigate to the OpenBao API explorer. Use 'api [filter]' to prefilter the list.
-  clear       Clear output from the log
-  clearall    Clear output and command history
-  fullscreen  Toggle fullscreen display
-  refresh     Refresh the data on the current screen under the CLI window
+{{t "common.consoleHelpWebCommands"}}
+  api         {{t "common.consoleHelpApi"}}
+  clear       {{t "common.consoleHelpClear"}}
+  clearall    {{t "common.consoleHelpClearall"}}
+  fullscreen  {{t "common.consoleHelpFullscreen"}}
+  refresh     {{t "common.consoleHelpRefresh"}}
 </pre>
 </div>

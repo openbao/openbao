@@ -5,11 +5,11 @@
       class={{concat "toolbar-link" (if D.isOpen " is-active")}}
       @htmlTag="button"
     >
-      {{or this.selectedMonth.name "Month"}}
+      {{or this.selectedMonth.name (t "common.month")}}
       <Chevron @direction="down" @isButton={{true}} />
     </D.Trigger>
     <D.Content @defaultClass="popup-menu-content is-wide">
-      <nav class="box menu scroll" aria-label="months">
+      <nav class="box menu scroll" aria-label={{t "common.calendar.monthsAria"}}>
         <ul data-test-month-list class="menu-list">
           {{#each this.dropdownMonths as |month|}}
             <button
@@ -32,11 +32,11 @@
       class={{concat "toolbar-link" (if D.isOpen " is-active")}}
       @htmlTag="button"
     >
-      {{or this.selectedYear "Year"}}
+      {{or this.selectedYear (t "common.year")}}
       <Chevron @direction="down" @isButton={{true}} />
     </D.Trigger>
     <D.Content @defaultClass="popup-menu-content is-wide">
-      <nav class="box menu" aria-label="years">
+      <nav class="box menu" aria-label={{t "common.calendar.yearsAria"}}>
         <ul data-test-year-list class="menu-list">
           {{#each this.dropdownYears as |year|}}
             <button
@@ -61,7 +61,7 @@
       disabled={{if (and this.selectedMonth this.selectedYear) false true}}
       {{on "click" this.handleSubmit}}
     >
-      {{or @submitText "Submit"}}
+      {{or @submitText (t "common.submit")}}
     </button>
   {{/unless}}
   {{#if this.invalidDate}}
@@ -77,10 +77,10 @@
       disabled={{if (and this.selectedMonth this.selectedYear) false true}}
       {{on "click" this.handleSubmit}}
     >
-      {{or @submitText "Submit"}}
+      {{or @submitText (t "common.submit")}}
     </button>
     <button data-test-date-dropdown-cancel type="button" class="button is-secondary" {{on "click" this.handleCancel}}>
-      Cancel
+      {{t "common.cancel"}}
     </button>
   </footer>
 {{/if}}

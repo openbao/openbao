@@ -1,10 +1,10 @@
 <WizardSection
-  @headerText="Entering Auth Method details"
-  @docText="Docs: Authentication Methods"
+  @headerText={{t "auth.wizard.enableHeader"}}
+  @docText={{t "auth.wizard.docs"}}
   @docPath="/docs/auth/index.html"
-  @instructions="Name your method and click 'Enable Method'."
+  @instructions={{t "auth.wizard.enableInstructions"}}
 >
   <p>
-    Great! Now you can customize this method with a name and fill out general configuration under "Method Options".
+    {{t "auth.wizard.enableBody"}}
   </p>
 </WizardSection>

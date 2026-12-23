@@ -10,6 +10,7 @@ import { tracked } from '@glimmer/tracking';
 import { waitFor } from '@ember/test-waiters';
 import errorMessage from 'vault/utils/error-message';
 import type FlashMessageService from 'vault/services/flash-messages';
+import type IntlService from 'ember-intl/services/intl';
 import type PkiKeyModel from 'vault/models/pki/key';
 import type { ValidationMap } from 'vault/app-types';
 
@@ -34,6 +35,7 @@ interface Args {
 
 export default class PkiKeyForm extends Component<Args> {
   @service declare readonly flashMessages: FlashMessageService;
+  @service declare readonly intl: IntlService;
 
   @tracked errorBanner = '';
   @tracked invalidFormAlert = '';
@@ -52,13 +54,15 @@ export default class PkiKeyForm extends Component<Args> {
       }
       if (!isValid && isNew) return;
       yield this.args.model.save({ adapterOptions: { import: false } });
+      const messageKey = isNew ? 'pki.messages.keyGenerated' : 'pki.messages.keyUpdated';
+      const namedMessageKey = isNew ? 'pki.messages.keyGeneratedNamed' : 'pki.messages.keyUpdatedNamed';
       this.flashMessages.success(
-        `Successfully ${isNew ? 'generated' : 'updated'} key${keyName ? ` ${keyName}.` : '.'}`
+        keyName ? this.intl.t(namedMessageKey, { name: keyName }) : this.intl.t(messageKey)
       );
       this.args.onSave();
     } catch (error) {
       this.errorBanner = errorMessage(error);
-      this.invalidFormAlert = 'There was an error submitting this form.';
+      this.invalidFormAlert = this.intl.t('pki.errors.submitForm');
     }
   }
 }

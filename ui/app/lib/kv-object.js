@@ -6,11 +6,16 @@
 import ArrayProxy from '@ember/array/proxy';
 import { typeOf } from '@ember/utils';
 import { guidFor } from '@ember/object/internals';
+import { getOwner } from '@ember/owner';
 
 export default ArrayProxy.extend({
   fromJSON(json) {
     if (json && typeOf(json) !== 'object') {
-      throw new Error('OpenBao expects data to be formatted as an JSON object.');
+      const intl = getOwner(this)?.lookup('service:intl');
+      const message = intl
+        ? intl.t('secrets.invalidJsonObject')
+        : 'OpenBao expects data to be formatted as an JSON object.';
+      throw new Error(message);
     }
     const contents = Object.keys(json || []).map((key) => {
       const obj = {

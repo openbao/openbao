@@ -6,7 +6,7 @@
           /
         </span>
         <LinkTo @route="vault.cluster.access.methods">
-          methods
+          {{t "access.authMethods.methodsBreadcrumb"}}
         </LinkTo>
       </li>
     </KeyValueHeader>
@@ -29,7 +29,7 @@
                 @models={{array @methodModel.id (get tab.routeParams 1)}}
                 data-test-auth-section-tab={{true}}
               >
-                {{tab.label}}
+                {{if tab.labelKey (t tab.labelKey) tab.label}}
               </LinkTo>
             </li>
           {{/each}}
@@ -46,8 +46,7 @@
       @type="add"
       data-test-entity-create-link={{this.itemType}}
     >
-      Create
-      {{singularize this.itemType}}
+      {{t "access.authMethods.item.create" itemType=(singularize this.itemType)}}
     </ToolbarLink>
   </ToolbarActions>
 </Toolbar>
@@ -60,14 +59,11 @@
 >
   {{#if list.empty}}
     <list.empty
-      @title="No {{pluralize this.itemType}} yet"
-      @message="A list of {{pluralize
-        this.itemType
-      }} will be listed here. Create your first {{this.itemType}} to get started."
+      @title={{t "access.authMethods.item.emptyTitle" itemType=(pluralize this.itemType)}}
+      @message={{t "access.authMethods.item.emptyMessage" itemType=(pluralize this.itemType) itemNoun=this.itemType}}
     >
       <LinkTo @route="vault.cluster.access.method.item.create" @models={{array @methodModel.id this.itemType}} class="link">
-        Create
-        {{singularize this.itemType}}
+        {{t "access.authMethods.item.create" itemType=(singularize this.itemType)}}
       </LinkTo>
     </list.empty>
   {{else if list.item}}
@@ -85,8 +81,7 @@
             @models={{array @methodModel.id this.itemType list.item.id}}
             class="is-block"
           >
-            View
-            {{singularize this.itemType}}
+            {{t "access.authMethods.item.view" itemType=(singularize this.itemType)}}
           </LinkTo>
         </li>
         <li class="action">
@@ -95,8 +90,7 @@
             @models={{array @methodModel.id this.itemType list.item.id}}
             class="is-block"
           >
-            Edit
-            {{singularize this.itemType}}
+            {{t "access.authMethods.item.edit" itemType=(singularize this.itemType)}}
           </LinkTo>
         </li>
         <li>
@@ -108,14 +102,14 @@
                 Item.callMethod
                 "destroyRecord"
                 list.item
-                (concat "Successfully deleted " (singularize this.itemType) " " list.item.id ".")
-                (concat "There was an error deleting this " (singularize this.itemType))
+                (t "access.authMethods.item.deleteSuccess" itemType=(singularize this.itemType) id=list.item.id)
+                (t "access.authMethods.item.deleteError" itemType=(singularize this.itemType))
                 (action "refreshItemList")
               )
             }}
-            @message={{concat "Are you sure you want to delete " (singularize this.itemType) " " list.item.id "?"}}
+            @message={{t "access.authMethods.item.deleteConfirm" itemType=(singularize this.itemType) id=list.item.id}}
             data-test-secret-delete="true"
-            @triggerText={{concat "Delete " (singularize this.itemType)}}
+            @triggerText={{t "access.authMethods.item.delete" itemType=(singularize this.itemType)}}
           />
         </li>
       </Item.menu>

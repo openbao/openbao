@@ -2,6 +2,7 @@ import Route from '@ember/routing/route';
 import { service } from '@ember/service';
 
 export default class TidyAutoIndexRoute extends Route {
+  @service intl;
   @service secretMountPath;
   @service store;
 
@@ -10,14 +11,18 @@ export default class TidyAutoIndexRoute extends Route {
   setupController(controller) {
     super.setupController(...arguments);
     controller.breadcrumbs = [
-      { label: 'secrets', route: 'secrets', linkExternal: true },
+      { label: this.intl.t('secrets.tabLabel'), route: 'secrets', linkExternal: true },
       {
         label: this.secretMountPath.currentPath,
         route: 'overview',
         models: [this.secretMountPath.currentPath],
       },
-      { label: 'tidy', route: 'tidy.index', models: [this.secretMountPath.currentPath] },
-      { label: 'auto' },
+      {
+        label: this.intl.t('pki.tidyLabel'),
+        route: 'tidy.index',
+        models: [this.secretMountPath.currentPath],
+      },
+      { label: this.intl.t('pki.breadcrumbs.auto') },
     ];
     controller.title = this.secretMountPath.currentPath;
   }

@@ -1,7 +1,7 @@
 <PageHeader as |p|>
   <p.levelLeft>
     <h1 class="title is-3">
-      Lookup a lease
+      {{t "identity.leases.lookupTitle"}}
     </h1>
   </p.levelLeft>
 </PageHeader>
@@ -9,20 +9,20 @@
 <form {{action "lookupLease" this.leaseId on="submit"}}>
   <div class="box is-sideless is-fullwidth is-marginless">
     <div class="field">
-      <label for="lease-id" class="is-label">Lease ID</label>
+      <label for="lease-id" class="is-label">{{t "identity.leases.leaseId"}}</label>
       <div class="control">
         <Input @value={{this.leaseId}} id="lease-id" class="input" />
       </div>
       <p class="help has-text-grey">
-        If you know the
+        {{t "identity.leases.lookupHelpStart"}}
         <code>id</code>
-        of a lease, enter it above to lookup details of the lease.
+        {{t "identity.leases.lookupHelpEnd"}}
       </p>
     </div>
   </div>
   <div class="field is-grouped box is-fullwidth is-bottomless">
     <div class="control">
-      <button type="submit" class="button is-primary">Lookup</button>
+      <button type="submit" class="button is-primary">{{t "common.lookup"}}</button>
     </div>
   </div>
 </form>

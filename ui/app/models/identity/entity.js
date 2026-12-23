@@ -14,12 +14,15 @@ export default class Model extends IdentityModel {
     return ['name', 'disabled', 'policies', 'metadata'];
   }
 
-  @attr('string') name;
+  @attr('string', {
+    labelKey: 'common.name',
+  })
+  name;
 
   @attr('boolean', {
     defaultValue: false,
-    label: 'Disable entity',
-    helpText: 'All associated tokens cannot be used, but are not revoked.',
+    labelKey: 'identity.fields.disableEntity',
+    helpTextKey: 'identity.fields.disableEntityHelp',
   })
   disabled;
 

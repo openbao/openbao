@@ -10,6 +10,7 @@ import { hash } from 'rsvp';
 
 @withConfirmLeave('model.role', ['model.issuers'])
 export default class PkiRoleEditRoute extends Route {
+  @service intl;
   @service store;
   @service secretMountPath;
 
@@ -38,15 +39,15 @@ export default class PkiRoleEditRoute extends Route {
       role: { id },
     } = resolvedModel;
     controller.breadcrumbs = [
-      { label: 'secrets', route: 'secrets', linkExternal: true },
+      { label: this.intl.t('secrets.tabLabel'), route: 'secrets', linkExternal: true },
       {
         label: this.secretMountPath.currentPath,
         route: 'overview',
         models: [this.secretMountPath.currentPath],
       },
-      { label: 'roles', route: 'roles.index', models: [this.secretMountPath.currentPath] },
+      { label: this.intl.t('pki.roles'), route: 'roles.index', models: [this.secretMountPath.currentPath] },
       { label: id, route: 'roles.role.details', models: [this.secretMountPath.currentPath, id] },
-      { label: 'edit' },
+      { label: this.intl.t('pki.breadcrumbs.edit') },
     ];
   }
 }

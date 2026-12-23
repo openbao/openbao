@@ -5,6 +5,8 @@
 
 import Component from '@glimmer/component';
 import { action } from '@ember/object';
+import { service } from '@ember/service';
+import type IntlService from 'ember-intl/services/intl';
 
 /**
  * @module PkiKeyUsage
@@ -60,8 +62,22 @@ interface PkiKeyUsageArgs {
 }
 
 export default class PkiKeyUsage extends Component<PkiKeyUsageArgs> {
-  keyUsageFields = KEY_USAGE_FIELDS;
-  extKeyUsageFields = EXT_KEY_USAGE_FIELDS;
+  @service declare readonly intl: IntlService;
+
+  translateFields(fields: Field[]) {
+    return fields.map((field) => ({
+      ...field,
+      label: this.intl.t(`pki.keyUsageOptions.${field.key.charAt(0).toLowerCase()}${field.key.slice(1)}`),
+    }));
+  }
+
+  get keyUsageFields() {
+    return this.translateFields(KEY_USAGE_FIELDS);
+  }
+
+  get extKeyUsageFields() {
+    return this.translateFields(EXT_KEY_USAGE_FIELDS);
+  }
 
   @action onStringListChange(value: string[]) {
     this.args.model.extKeyUsageOids = value;

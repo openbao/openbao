@@ -4,12 +4,14 @@
  */
 
 import Model, { attr } from '@ember-data/model';
+import { inject as service } from '@ember/service';
 import { computed } from '@ember/object';
 import { alias } from '@ember/object/computed';
 import utils from 'vault/lib/key-utils';
 import lazyCapabilities, { apiPath } from 'vault/macros/lazy-capabilities';
 
 export default Model.extend({
+  intl: service(),
   failedServerRead: attr('boolean'),
   auth: attr('string'),
   lease_duration: attr('number'),
@@ -74,11 +76,11 @@ export default Model.extend({
 
       let spaceWarning = null;
       if (leading && trailing) {
-        spaceWarning = 'key starts and ends with a whitespace';
+        spaceWarning = this.intl.t('secrets.keyWhitespace.both');
       } else if (leading) {
-        spaceWarning = 'key starts with a whitespace';
+        spaceWarning = this.intl.t('secrets.keyWhitespace.leading');
       } else if (trailing) {
-        spaceWarning = 'key ends with a whitespace';
+        spaceWarning = this.intl.t('secrets.keyWhitespace.trailing');
       }
       return {
         key,

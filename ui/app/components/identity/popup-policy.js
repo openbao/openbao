@@ -4,9 +4,12 @@
  */
 
 import { computed } from '@ember/object';
+import { inject as service } from '@ember/service';
 import Base from './_popup-base';
 
 export default Base.extend({
+  intl: service(),
+
   model: computed('params', function () {
     return this.params[0];
   }),
@@ -20,12 +23,12 @@ export default Base.extend({
   },
 
   successMessage(model, policyName) {
-    return `Successfully removed '${policyName}' policy from ${model.id} `;
+    return this.intl.t('identity.messages.removePolicy', { policyName, id: model.id });
   },
 
   errorMessage(e, model, policyName) {
     const error = e.errors ? e.errors.join(' ') : e.message;
-    return `There was a problem removing '${policyName}' policy - ${error}`;
+    return this.intl.t('identity.messages.removePolicyError', { policyName, error });
   },
 
   transaction(model, policyName) {

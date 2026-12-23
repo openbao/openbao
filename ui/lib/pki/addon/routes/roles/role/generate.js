@@ -9,6 +9,7 @@ import { withConfirmLeave } from 'core/decorators/confirm-leave';
 
 withConfirmLeave();
 export default class PkiRoleGenerateRoute extends Route {
+  @service intl;
   @service store;
   @service secretMountPath;
 
@@ -23,15 +24,15 @@ export default class PkiRoleGenerateRoute extends Route {
     super.setupController(controller, resolvedModel);
     const { role } = this.paramsFor('roles/role');
     controller.breadcrumbs = [
-      { label: 'secrets', route: 'secrets', linkExternal: true },
+      { label: this.intl.t('secrets.tabLabel'), route: 'secrets', linkExternal: true },
       {
         label: this.secretMountPath.currentPath,
         route: 'overview',
         models: [this.secretMountPath.currentPath],
       },
-      { label: 'roles', route: 'roles.index', models: [this.secretMountPath.currentPath] },
+      { label: this.intl.t('pki.roles'), route: 'roles.index', models: [this.secretMountPath.currentPath] },
       { label: role, route: 'roles.role.details', models: [this.secretMountPath.currentPath, role] },
-      { label: 'generate certificate' },
+      { label: this.intl.t('pki.breadcrumbs.generateCertificate') },
     ];
     // This is updated on successful generate in the controller
     controller.hasSubmitted = false;

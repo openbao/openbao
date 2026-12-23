@@ -5,22 +5,25 @@
         {{#let (find-by "type" @mountModel.type @mountTypes) as |typeInfo|}}
           <Icon @name={{or typeInfo.glyph typeInfo.type}} @size="24" class="has-text-grey-light" />
           {{#if (eq @mountType "secret")}}
-            {{concat "Enable " typeInfo.displayName " Secrets Engine"}}
+            {{t "access.mount.enableSecrets" typeInfo=typeInfo.displayName}}
           {{else}}
-            {{concat "Enable " typeInfo.displayName " Authentication Method"}}
+            {{t "access.mount.enableAuth" typeInfo=typeInfo.displayName}}
           {{/if}}
         {{/let}}
       {{else if (eq @mountType "secret")}}
-        Enable a Secrets Engine
+        {{t "access.mount.enableEngine"}}
       {{else}}
-        Enable an Authentication Method
+        {{t "access.mount.enableMethod"}}
       {{/if}}
     </h1>
   </p.levelLeft>
 </PageHeader>
 
 <div class="box is-sideless is-fullwidth is-marginless">
-  <NamespaceReminder @mode="enable" @noun={{if (eq @mountType "secret") "Secret Engine" "Auth Method"}} />
+  <NamespaceReminder
+    @mode="enable"
+    @noun={{if (eq @mountType "secret") (t "access.mount.secretEngineNoun") (t "access.mount.authMethodNoun")}}
+  />
   <MessageError @errorMessage={{this.errorMessage}} />
   {{#if @mountModel.type}}
     <form {{on "submit" (perform this.mountBackend)}}>
@@ -41,15 +44,15 @@
             disabled={{this.mountBackend.isRunning}}
           >
             {{#if (eq @mountType "secret")}}
-              Enable Engine
+              {{t "access.mount.enableEngineShort"}}
             {{else}}
-              Enable Method
+              {{t "access.mount.enableMethodShort"}}
             {{/if}}
           </button>
         </div>
         <div class="control">
           <button data-test-mount-back type="button" class="button" {{on "click" (fn this.setMountType "")}}>
-            Back
+            {{t "access.mount.back"}}
           </button>
         </div>
         {{#if this.invalidFormAlert}}

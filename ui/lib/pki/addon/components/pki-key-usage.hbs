@@ -1,7 +1,7 @@
 <CheckboxGrid
   @name="keyUsage"
-  @label="Key usage"
-  @subText="Specifies the default key usage constraint on the issued certificate. To specify no default key_usage constraints, uncheck every item in this list."
+  @label={{t "pki.keyUsage"}}
+  @subText={{t "pki.keyUsageOptions.keyUsageSubText"}}
   @fields={{this.keyUsageFields}}
   @value={{@model.keyUsage}}
   @onChange={{this.checkboxChange}}
@@ -9,8 +9,8 @@
 />
 <CheckboxGrid
   @name="extKeyUsage"
-  @label="Extended key usage"
-  @subText="Specifies the default key usage constraint on the issued certificate. To specify no default ext_key_usage constraints, uncheck every item in this list."
+  @label={{t "pki.extendedKeyUsage"}}
+  @subText={{t "pki.keyUsageOptions.extKeyUsageSubText"}}
   @fields={{this.extKeyUsageFields}}
   @value={{@model.extKeyUsage}}
   @onChange={{this.checkboxChange}}
@@ -21,11 +21,11 @@
   <StringList
     class="is-shadowless"
     data-test-input="extKeyUsageOids"
-    @label="Extended key usage OIDs"
+    @label={{t "pki.extendedKeyUsageOids"}}
     @inputValue={{get @model "extKeyUsageOids"}}
     @onChange={{this.onStringListChange}}
     @attrName="extKeyUsageOids"
-    @subText="A list of extended key usage OIDs. Add one item per row."
+    @subText={{t "pki.keyUsageOptions.oidsSubText"}}
     @showHelpText={{false}}
   />
 </div>

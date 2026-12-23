@@ -11,11 +11,11 @@
   <p.levelLeft>
     <h1 class="title is-3" data-test-secret-header="true">
       {{#if (eq this.mode "create")}}
-        Create Alphabet
+        {{t "engines.transformUi.createTitle"}}
       {{else if (eq this.mode "edit")}}
-        Edit Alphabet
+        {{t "engines.transformUi.editTitle"}}
       {{else}}
-        Alphabet
+        {{t "engines.transformUi.itemTitle"}}
         <code>{{this.model.id}}</code>
       {{/if}}
     </h1>
@@ -27,7 +27,7 @@
     <ToolbarActions>
       {{#if this.capabilities.canDelete}}
         <button type="button" class="toolbar-link" onclick={{action "delete"}} data-test-transformation-alphabet-delete>
-          Delete alphabet
+          {{t "engines.transformUi.deleteAction"}}
         </button>
         <div class="toolbar-separator"></div>
       {{/if}}
@@ -38,7 +38,7 @@
           data-test-edit-link={{true}}
           @replace={{true}}
         >
-          Edit alphabet
+          {{t "engines.transformUi.editAction"}}
         </ToolbarSecretLink>
       {{/if}}
     </ToolbarActions>
@@ -49,7 +49,7 @@
   <form onsubmit={{action "createOrUpdate" this.mode}}>
     <div class="box is-sideless is-fullwidth is-marginless">
       <MessageError @model={{this.model}} />
-      <NamespaceReminder @mode={{this.mode}} @noun="transform alphabet" />
+      <NamespaceReminder @mode={{this.mode}} @noun={{t "engines.transformUi.namespaceNoun"}} />
       {{#each this.model.attrs as |attr|}}
         {{#if (and (eq attr.name "name") (eq this.mode "edit"))}}
           <label for={{attr.name}} class="is-label">
@@ -82,9 +82,9 @@
           data-test-alphabet-transform-create={{true}}
         >
           {{#if (eq this.mode "create")}}
-            Create alphabet
+            {{t "engines.transformUi.createAction"}}
           {{else if (eq this.mode "edit")}}
-            Save
+            {{t "common.save"}}
           {{/if}}
         </button>
         <SecretLink
@@ -92,7 +92,7 @@
           class="button"
           @secret={{concat this.model.idPrefix this.model.id}}
         >
-          Cancel
+          {{t "common.cancel"}}
         </SecretLink>
       </div>
     </div>
@@ -106,22 +106,16 @@
   <div class="box is-fullwidth is-sideless is-paddingless is-marginless">
     {{#each this.model.attrs as |attr|}}
       {{#if (eq attr.type "object")}}
-        <InfoTableRow
-          @label={{capitalize (or attr.options.label (humanize (dasherize attr.name)))}}
-          @value={{stringify (get this.model attr.name)}}
-        />
+        <InfoTableRow @label={{attr-label attr}} @value={{stringify (get this.model attr.name)}} />
       {{else if (eq attr.type "array")}}
         <InfoTableRow
-          @label={{capitalize (or attr.options.label (humanize (dasherize attr.name)))}}
+          @label={{attr-label attr}}
           @value={{get this.model attr.name}}
           @type={{attr.type}}
           @isLink={{eq attr.name "transformations"}}
         />
       {{else}}
-        <InfoTableRow
-          @label={{capitalize (or attr.options.label (humanize (dasherize attr.name)))}}
-          @value={{get this.model attr.name}}
-        />
+        <InfoTableRow @label={{attr-label attr}} @value={{get this.model attr.name}} />
       {{/if}}
     {{/each}}
   </div>

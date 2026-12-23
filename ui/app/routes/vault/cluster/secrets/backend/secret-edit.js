@@ -17,6 +17,7 @@ export default Route.extend({
   pathHelp: service('path-help'),
   wizard: service(),
   router: service(),
+  intl: service(),
 
   secretParam() {
     const { secret } = this.paramsFor(this.routeName);
@@ -359,11 +360,7 @@ export default Route.extend({
         (mode !== 'show' && changedKeys.length && changedKeys[0] !== 'backend') ||
         (mode !== 'show' && version && Object.keys(version.changedAttributes()).length)
       ) {
-        if (
-          window.confirm(
-            'You have unsaved changes. Navigating away will discard these changes. Are you sure you want to discard your changes?'
-          )
-        ) {
+        if (window.confirm(this.intl.t('common.unsavedChanges'))) {
           version && version.rollbackAttributes();
           model && model.rollbackAttributes();
           this.unloadModel();

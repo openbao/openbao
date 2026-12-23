@@ -4,32 +4,39 @@
  */
 
 import Model, { attr } from '@ember-data/model';
+import { inject as service } from '@ember/service';
 import lazyCapabilities, { apiPath } from 'vault/macros/lazy-capabilities';
 import { expandAttributeMeta } from 'vault/utils/field-to-attrs';
 import { withModelValidations } from 'vault/decorators/model-validations';
 
 const validations = {
   name: [
-    { type: 'presence', message: 'Name is required.' },
+    {
+      type: 'presence',
+      message: (model) => model.intl.t('oidc.validation.nameRequired'),
+    },
     {
       type: 'containsWhiteSpace',
-      message: 'Name cannot contain whitespace.',
+      message: (model) => model.intl.t('oidc.validation.nameNoWhitespace'),
     },
   ],
 };
 
 @withModelValidations(validations)
 export default class OidcKeyModel extends Model {
-  @attr('string', { editDisabled: true }) name;
+  @service intl;
+
+  @attr('string', { labelKey: 'oidc.fields.name', editDisabled: true }) name;
   @attr('string', {
+    labelKey: 'oidc.fields.algorithm',
     defaultValue: 'RS256',
     possibleValues: ['RS256', 'RS384', 'RS512', 'ES256', 'ES384', 'ES512', 'EdDSA'],
   })
   algorithm;
 
-  @attr({ editType: 'ttl', defaultValue: '24h' }) rotationPeriod;
-  @attr({ label: 'Verification TTL', editType: 'ttl', defaultValue: '24h' }) verificationTtl;
-  @attr('array', { label: 'Allowed applications' }) allowedClientIds; // no editType because does not use form-field component
+  @attr({ labelKey: 'oidc.fields.rotationPeriod', editType: 'ttl', defaultValue: '24h' }) rotationPeriod;
+  @attr({ labelKey: 'oidc.fields.verificationTtl', editType: 'ttl', defaultValue: '24h' }) verificationTtl;
+  @attr('array', { labelKey: 'oidc.fields.allowedApplications' }) allowedClientIds; // no editType because does not use form-field component
 
   // TODO refactor when field-to-attrs is refactored as decorator
   _attributeMeta = null; // cache initial result of expandAttributeMeta in getter and return
@@ -42,7 +49,29 @@ export default class OidcKeyModel extends Model {
         'verificationTtl',
       ]);
     }
-    return this._attributeMeta;
+    return this.translateFields(this._attributeMeta);
+  }
+
+  translateFields(fields) {
+    return fields.map((attr) => {
+      const { labelKey, subTextKey, helpTextKey, placeholderTextKey, helperTextKey } = attr.options || {};
+      if (!labelKey && !subTextKey && !helpTextKey && !placeholderTextKey && !helperTextKey) {
+        return attr;
+      }
+      return {
+        ...attr,
+        options: {
+          ...attr.options,
+          label: labelKey ? this.intl.t(labelKey) : attr.options.label,
+          subText: subTextKey ? this.intl.t(subTextKey) : attr.options.subText,
+          helpText: helpTextKey ? this.intl.t(helpTextKey) : attr.options.helpText,
+          placeholderText: placeholderTextKey
+            ? this.intl.t(placeholderTextKey)
+            : attr.options.placeholderText,
+          helperTextEnabled: helperTextKey ? this.intl.t(helperTextKey) : attr.options.helperTextEnabled,
+        },
+      };
+    });
   }
 
   @lazyCapabilities(apiPath`identity/oidc/key/${'name'}`, 'name') keyPath;

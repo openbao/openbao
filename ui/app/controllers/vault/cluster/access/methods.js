@@ -11,6 +11,7 @@ import { tracked } from '@glimmer/tracking';
 
 export default class VaultClusterAccessMethodsController extends Controller {
   @service flashMessages;
+  @service intl;
 
   @tracked authMethodOptions = [];
   @tracked selectedAuthType = null;
@@ -75,10 +76,10 @@ export default class VaultClusterAccessMethodsController extends Controller {
     const { type, path } = method;
     try {
       yield method.destroyRecord();
-      this.flashMessages.success(`The ${type} Auth Method at ${path} has been disabled.`);
+      this.flashMessages.success(this.intl.t('access.authMethods.disabled', { type, path }));
     } catch (err) {
       this.flashMessages.danger(
-        `There was an error disabling Auth Method at ${path}: ${err.errors.join(' ')}.`
+        this.intl.t('access.authMethods.disableError', { path, error: err.errors.join(' ') })
       );
     }
   }

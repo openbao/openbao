@@ -5,8 +5,11 @@
 
 import Base from './_popup-base';
 import { computed } from '@ember/object';
+import { inject as service } from '@ember/service';
 
 export default Base.extend({
+  intl: service(),
+
   model: computed('params', function () {
     return this.params[0];
   }),
@@ -20,11 +23,11 @@ export default Base.extend({
   },
 
   successMessage(model, key) {
-    return `Successfully removed '${key}' from metadata`;
+    return this.intl.t('identity.messages.removeMetadata', { key });
   },
   errorMessage(e, model, key) {
     const error = e.errors ? e.errors.join(' ') : e.message;
-    return `There was a problem removing '${key}' from the metadata - ${error}`;
+    return this.intl.t('identity.messages.removeMetadataError', { key, error });
   },
 
   transaction(model, key) {

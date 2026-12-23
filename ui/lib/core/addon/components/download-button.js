@@ -40,6 +40,7 @@ import { assert } from '@ember/debug';
 export default class DownloadButton extends Component {
   @service download;
   @service flashMessages;
+  @service intl;
   @tracked fetchedData;
 
   constructor() {
@@ -73,12 +74,12 @@ export default class DownloadButton extends Component {
     }
     try {
       this.download.miscExtension(this.filename, this.content, this.extension);
-      this.flashMessages.info(`Downloading ${this.filename}`);
+      this.flashMessages.info(this.intl.t('common.downloading', { filename: this.filename }));
       if (this.args.onSuccess) {
         this.args.onSuccess();
       }
     } catch (error) {
-      this.flashMessages.danger(errorMessage(error, 'There was a problem downloading. Please try again.'));
+      this.flashMessages.danger(errorMessage(error, this.intl.t('common.downloadProblem')));
     }
   }
 }

@@ -14,7 +14,7 @@
   <form {{on "submit" (perform this.save)}}>
     <fieldset class="is-shadowless is-marginless is-borderless is-fullwidth" data-test-cluster-config-edit-section>
       <h2 class="title is-size-5 has-border-bottom-light page-header">
-        Cluster Config
+        {{t "pki.configuration.clusterConfig"}}
       </h2>
       {{#if @cluster.canSet}}
         {{#each @cluster.allFields as |attr|}}
@@ -23,8 +23,8 @@
       {{else}}
         <EmptyState
           class="is-shadowless"
-          @title="You do not have permission to set this mount's the cluster config"
-          @message="Ask your administrator if you think you should have access to:"
+          @title={{t "pki.configuration.noClusterPermission"}}
+          @message={{t "pki.configuration.permissionHint"}}
         >
           <code>POST /{{@backend}}/config/cluster</code>
         </EmptyState>
@@ -33,7 +33,7 @@
 
     <fieldset class="box is-shadowless is-marginless is-borderless is-fullwidth" data-test-acme-edit-section>
       <h2 class="title is-size-5 has-border-bottom-light page-header">
-        ACME Config
+        {{t "pki.configuration.acmeConfig"}}
       </h2>
       {{#if @acme.canSet}}
         {{#each @acme.allFields as |attr|}}
@@ -42,8 +42,8 @@
       {{else}}
         <EmptyState
           class="is-shadowless"
-          @title="You do not have permission to set this mount's ACME config"
-          @message="Ask your administrator if you think you should have access to:"
+          @title={{t "pki.configuration.noAcmePermission"}}
+          @message={{t "pki.configuration.permissionHint"}}
         >
           <code>POST /{{@backend}}/config/acme</code>
         </EmptyState>
@@ -52,7 +52,7 @@
 
     <fieldset class="box is-shadowless is-marginless is-borderless is-fullwidth" data-test-urls-edit-section>
       <h2 class="title is-size-5 has-border-bottom-light page-header">
-        Global URLs
+        {{t "pki.configuration.globalUrls"}}
       </h2>
       {{#if @urls.canSet}}
         {{#each @urls.allFields as |attr|}}
@@ -61,8 +61,8 @@
       {{else}}
         <EmptyState
           class="is-shadowless"
-          @title="You do not have permission to set this mount's URLs"
-          @message="Ask your administrator if you think you should have access to:"
+          @title={{t "pki.configuration.noUrlsPermission"}}
+          @message={{t "pki.configuration.permissionHint"}}
         >
           <code>POST /{{@backend}}/config/urls</code>
         </EmptyState>
@@ -97,10 +97,7 @@
           {{/each-in}}
         {{/each}}
       {{else}}
-        <EmptyState
-          @title="You do not have permission to set this mount's revocation configuration"
-          @message="Ask your administrator if you think you should have access to:"
-        >
+        <EmptyState @title={{t "pki.configuration.noCrlPermission"}} @message={{t "pki.configuration.permissionHint"}}>
           <code>POST /{{@backend}}/config/crl</code>
         </EmptyState>
       {{/if}}
@@ -115,7 +112,7 @@
             disabled={{this.save.isRunning}}
             data-test-configuration-edit-save
           >
-            Save
+            {{t "common.save"}}
           </button>
         {{/if}}
         <button
@@ -125,7 +122,7 @@
           disabled={{this.save.isRunning}}
           data-test-configuration-edit-cancel
         >
-          Cancel
+          {{t "common.cancel"}}
         </button>
       </div>
       {{#if this.invalidFormAlert}}

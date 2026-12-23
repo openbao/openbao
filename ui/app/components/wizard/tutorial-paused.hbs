@@ -1,12 +1,12 @@
-<WizardContent @headerText="OpenBao Web UI Guide" @glyph="tour" @class="collapsed" @hidePopup={{true}}>
+<WizardContent @headerText={{t "common.webUiGuide"}} @glyph="tour" @class="collapsed" @hidePopup={{true}}>
   <button type="button" class="button is-transparent dismiss-collapsed" {{action @onDismiss}}>
-    <Icon @name="x" aria-label="Close" />
+    <Icon @name="x" aria-label={{t "common.close"}} />
   </button>
-  <p>Feel free to explore OpenBao. Click below to get back to the guide or close this window.</p>
+  <p>{{t "common.guideExplore"}}</p>
   <div class="box wizard-divider-box">
     <button type="button" class="button is-transparent has-icon-left has-text-white" {{action @onAdvance}}>
       <Chevron @direction="up" />
-      Back to guide
+      {{t "common.backToGuide"}}
     </button>
   </div>
 </WizardContent>

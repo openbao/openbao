@@ -12,7 +12,7 @@
             {{provider.name}}
           </span>
           <div class="has-text-grey is-size-8">
-            Issuer:
+            {{t "oidc.issuer"}}:
             {{provider.issuer}}
           </div>
         </div>
@@ -29,7 +29,7 @@
                     @disabled={{eq provider.canRead false}}
                     data-test-oidc-provider-menu-link="details"
                   >
-                    Details
+                    {{t "oidc.details"}}
                   </LinkTo>
                 </li>
                 <li>
@@ -39,7 +39,7 @@
                     @disabled={{not provider.canEdit}}
                     data-test-oidc-provider-menu-link="edit"
                   >
-                    Edit
+                    {{t "oidc.edit"}}
                   </LinkTo>
                 </li>
               </ul>

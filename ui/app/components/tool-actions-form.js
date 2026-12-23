@@ -84,10 +84,10 @@ export default Component.extend(DEFAULTS, {
     const secret = (resp && resp.data) || resp.auth;
     if (secret && action === 'unwrap') {
       const details = {
-        'Request ID': resp.request_id,
-        'Lease ID': resp.lease_id || 'None',
-        Renewable: resp.renewable ? 'Yes' : 'No',
-        'Lease Duration': resp.lease_duration || 'None',
+        requestId: resp.request_id,
+        leaseId: resp.lease_id || null,
+        renewable: resp.renewable,
+        leaseDuration: resp.lease_duration || null,
       };
       props = Object.assign({}, props, { unwrap_data: secret }, { details: details });
     }

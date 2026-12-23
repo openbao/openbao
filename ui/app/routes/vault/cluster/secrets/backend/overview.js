@@ -9,6 +9,7 @@ import { inject as service } from '@ember/service';
 
 export default Route.extend({
   store: service(),
+  intl: service(),
   type: '',
 
   enginePathParam() {
@@ -81,14 +82,10 @@ export default Route.extend({
       !model.connectionCapabilities.canCreate &&
       !model.connectionCapabilities.canUpdate;
 
-    const emptyStateMessage = function () {
-      if (noConnectionCapabilities) {
-        return 'You cannot yet generate credentials.  Ask your administrator if you think you should have access.';
-      } else {
-        return 'You can connect an external database to OpenBao.  We recommend that you create a user for OpenBao rather than using the database root user.';
-      }
-    };
+    const emptyStateMessage = noConnectionCapabilities
+      ? this.intl.t('secrets.noGenerateCredentials')
+      : this.intl.t('secrets.connectExternalDatabase');
     controller.set('showEmptyState', showEmptyState);
-    controller.set('emptyStateMessage', emptyStateMessage());
+    controller.set('emptyStateMessage', emptyStateMessage);
   },
 });

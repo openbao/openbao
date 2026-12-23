@@ -11,7 +11,7 @@
   <p.levelLeft>
     <h1 class="title is-3">
       <LinkTo @route="vault.cluster.access.leases">
-        Leases
+        {{t "access.leases"}}
       </LinkTo>
     </h1>
   </p.levelLeft>
@@ -22,28 +22,29 @@
     <ToolbarActions>
       <ConfirmAction
         @buttonClasses="toolbar-link"
-        @confirmTitle="Revoke this?"
-        @confirmMessage={{concat "All leases under this one will also be removed"}}
-        @confirmButtonText="Confirm"
+        @confirmTitle={{t "access.revokeThis"}}
+        @confirmMessage={{t "identity.leases.revokeMessage"}}
+        @confirmButtonText={{t "common.confirm"}}
         @onConfirmAction={{action "revokeLease" this.model}}
         data-test-lease-revoke="true"
       >
-        Revoke lease
+        {{t "common.revoke"}}
+        {{t "access.lease"}}
       </ConfirmAction>
     </ToolbarActions>
   </Toolbar>
 {{/if}}
 
 <div class="field box is-fullwidth is-sideless is-paddingless is-marginless">
-  <InfoTableRow @label="Issue time" @value={{this.model.issueTime}}>
+  <InfoTableRow @label={{t "common.issueTime"}} @value={{this.model.issueTime}}>
     {{date-format this.model.issueTime "MMM dd, yyyy hh:mm:ss a"}}
     <br />
     <code>
       {{this.model.issueTime}}
     </code>
   </InfoTableRow>
-  <InfoTableRow @label="Renewable" @value={{this.model.renewable}} />
-  <InfoTableRow @label="Last renewal" @value={{this.model.lastRenewal}}>
+  <InfoTableRow @label={{t "common.renewable"}} @value={{this.model.renewable}} />
+  <InfoTableRow @label={{t "common.lastRenewal"}} @value={{this.model.lastRenewal}}>
     {{date-format this.model.lastRenewal "MMM dd, yyyy hh:mm:ss a"}}
     <br />
     <code>
@@ -51,25 +52,28 @@
     </code>
   </InfoTableRow>
   {{#if this.model.expireTime}}
-    <InfoTableRow @label="Expiration time" @value={{this.model.expireTime}}>
+    <InfoTableRow @label={{t "common.expirationTime"}} @value={{this.model.expireTime}}>
       {{date-format this.model.expireTime "MMM dd, yyyy hh:mm:ss a"}}
       <br />
       <code>
         {{this.model.expireTime}}
       </code>
     </InfoTableRow>
-    <InfoTableRow @label="Expires in" @value={{date-from-now this.model.expireTime increment=1000 hideSuffix=true}} />
+    <InfoTableRow
+      @label={{t "common.expiresIn"}}
+      @value={{date-from-now this.model.expireTime increment=1000 hideSuffix=true}}
+    />
   {{/if}}
-  <InfoTableRow @label="TTL" @value={{this.model.ttl}} />
+  <InfoTableRow @label={{t "access.ttl"}} @value={{this.model.ttl}} />
 </div>
 {{#if (and (not this.model.isAuthLease) this.model.renewable this.capabilities.renew.canUpdate)}}
   <div class="box is-shadowless" data-test-lease-renew-picker={{true}}>
-    <h2 class="title is-6">Renew Lease</h2>
+    <h2 class="title is-6">{{t "access.renewLease"}}</h2>
     <form {{action "renewLease" this.model this.increment on="submit"}}>
       <TtlPicker
-        @label="Increment"
-        @helperTextEnabled="Lease will expire after"
-        @helperTextDisabled="OpenBao will use the default lease duration"
+        @label={{t "common.increment"}}
+        @helperTextEnabled={{t "access.leaseWillExpireAfter"}}
+        @helperTextDisabled={{t "auth.defaultLeaseDuration"}}
         @labelClass="is-label"
         @onChange={{action (mut this.increment)}}
         @unit="s"
@@ -77,7 +81,7 @@
       <div class="field has-top-margin-s">
         <div class="control">
           <button type="submit" class="button is-primary">
-            Renew lease
+            {{t "access.renewLeaseButton"}}
           </button>
         </div>
       </div>

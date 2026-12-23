@@ -11,9 +11,9 @@
     <div class="linkable-item-seemore" data-test-readmore-toggle>
       <button {{on "click" this.toggleOpen}} class="link link-plain" type="button">
         {{#if this.isOpen}}
-          See Less
+          {{t "common.seeLess"}}
         {{else}}
-          See More
+          {{t "common.seeMore"}}
         {{/if}}
       </button>
     </div>

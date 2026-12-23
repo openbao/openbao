@@ -12,7 +12,7 @@
             {{client.name}}
           </span>
           <div class="has-text-grey is-size-8">
-            Client ID:
+            {{t "oidc.fields.clientId"}}:
             {{client.clientId}}
           </div>
         </div>
@@ -29,7 +29,7 @@
                     @disabled={{eq client.canRead false}}
                     data-test-oidc-client-menu-link="details"
                   >
-                    Details
+                    {{t "oidc.details"}}
                   </LinkTo>
                 </li>
                 <li>
@@ -39,7 +39,7 @@
                     @disabled={{eq client.canEdit false}}
                     data-test-oidc-client-menu-link="edit"
                   >
-                    Edit
+                    {{t "oidc.edit"}}
                   </LinkTo>
                 </li>
               </ul>

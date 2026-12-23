@@ -5,15 +5,15 @@
   }}
 >
   <div class="box is-sideless is-fullwidth is-marginless">
-    <NamespaceReminder @mode="perform" @noun="encryption" />
+    <NamespaceReminder @mode="perform" @noun={{t "engines.transitUi.encrypt.namespaceNoun"}} />
     <div class="content has-bottom-margin-l">
-      <p>You can encrypt plaintext data using <code>{{@key.name}}</code> as the encryption key.</p>
+      <p>{{t "common.encryptPlaintext" key=@key.name}}</p>
     </div>
     <KeyVersionSelect @key={{@key}} @onVersionChange={{action (mut @key_version)}} @key_version={{@key_version}} />
     <div class="field">
       <div id="plaintext-control" class="control is-relative">
         <JsonEditor
-          @title="Plaintext"
+          @title={{t "common.plaintext"}}
           @value={{@plaintext}}
           @valueUpdated={{action (mut @plaintext)}}
           @mode="ruby"
@@ -23,12 +23,12 @@
     </div>
     <div class="field">
       <Input @type="checkbox" id="encodedBase64" @checked={{@encodedBase64}} data-test-transit-input="encodedBase64" />
-      <label for="encodedBase64">This data is already encoded in base64</label>
+      <label for="encodedBase64">{{t "common.alreadyBase64"}}</label>
     </div>
     {{#if @key.derived}}
       <div class="field">
         <label for="context" class="is-label">
-          Context
+          {{t "common.context"}}
         </label>
         <div class="field has-addons">
           <div class="control">
@@ -44,7 +44,7 @@
       <div class="field">
         <div class="level">
           <div class="level-left">
-            <label for="nonce" class="is-label">Nonce</label>
+            <label for="nonce" class="is-label">{{t "common.nonce"}}</label>
           </div>
           <div class="level-right">
             <B64Toggle @value={{@nonce}} @data-test-transit-b64-toggle="nonce" />
@@ -59,20 +59,20 @@
   <div class="field is-grouped box is-fullwidth is-bottomless">
     <div class="control">
       <button type="submit" class="button is-primary" data-test-button-encrypt>
-        Encrypt
+        {{t "common.encrypt"}}
       </button>
     </div>
   </div>
 </form>
 <Modal
-  @title="Copy your token"
+  @title={{t "engines.transitUi.encrypt.copyTitle"}}
   @onClose={{action (mut @isModalActive) false}}
   @isActive={{@isModalActive}}
   data-test-encrypt-modal
 >
   <section class="modal-card-body">
     <div class="box is-shadowless is-fullwidth is-sideless">
-      <h2 class="title is-6">Ciphertext</h2>
+      <h2 class="title is-6">{{t "common.ciphertext"}}</h2>
       <div class="copy-text level">
         <code class="level-left" data-test-encrypted-value="ciphertext">{{@ciphertext}}</code>
         <CopyButton
@@ -80,9 +80,9 @@
           data-test-button="modal-copy"
           @text={{@ciphertext}}
           @buttonType="button"
-          @onSuccess={{action (set-flash-message "Ciphertext copied!")}}
+          @onSuccess={{action (set-flash-message (t "common.ciphertextCopied"))}}
         >
-          <Icon @name="clipboard-copy" aria-label="Copy" />
+          <Icon @name="clipboard-copy" aria-label={{t "common.copy"}} />
         </CopyButton>
       </div>
     </div>
@@ -93,9 +93,9 @@
       data-test-button="modal-copy-close"
       @text={{@ciphertext}}
       @buttonType="button"
-      @onSuccess={{action @toggleModal "Ciphertext copied!"}}
+      @onSuccess={{action @toggleModal (t "common.ciphertextCopied")}}
     >
-      Copy &amp; Close
+      {{t "common.copyAndClose"}}
     </CopyButton>
   </footer>
 </Modal>

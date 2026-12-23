@@ -1,4 +1,5 @@
 import Component from '@glimmer/component';
+import { inject as service } from '@ember/service';
 
 /**
  * Copyright (c) HashiCorp, Inc.
@@ -24,7 +25,9 @@ import Component from '@glimmer/component';
  */
 
 export default class BoxRadio extends Component {
+  @service intl;
+
   get tooltipMessage() {
-    return this.args.tooltipMessage || 'This option is not available to you at this time.';
+    return this.args.tooltipMessage || this.intl.t('common.optionUnavailable');
   }
 }

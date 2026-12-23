@@ -4,6 +4,7 @@
  */
 
 import Component from '@ember/component';
+import { computed } from '@ember/object';
 import { inject as service } from '@ember/service';
 import parseURL from 'core/utils/parse-url';
 import config from 'open-api-explorer/config/environment';
@@ -71,10 +72,44 @@ const CONFIG = (SwaggerUIBundle, componentInstance, initialFilter) => {
 
 export default Component.extend({
   auth: service(),
+  intl: service(),
+  language: service(),
   namespaceService: service('namespace'),
   initialFilter: null,
   onFilterChange() {},
   swaggerLoading: true,
+
+  apiExplorerTitle: computed('language.locale', function () {
+    return this.intl.t('tools.apiExplorerTitle');
+  }),
+
+  apiPathsPrefix: computed('language.locale', function () {
+    return this.intl.t('tools.apiPathsPrefix');
+  }),
+
+  filterOperationsAria: computed('language.locale', function () {
+    return this.intl.t('tools.filterOperationsAria');
+  }),
+
+  filterOperationsPlaceholder: computed('language.locale', function () {
+    return this.intl.t('tools.filterOperationsPlaceholder');
+  }),
+
+  apiNamespaceHeader: computed('language.locale', function () {
+    return this.intl.t('tools.apiNamespaceHeader');
+  }),
+
+  apiNamespaceUse: computed('language.locale', function () {
+    return this.intl.t('tools.apiNamespaceUse');
+  }),
+
+  apiNamespacePrefix: computed('language.locale', function () {
+    return this.intl.t('tools.apiNamespacePrefix');
+  }),
+
+  apiNamespaceDocs: computed('language.locale', function () {
+    return this.intl.t('tools.apiNamespaceDocs');
+  }),
 
   async didInsertElement() {
     const { default: SwaggerUIBundle } = await import('swagger-ui-dist/swagger-ui-bundle.js');

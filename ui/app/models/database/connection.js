@@ -4,10 +4,12 @@
  */
 
 import Model, { attr } from '@ember-data/model';
+import { inject as service } from '@ember/service';
 import { computed } from '@ember/object';
 import { alias, or } from '@ember/object/computed';
 import lazyCapabilities, { apiPath } from 'vault/macros/lazy-capabilities';
 import fieldToAttrs, { expandAttributeMeta } from 'vault/utils/field-to-attrs';
+import { translateModelFields, translateModelFieldGroups } from 'vault/utils/translate-model-fields';
 import { AVAILABLE_PLUGIN_TYPES } from '../../utils/database-helpers';
 
 /**
@@ -31,88 +33,86 @@ const fieldsToGroups = function (arr, key = 'subgroup') {
 };
 
 export default Model.extend({
+  intl: service(),
   backend: attr('string', {
     readOnly: true,
   }),
   // required
   name: attr('string', {
-    label: 'Connection name',
+    labelKey: 'engines.databaseModel.connectionName',
   }),
   plugin_name: attr('string', {
-    label: 'Database plugin',
+    labelKey: 'engines.databaseModel.databasePlugin',
     possibleValues: AVAILABLE_PLUGIN_TYPES,
     noDefault: true,
   }),
 
   // standard
   verify_connection: attr('boolean', {
-    label: 'Connection will be verified',
+    labelKey: 'engines.databaseModel.connectionVerified',
     defaultValue: true,
   }),
   allowed_roles: attr('array', {
     readOnly: true,
   }),
   password_policy: attr('string', {
-    label: 'Use custom password policy',
+    labelKey: 'engines.databaseModel.customPasswordPolicy',
     editType: 'optionalText',
-    subText: 'Specify the name of an existing password policy.',
-    defaultSubText:
-      'Unless a custom policy is specified, OpenBao will use a default: 20 characters with at least 1 uppercase, 1 lowercase, 1 number, and 1 dash character.',
-    defaultShown: 'Default',
+    subTextKey: 'engines.databaseModel.customPasswordPolicyHelp',
+    defaultSubTextKey: 'engines.databaseModel.customPasswordPolicyDefaultHelp',
+    defaultShownKey: 'engines.databaseModel.engineDefault',
     docLink: '/docs/concepts/password-policies',
   }),
 
   // common fields
   connection_url: attr('string', {
-    label: 'Connection URL',
-    subText:
-      'The connection string used to connect to the database. This allows for simple templating of username and password of the root user in the {{field_name}} format.',
+    labelKey: 'engines.databaseModel.connectionUrl',
+    subTextKey: 'engines.databaseModel.connectionUrlSubText',
   }),
   url: attr('string', {
-    label: 'URL',
-    subText: `The URL for Elasticsearch's API ("https://localhost:9200").`,
+    labelKey: 'engines.databaseModel.url',
+    subTextKey: 'engines.databaseModel.urlSubText',
   }),
   username: attr('string', {
-    subText: `The name of the user to use as the "root" user when connecting to the database.`,
+    subTextKey: 'engines.databaseModel.usernameSubText',
   }),
   password: attr('string', {
-    subText: 'The password to use when connecting with the above username.',
+    subTextKey: 'engines.databaseModel.passwordSubText',
     editType: 'password',
   }),
 
   // optional
   ca_cert: attr('string', {
-    label: 'CA certificate',
-    subText: `The path to a PEM-encoded CA cert file to use to verify the Elasticsearch server's identity.`,
+    labelKey: 'engines.databaseModel.caCertificate',
+    subTextKey: 'engines.databaseModel.caCertificateSubText',
   }),
   ca_path: attr('string', {
-    label: 'CA path',
-    subText: `The path to a directory of PEM-encoded CA cert files to use to verify the Elasticsearch server's identity.`,
+    labelKey: 'engines.databaseModel.caPath',
+    subTextKey: 'engines.databaseModel.caPathSubText',
   }),
   client_cert: attr('string', {
-    label: 'Client certificate',
-    subText: 'The path to the certificate for the Elasticsearch client to present for communication.',
+    labelKey: 'engines.databaseModel.clientCertificate',
+    subTextKey: 'engines.databaseModel.clientCertificateSubText',
   }),
   client_key: attr('string', {
-    subText: 'The path to the key for the Elasticsearch client to use for communication.',
+    subTextKey: 'engines.databaseModel.clientCertificateKeySubText',
   }),
   hosts: attr('string', {}),
   host: attr('string', {}),
   port: attr('string', {}),
   write_concern: attr('string', {
-    subText: 'Optional. Must be in JSON. See our documentation for help.',
+    subTextKey: 'engines.databaseModel.writeConcernSubText',
     allowReset: true,
     editType: 'json',
     theme: 'hashi short',
-    defaultShown: 'Default',
+    defaultShownKey: 'engines.databaseModel.engineDefault',
   }),
   username_template: attr('string', {
     editType: 'optionalText',
-    subText: 'Enter the custom username template to use.',
-    defaultSubText:
-      'Template describing how dynamic usernames are generated. OpenBao will use the default for this plugin.',
+    subTextKey: 'engines.databaseModel.usernameTemplateSubText',
+    defaultSubTextKey: 'engines.databaseModel.usernameTemplateDefaultSubText',
     docLink: '/docs/concepts/username-templating',
-    defaultShown: 'Default',
+    defaultShownKey: 'engines.databaseModel.engineDefault',
   }),
   max_open_connections: attr('number', {
     defaultValue: 4,
@@ -124,29 +124,27 @@ export default Model.extend({
     defaultValue: '0s',
   }),
   insecure: attr('boolean', {
-    label: 'Disable SSL verification',
+    labelKey: 'engines.databaseModel.disableSsl',
     defaultValue: false,
   }),
   tls: attr('string', {
-    label: 'TLS Certificate Key',
-    helpText:
-      'x509 certificate for connecting to the database. This must be a PEM encoded version of the private key and the certificate combined.',
+    labelKey: 'engines.databaseModel.tlsCertificateKey',
+    helpTextKey: 'engines.databaseModel.tlsCertificateKeyHelp',
     editType: 'file',
   }),
   tls_ca: attr('string', {
-    label: 'TLS CA',
-    helpText:
-      'x509 CA file for validating the certificate presented by the MongoDB server. Must be PEM encoded.',
+    labelKey: 'engines.databaseModel.tlsCa',
+    helpTextKey: 'engines.databaseModel.tlsCaHelp',
     editType: 'file',
   }),
   tls_server_name: attr('string', {
-    label: 'TLS server name',
-    subText: 'If set, this name is used to set the SNI host when connecting via 1TLS.',
+    labelKey: 'engines.databaseModel.tlsServerName',
+    subTextKey: 'engines.databaseModel.tlsServerNameSubText',
   }),
   root_rotation_statements: attr({
-    subText: `The database statements to be executed to rotate the root user's credentials. If nothing is entered, OpenBao will use a reasonable default.`,
+    subTextKey: 'engines.databaseModel.rootRotationStatementsSubText',
     editType: 'stringArray',
-    defaultShown: 'Default',
+    defaultShownKey: 'engines.databaseModel.engineDefault',
   }),
 
   isAvailablePlugin: computed('plugin_name', function () {
@@ -158,7 +156,7 @@ export default Model.extend({
       .fields.filter((f) => f.show !== false)
       .map((f) => f.attr);
     fields.push('allowed_roles');
-    return expandAttributeMeta(this, fields);
+    return translateModelFields(expandAttributeMeta(this, fields), this.intl);
   }),
 
   fieldAttrs: computed('plugin_name', function () {
@@ -169,7 +167,7 @@ export default Model.extend({
         .fields.filter((f) => !f.group)
         .map((field) => field.attr);
     }
-    return expandAttributeMeta(this, fields);
+    return translateModelFields(expandAttributeMeta(this, fields), this.intl);
   }),
 
   pluginFieldGroups: computed('plugin_name', function () {
@@ -180,17 +178,17 @@ export default Model.extend({
       (f) => f.group === 'pluginConfig'
     );
     const groups = fieldsToGroups(pluginFields, 'subgroup');
-    return fieldToAttrs(this, groups);
+    return translateModelFieldGroups(fieldToAttrs(this, groups), this.intl);
   }),
 
   statementFields: computed('plugin_name', function () {
     if (!this.plugin_name) {
-      return expandAttributeMeta(this, ['root_rotation_statements']);
+      return translateModelFields(expandAttributeMeta(this, ['root_rotation_statements']), this.intl);
     }
     const fields = AVAILABLE_PLUGIN_TYPES.find((a) => a.value === this.plugin_name)
       .fields.filter((f) => f.group === 'statements')
       .map((field) => field.attr);
-    return expandAttributeMeta(this, fields);
+    return translateModelFields(expandAttributeMeta(this, fields), this.intl);
   }),
 
   /* CAPABILITIES */

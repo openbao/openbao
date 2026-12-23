@@ -4,12 +4,9 @@
       {{#if (or (eq group "default") (eq group "Options"))}}
         {{#each fields as |attr|}}
           {{#if (not (includes attr.options.fieldValue (array "id" "mutableId")))}}
-            <InfoTableRow
-              @alwaysRender={{@showAllFields}}
-              @label={{capitalize (or attr.options.label (humanize (dasherize attr.name)))}}
-            >
+            <InfoTableRow @alwaysRender={{@showAllFields}} @label={{attr-label attr}}>
               {{#if attr.options.sensitive}}
-                <span class="is-help">This value is sensitive and cannot be shown.</span>
+                <span class="is-help">{{t "common.sensitiveValue"}}</span>
               {{else}}
                 {{get @model attr.name}}
               {{/if}}
@@ -22,12 +19,9 @@
             {{group}}
           </h2>
           {{#each fields as |attr|}}
-            <InfoTableRow
-              @alwaysRender={{@showAllFields}}
-              @label={{capitalize (or attr.options.label (humanize (dasherize attr.name)))}}
-            >
+            <InfoTableRow @alwaysRender={{@showAllFields}} @label={{attr-label attr}}>
               {{#if attr.options.sensitive}}
-                <span class="is-help">This value is sensitive and cannot be shown.</span>
+                <span class="is-help">{{t "common.sensitiveValue"}}</span>
               {{else}}
                 {{get @model attr.name}}
               {{/if}}

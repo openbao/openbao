@@ -20,6 +20,7 @@ import errorMessage from 'vault/utils/error-message';
  */
 export default class RolesPageComponent extends Component {
   @service flashMessages;
+  @service intl;
 
   get mountPoint() {
     return getOwner(this).mountPoint;
@@ -28,7 +29,7 @@ export default class RolesPageComponent extends Component {
   @action
   async onDelete(model) {
     try {
-      const message = `Successfully deleted role ${model.name}`;
+      const message = this.intl.t('engines.roleDeletedMessage', { name: model.name });
       await model.destroyRecord();
       const idx = this.args.roles.indexOf(model);
       if (idx !== -1) {
@@ -36,7 +37,7 @@ export default class RolesPageComponent extends Component {
       }
       this.flashMessages.success(message);
     } catch (error) {
-      const message = errorMessage(error, 'Error deleting role. Please try again or contact support');
+      const message = errorMessage(error, this.intl.t('engines.kubernetesUi.deleteRoleError'));
       this.flashMessages.danger(message);
     }
   }

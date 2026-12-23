@@ -4,6 +4,7 @@
  */
 
 import Component from '@glimmer/component';
+import { inject as service } from '@ember/service';
 /**
  * @module ConfirmationModal
  * ConfirmationModal components are used to provide an alternative to ConfirmationButton that automatically prompts the user to fill in confirmation text before they can continue with a potentially destructive action. It is built off the Modal component
@@ -30,16 +31,18 @@ import Component from '@glimmer/component';
  */
 
 export default class ConfirmationModal extends Component {
+  @service intl;
+
   get buttonClass() {
     return this.args.buttonClass || 'is-danger';
   }
 
   get buttonText() {
-    return this.args.buttonText || 'Confirm';
+    return this.args.buttonText || this.intl.t('common.confirm');
   }
 
   get confirmText() {
-    return this.args.confirmText || 'Yes';
+    return this.args.confirmText || this.intl.t('common.yes');
   }
 
   get type() {

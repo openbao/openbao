@@ -11,11 +11,11 @@
   <p.levelLeft>
     <h1 class="title is-3" data-test-secret-header="true">
       {{#if (eq this.mode "create")}}
-        Create an SSH role
+        {{t "engines.sshUi.createRoleTitle"}}
       {{else if (eq this.mode "edit")}}
-        Edit SSH role
+        {{t "engines.sshUi.editRoleTitle"}}
       {{else}}
-        SSH role
+        {{t "engines.sshUi.roleTitle"}}
         <code>{{this.model.id}}</code>
       {{/if}}
     </h1>
@@ -27,7 +27,7 @@
     <ToolbarActions>
       {{#if this.model.canDelete}}
         <ConfirmAction @buttonClasses="toolbar-link" @onConfirmAction={{action "delete"}}>
-          Delete role
+          {{t "engines.sshUi.deleteRole"}}
         </ConfirmAction>
         <div class="toolbar-separator"></div>
       {{/if}}
@@ -38,16 +38,16 @@
           data-test-backend-credentials={{true}}
           @replace={{true}}
         >
-          Generate Credential
+          {{t "engines.sshUi.generateCredential"}}
         </ToolbarSecretLink>
       {{else}}
         <ToolbarSecretLink @secret={{this.model.id}} @mode="sign" data-test-backend-credentials={{true}} @replace={{true}}>
-          Sign Keys
+          {{t "engines.sshUi.signKeys"}}
         </ToolbarSecretLink>
       {{/if}}
       {{#if (or this.model.canUpdate this.model.canDelete)}}
         <ToolbarSecretLink @secret={{this.model.id}} @mode="edit" data-test-edit-link={{true}} @replace={{true}}>
-          Edit role
+          {{t "engines.sshUi.editRole"}}
         </ToolbarSecretLink>
       {{/if}}
     </ToolbarActions>
@@ -58,20 +58,20 @@
   <form onsubmit={{action "createOrUpdate" "create"}}>
     <div class="box is-sideless is-fullwidth is-marginless">
       <MessageError @model={{this.model}} />
-      <NamespaceReminder @mode={{this.mode}} @noun="SSH role" />
+      <NamespaceReminder @mode={{this.mode}} @noun={{t "engines.sshUi.namespaceNoun"}} />
       <FormFieldGroupsLoop @model={{this.model}} @mode={{this.mode}} />
     </div>
     <div class="field is-grouped-split box is-fullwidth is-bottomless">
       <div class="control">
         <button type="submit" disabled={{this.buttonDisabled}} class="button is-primary" data-test-role-ssh-create={{true}}>
           {{#if (eq this.mode "create")}}
-            Create role
+            {{t "engines.sshUi.createRoleAction"}}
           {{else if (eq this.mode "edit")}}
-            Save
+            {{t "common.save"}}
           {{/if}}
         </button>
         <SecretLink @mode={{if (eq this.mode "create") "list" "show"}} class="button" @secret={{this.model.id}}>
-          Cancel
+          {{t "common.cancel"}}
         </SecretLink>
       </div>
     </div>
@@ -80,15 +80,9 @@
   <div class="box is-fullwidth is-sideless is-paddingless is-marginless">
     {{#each this.model.showFields as |attr|}}
       {{#if (eq attr.type "object")}}
-        <InfoTableRow
-          @label={{capitalize (or attr.options.label (humanize (dasherize attr.name)))}}
-          @value={{stringify (get this.model attr.name)}}
-        />
+        <InfoTableRow @label={{attr-label attr}} @value={{stringify (get this.model attr.name)}} />
       {{else}}
-        <InfoTableRow
-          @label={{capitalize (or attr.options.label (humanize (dasherize attr.name)))}}
-          @value={{get this.model attr.name}}
-        />
+        <InfoTableRow @label={{attr-label attr}} @value={{get this.model attr.name}} />
       {{/if}}
     {{/each}}
   </div>

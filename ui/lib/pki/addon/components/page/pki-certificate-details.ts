@@ -12,6 +12,7 @@ import errorMessage from 'vault/utils/error-message';
 import type FlashMessageService from 'vault/services/flash-messages';
 import type DownloadService from 'vault/services/download';
 import type PkiCertificateBaseModel from 'vault/models/pki/certificate/base';
+import type IntlService from 'ember-intl/services/intl';
 
 interface Args {
   model: PkiCertificateBaseModel;
@@ -22,15 +23,16 @@ interface Args {
 export default class PkiCertificateDetailsComponent extends Component<Args> {
   @service declare readonly flashMessages: FlashMessageService;
   @service declare readonly download: DownloadService;
+  @service declare readonly intl: IntlService;
 
   @action
   downloadCert() {
     try {
       const formattedSerial = this.args.model.serialNumber?.replace(/(\s|:)+/g, '-');
       this.download.pem(formattedSerial, this.args.model.certificate);
-      this.flashMessages.info('Your download has started.');
+      this.flashMessages.info(this.intl.t('pki.downloadStarted'));
     } catch (err) {
-      this.flashMessages.danger(errorMessage(err, 'Unable to prepare certificate for download.'));
+      this.flashMessages.danger(errorMessage(err, this.intl.t('pki.errors.downloadCertificate')));
     }
   }
 
@@ -40,14 +42,12 @@ export default class PkiCertificateDetailsComponent extends Component<Args> {
     try {
       // the adapter updateRecord method calls the revoke endpoint since it is the only way to update a cert
       yield this.args.model.save();
-      this.flashMessages.success('The certificate has been revoked.');
+      this.flashMessages.success(this.intl.t('pki.certificateRevoked'));
       if (this.args.onRevoke) {
         this.args.onRevoke();
       }
     } catch (error) {
-      this.flashMessages.danger(
-        errorMessage(error, 'Could not revoke certificate. See OpenBao logs for details.')
-      );
+      this.flashMessages.danger(errorMessage(error, this.intl.t('pki.errors.revokeCertificate')));
     }
   }
 }

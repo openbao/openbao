@@ -24,6 +24,7 @@ export default Component.extend({
   console: service(),
   router: service(),
   store: service(),
+  intl: service(),
   'data-test-component': 'console/ui-panel',
   attributeBindings: ['data-test-component'],
 
@@ -76,16 +77,16 @@ export default Component.extend({
     const flags = extractFlagsFromStrings(flagArray, method);
     const data = extractDataFromStrings(dataArray);
 
-    const inputError = formattedErrorFromInput(path, method, flags, dataArray);
+    const inputError = formattedErrorFromInput(path, method, flags, dataArray, this.intl);
     if (inputError) {
       this.logAndOutput(command, inputError);
       return;
     }
     try {
       const resp = yield service[camelize(method)].call(service, path, data, flags);
-      this.logAndOutput(command, logFromResponse(resp, path, method, flags));
+      this.logAndOutput(command, logFromResponse(resp, path, method, flags, this.intl));
     } catch (error) {
-      this.logAndOutput(command, logFromError(error, path, method));
+      this.logAndOutput(command, logFromError(error, path, method, this.intl));
     }
   }),
 
@@ -96,18 +97,17 @@ export default Component.extend({
     try {
       this.store.clearAllDatasets();
       yield this.router.transitionTo(currentRoute);
-      this.logAndOutput(null, { type: 'success', content: 'The current screen has been refreshed!' });
+      this.logAndOutput(null, { type: 'success', content: this.intl.t('common.consoleRefreshed') });
     } catch {
-      this.logAndOutput(null, { type: 'error', content: 'The was a problem refreshing the current screen.' });
+      this.logAndOutput(null, { type: 'error', content: this.intl.t('common.consoleRefreshError') });
     }
   }),
 
   routeToExplore: task(function* (command) {
     const filter = command.replace('api', '').trim();
-    let content =
-      'Welcome to the OpenBao API explorer! \nYou can search for endpoints, see what parameters they accept, and even execute requests with your current token.';
+    let content = this.intl.t('tools.apiExplorerWelcome');
     if (filter) {
-      content = `Welcome to the OpenBao API explorer! \nWe've filtered the list of endpoints for '${filter}'.`;
+      content = this.intl.t('tools.apiExplorerWelcomeFiltered', { filter });
     }
     try {
       yield this.router.transitionTo('vault.cluster.open-api-explorer.index', {
@@ -126,7 +126,7 @@ export default Component.extend({
       } else {
         this.logAndOutput(null, {
           type: 'error',
-          content: 'There was a problem navigating to the api explorer.',
+          content: this.intl.t('tools.apiExplorerNavigateError'),
         });
       }
     }

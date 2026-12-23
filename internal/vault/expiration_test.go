@@ -3281,3 +3281,33 @@ func TestExpiration_listIrrevocableLeases_includeAll(t *testing.T) {
 		t.Errorf("bad lease count. expected %d, got %d", expectedNumLeases, numLeases)
 	}
 }
+
+func TestExpiration_StopDuringRestore(t *testing.T) {
+	c, _, _ := TestCoreUnsealed(t)
+	ctx := namespace.RootContext(t.Context())
+
+	for range 500 {
+		registerOneLease(t, ctx, c.expiration)
+	}
+	if err := c.stopExpiration(); err != nil {
+		t.Fatalf("error stopping expiration manager: %v", err)
+	}
+
+	for i := range 60 {
+		if err := c.setupExpiration(expireLeaseStrategyFairsharing, false); err != nil {
+			t.Fatalf("round %d: error setting up expiration manager: %v", i, err)
+		}
+		time.Sleep(time.Duration(i%6) * 300 * time.Microsecond)
+
+		done := make(chan error, 1)
+		go func() { done <- c.stopExpiration() }()
+		select {
+		case err := <-done:
+			if err != nil {
+				t.Fatalf("round %d: error stopping expiration manager: %v", i, err)
+			}
+		case <-time.After(10 * time.Second):
+			t.Fatalf("round %d: Stop did not return while the lease restore was running", i)
+		}
+	}
+}

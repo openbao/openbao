@@ -19,6 +19,7 @@ type listenerFactory func(*configutil.Listener, hclog.Logger, cli.Ui) (net.Liste
 // builtinListeners is the list of built-in listener types.
 var builtinListeners = map[string]listenerFactory{
 	"tcp":  tcpListenerFactory,
+	"kmip": tcpListenerFactory,
 	"unix": unixListenerFactory,
 }
 

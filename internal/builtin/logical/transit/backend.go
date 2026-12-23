@@ -17,6 +17,7 @@ import (
 	"github.com/openbao/openbao/sdk/v2/framework"
 	"github.com/openbao/openbao/sdk/v2/helper/consts"
 	"github.com/openbao/openbao/sdk/v2/helper/keysutil"
+	"github.com/openbao/openbao/sdk/v2/helper/locksutil"
 	"github.com/openbao/openbao/sdk/v2/logical"
 )
 
@@ -79,6 +80,16 @@ func Backend(ctx context.Context, conf *logical.BackendConfig) (*backend, error)
 			b.pathConfigKeys(),
 			b.pathCreateCSR(),
 			b.pathImportCertChain(),
+			// Kmip objects
+			b.pathKmipCreate(),
+			b.pathKmipRegister(),
+			b.pathKmipLocate(),
+			b.pathKmipObject(),
+			b.pathKmipObjectList(),
+			b.pathKmipObjectMaterial(),
+			b.pathKmipObjectActivate(),
+			b.pathKmipObjectRevoke(),
+			b.pathKmipObjectAttribute(),
 		},
 
 		Secrets:      []*framework.Secret{},
@@ -88,6 +99,7 @@ func Backend(ctx context.Context, conf *logical.BackendConfig) (*backend, error)
 	}
 
 	b.backendUUID = conf.BackendUUID
+	b.kmipLocks = locksutil.CreateLocks()
 
 	// determine cacheSize to use. Defaults to 0 which means unlimited
 	cacheSize := 0
@@ -123,6 +135,8 @@ type backend struct {
 	checkAutoRotateAfter time.Time
 	autoRotateOnce       sync.Once
 	backendUUID          string
+	// Handle kmip object mutations
+	kmipLocks []*locksutil.LockEntry
 }
 
 func GetCacheSizeFromStorage(ctx context.Context, s logical.Storage) (int, error) {

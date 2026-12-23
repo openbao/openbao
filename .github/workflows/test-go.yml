@@ -75,7 +75,7 @@ jobs:
         env:
           INPUTS_TOTAL_RUNNERS: ${{ inputs.total-runners }}
         run: |
-          go list ./... github.com/openbao/openbao/api/v2/... github.com/openbao/openbao/sdk/v2/... \
+          go list ./... \
             | grep -v "_binary" \
             | go tool -modfile=tools/go.mod gotestsum tool ci-matrix --debug \
               --partitions "$INPUTS_TOTAL_RUNNERS" \
@@ -84,7 +84,7 @@ jobs:
         if: inputs.binary-tests
         id: list-binary-tests
         run: |
-          LIST="$(go list ./... github.com/openbao/openbao/api/v2/... github.com/openbao/openbao/sdk/v2/... | grep "_binary" | xargs)"
+          LIST="$(go list ./... | grep "_binary" | xargs)"
           echo "list=$LIST" >> "$GITHUB_OUTPUT"
       - name: Build complete matrix
         id: build
@@ -105,6 +105,12 @@ jobs:
             }]' matrix.json > new-matrix.json
             matrix_file="new-matrix.json"
           fi
+          # add the api & sdk modules to the matrix
+          jq '.include += [
+              {"id": "api", "module_dir": "api", "packages": "./..."},
+              {"id": "sdk", "module_dir": "sdk", "packages": "./..."}
+            ]' "$matrix_file" > complete-matrix.json
+            matrix_file="complete-matrix.json"
           # convert the json to a map keyed by id
           (
             echo -n "matrix="
@@ -160,13 +166,14 @@ jobs:
 
           # Build the dynamically generated source files.
           make prep
-
-          packages=$(echo "${{ toJSON(needs.test-matrix.outputs.matrix) }}" | jq -c -r --arg id "${{ matrix.id }}" '.[$id] | .packages')
+          packages='${{ fromJSON(needs.test-matrix.outputs.matrix)[matrix.id].packages }}'
 
           if [ -z "$packages" ]; then
             echo "no test packages to run"
             exit 1
           fi
+
+          module_dir='${{ fromJSON(needs.test-matrix.outputs.matrix)[matrix.id].module_dir || '.' }}'
 
           # shellcheck disable=SC2034
           if [ -f bin/bao ]; then
@@ -183,13 +190,14 @@ jobs:
 
           # shellcheck disable=SC2086 # can't quote RERUN_FAILS
           GOARCH="$INPUTS_GO_ARCH" \
-            go tool -modfile=tools/go.mod gotestsum --format=short-verbose \
-              --junitfile test-results/go-test/results-${{ matrix.id }}.xml \
-              --jsonfile test-results/go-test/results-${{ matrix.id }}.json \
-              --jsonfile-timing-events "failure-summary-${{ matrix.id }}${{ inputs.name != '' && '-' || '' }}$INPUTS_NAME.json" \
+            go -C "$module_dir" tool -modfile="$GITHUB_WORKSPACE/tools/go.mod" gotestsum --format=short-verbose \
+              --junitfile "$GITHUB_WORKSPACE/test-results/go-test/results-${{ matrix.id }}.xml" \
+              --jsonfile "$GITHUB_WORKSPACE/test-results/go-test/results-${{ matrix.id }}.json" \
+              --jsonfile-timing-events "$GITHUB_WORKSPACE/failure-summary-${{ matrix.id }}${{ inputs.name != '' && '-' || '' }}$INPUTS_NAME.json" \
               $RERUN_FAILS \
               --packages "$packages" \
               -- \
+              -mod=readonly \
               -tags "$INPUTS_GO_TAGS" \
               -timeout=${{ env.TIMEOUT_IN_MINUTES }}m \
               -parallel=${{ inputs.go-test-parallelism }} \

@@ -164,6 +164,16 @@ func protoToPolicyMappings(in []*PolicyMapping) ([]x509.PolicyMapping, error) {
 // CertProtoToX509 converts the protobuf message produced by CEL into an
 // x509.Certificate. If tpl.Raw (full DER) is present we simply parse it;
 // otherwise we construct a certificate struct from the decoded fields.
+// keyUsageFromProto converts the sequential KeyUsage proto enum (1..9) into
+// the corresponding x509.KeyUsage bit. Values outside the enum range are
+// passed through for compatibility with callers supplying a raw bitmask.
+func keyUsageFromProto(ku KeyUsage) x509.KeyUsage {
+	if ku >= KeyUsageDigitalSignature && ku <= KeyUsageDecipherOnly {
+		return x509.KeyUsage(1) << uint(ku-KeyUsageDigitalSignature)
+	}
+	return x509.KeyUsage(ku)
+}
+
 func CertProtoToX509(tpl *CertTemplate) (*x509.Certificate, error) {
 	if tpl == nil {
 		return nil, fmt.Errorf("template is nil")
@@ -229,7 +239,7 @@ func CertProtoToX509(tpl *CertTemplate) (*x509.Certificate, error) {
 		Subject:                     ProtoNameToPKIX(tpl.GetSubject()),
 		NotBefore:                   tpl.GetNotBefore().AsTime(),
 		NotAfter:                    tpl.GetNotAfter().AsTime(),
-		KeyUsage:                    x509.KeyUsage(tpl.GetKeyUsage()),
+		KeyUsage:                    keyUsageFromProto(tpl.GetKeyUsage()),
 		ExtraExtensions:             extraExts,
 		ExtKeyUsage:                 extKeyUsage,
 		UnknownExtKeyUsage:          unknownExtKeyUsage,

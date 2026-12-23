@@ -478,8 +478,8 @@ func ensurePath(path string, dir bool, syncFn func(string) error) error {
 	if err := os.MkdirAll(path, 0o700); err != nil {
 		return err
 	}
-	for i := len(created) - 1; i >= 0; i-- {
-		if err := syncFn(filepath.Dir(created[i])); err != nil {
+	for _, p := range slices.Backward(created) {
+		if err := syncFn(filepath.Dir(p)); err != nil {
 			return err
 		}
 	}

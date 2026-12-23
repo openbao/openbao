@@ -34,37 +34,43 @@ transition to OpenTelemetry provide an opportunity to establish a consistent
 convention for metrics.
 
 ## User-facing Description
-For end users of OpenBao, no changes are expected.
+For OpenBao **end users**, no changes are expected.
 
-Operators have to adapt their monitoring setup to new metric names as part of
-the [switch to OpenTelemetry](opentelemetry.mdx). For each existing metric, a
-migration mapping will be documented with its OpenTelemetry equivalent,
-including the instrument, unit, and attributes.
+**Operators** have to adapt their monitoring setup to new metrics as part of
+the [switch to OpenTelemetry](opentelemetry.mdx).
 
 New OpenTelemetry metrics will be introduced incrementally alongside existing
-go-metrics, giving operators time to evaluate the new metrics and provide
-feedback.
+go-metrics, starting with a small set of essential metrics. During the
+experimental phase, operators can evaluate the OpenTelemetry metrics and provide
+feedback. **Contributors** can add new metrics following the [guidelines](#guidelines-for-adding-metrics).
+Based on community feedback, metrics may be added, modified, or removed before
+OpenTelemetry support is declared stable. A curated list of supported OpenTelemetry
+metrics will be maintained as part of the [telemetry documentation](#documentation).
 
 Existing go-metrics remain unchanged by this proposal. Their deprecation and
-removal are out of scope for this RFC and would follow the [deprecation process](../deprecation/index.mdx).
+removal are out of scope for this RFC and would follow the [deprecation process](../policies/deprecation.mdx).
 
 ## Technical Description
-This proposal covers three aspects of each metric: [Metric naming](#metric-naming),
-[Instruments and units](#instruments-and-units), [Attributes](#attributes).
+This proposal covers: [Guidelines for adding metrics](#guidelines-for-adding-metrics),
+[Instruments and units](#instruments-and-units), [Attributes](#attributes), and
+[Documentation](#documentation).
 
 [Mapping of existing metrics](#mapping-of-existing-metrics) gives an example of
 how the convention applies to current `go-metrics`.
 
-### Metric naming
+### Guidelines for adding metrics
+
+New metrics should follow the OpenTelemetry semantic conventions for [naming](https://opentelemetry.io/docs/specs/semconv/general/naming/) and
+[metrics](https://opentelemetry.io/docs/specs/semconv/general/metrics/).
+
 1. Use the `openbao.` prefix (not configurable).
 2. Use lowercase names.
 3. Separate namespaces with dots and words within a component with underscores.
 4. Keep names constant. Represent variable values through [attributes](#attributes).
-5. Do not include units in metric names, such as `_ms`, `_ns`, or `_seconds`. The unit is
-set on the instrument (see [Instruments and units](#instruments-and-units)).
-
-The proposed naming follows the OpenTelemetry semantic conventions for [naming](https://opentelemetry.io/docs/specs/semconv/general/naming/) and
-[metrics](https://opentelemetry.io/docs/specs/semconv/general/metrics/).
+5. Set the unit on the instrument (see [Instruments and units](#instruments-and-units)).
+6. Reuse existing OpenTelemetry semantic conventions where applicable.
+7. Consider the [cardinality limits](https://opentelemetry.io/docs/specs/otel/metrics/sdk/#cardinality-limits)
+when defining attributes for a metric.
 
 ### Instruments and units
 The [instrument type](https://opentelemetry.io/docs/specs/semconv/general/metrics/#instrument-types)
@@ -99,6 +105,33 @@ Attributes that might have high cardinality (e.g. namespace, mount) should not b
 recorded by default and should require explicit opt-in. When enabled, the existing
 normalization of `go-metrics` labels should be retained.
 
+### Documentation
+Each OpenTelemetry metric will be documented in a list that serves as the
+authoritative reference for operators and contributors.
+
+Additionally, attributes will be documented in a shared attribute reference.
+
+Example of a metric entry:
+
+> #### openbao.route.operation.duration
+>
+> Duration of a request.
+>
+> - **Instrument type:** Histogram
+> - **Instrument unit:** `s`
+> - **Attributes:**
+>   - `openbao.request.operation` (Required)
+>   - [`openbao.mount.path`](#openbao-mount-path) (Opt-In)
+
+Example of an attribute entry:
+
+> #### openbao.mount.path \{#openbao-mount-path}
+>
+> Path of the mount the measurement refers to.
+>
+> - **Type:** string
+> - **Example:** `secret/`, ...
+
 ### Mapping of existing metrics
 The following examples illustrate how the proposed convention could apply to
 existing metrics. Migration plan and mappings for individual metrics should be
@@ -125,7 +158,7 @@ and differ from the metric names collected by OpenTelemetry instrumentation
 libraries such as [`otelhttp`](https://pkg.go.dev/go.opentelemetry.io/contrib/instrumentation/net/http/otelhttp).
 
 ## Downsides
-Renaming metrics requires operators to update queries, dashboards and other
+Renaming metrics requires operators to update queries, dashboards, and other
 integrations. Queries based on current `go-metrics` names will stop
 working once go-metrics are removed.
 

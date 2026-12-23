@@ -338,9 +338,8 @@ func TestSysMounts_headerAuth(t *testing.T) {
 		"auth":           nil,
 		"data": map[string]any{
 			"secret/": map[string]any{
-				"description":             "key/value secret storage",
-				"type":                    "kv",
-				"external_entropy_access": false,
+				"description": "key/value secret storage",
+				"type":        "kv",
 				"config": map[string]any{
 					"default_lease_ttl": json.Number("0"),
 					"max_lease_ttl":     json.Number("0"),
@@ -355,9 +354,8 @@ func TestSysMounts_headerAuth(t *testing.T) {
 				"deprecation_status":     "supported",
 			},
 			"sys/": map[string]any{
-				"description":             "system endpoints used for control, policy and debugging",
-				"type":                    "system",
-				"external_entropy_access": false,
+				"description": "system endpoints used for control, policy and debugging",
+				"type":        "system",
 				"config": map[string]any{
 					"default_lease_ttl":           json.Number("0"),
 					"max_lease_ttl":               json.Number("0"),
@@ -372,9 +370,8 @@ func TestSysMounts_headerAuth(t *testing.T) {
 				"running_plugin_version": versions.DefaultBuiltinVersion,
 			},
 			"cubbyhole/": map[string]any{
-				"description":             "per-token private secret storage",
-				"type":                    "cubbyhole",
-				"external_entropy_access": false,
+				"description": "per-token private secret storage",
+				"type":        "cubbyhole",
 				"config": map[string]any{
 					"default_lease_ttl": json.Number("0"),
 					"max_lease_ttl":     json.Number("0"),
@@ -388,9 +385,8 @@ func TestSysMounts_headerAuth(t *testing.T) {
 				"running_plugin_version": versions.GetBuiltinVersion(consts.PluginTypeSecrets, "cubbyhole"),
 			},
 			"identity/": map[string]any{
-				"description":             "identity store",
-				"type":                    "identity",
-				"external_entropy_access": false,
+				"description": "identity store",
+				"type":        "identity",
 				"config": map[string]any{
 					"default_lease_ttl":           json.Number("0"),
 					"max_lease_ttl":               json.Number("0"),
@@ -406,9 +402,8 @@ func TestSysMounts_headerAuth(t *testing.T) {
 			},
 		},
 		"secret/": map[string]any{
-			"description":             "key/value secret storage",
-			"type":                    "kv",
-			"external_entropy_access": false,
+			"description": "key/value secret storage",
+			"type":        "kv",
 			"config": map[string]any{
 				"default_lease_ttl": json.Number("0"),
 				"max_lease_ttl":     json.Number("0"),
@@ -423,9 +418,8 @@ func TestSysMounts_headerAuth(t *testing.T) {
 			"deprecation_status":     "supported",
 		},
 		"sys/": map[string]any{
-			"description":             "system endpoints used for control, policy and debugging",
-			"type":                    "system",
-			"external_entropy_access": false,
+			"description": "system endpoints used for control, policy and debugging",
+			"type":        "system",
 			"config": map[string]any{
 				"default_lease_ttl":           json.Number("0"),
 				"max_lease_ttl":               json.Number("0"),
@@ -440,9 +434,8 @@ func TestSysMounts_headerAuth(t *testing.T) {
 			"running_plugin_version": versions.DefaultBuiltinVersion,
 		},
 		"cubbyhole/": map[string]any{
-			"description":             "per-token private secret storage",
-			"type":                    "cubbyhole",
-			"external_entropy_access": false,
+			"description": "per-token private secret storage",
+			"type":        "cubbyhole",
 			"config": map[string]any{
 				"default_lease_ttl": json.Number("0"),
 				"max_lease_ttl":     json.Number("0"),
@@ -456,9 +449,8 @@ func TestSysMounts_headerAuth(t *testing.T) {
 			"running_plugin_version": versions.GetBuiltinVersion(consts.PluginTypeSecrets, "cubbyhole"),
 		},
 		"identity/": map[string]any{
-			"description":             "identity store",
-			"type":                    "identity",
-			"external_entropy_access": false,
+			"description": "identity store",
+			"type":        "identity",
 			"config": map[string]any{
 				"default_lease_ttl":           json.Number("0"),
 				"max_lease_ttl":               json.Number("0"),

@@ -70,7 +70,7 @@ func HandleRandomAPI(d *framework.FieldData) (*logical.Response, error) {
 	case "all":
 		randBytes, err = uuid.GenerateRandomBytes(bytes)
 	default:
-		return logical.ErrorResponse("unsupported entropy source %q; must be \"platform\" or \"seal\", or \"all\"", source), nil
+		return logical.ErrorResponse("unsupported entropy source %q; must be \"platform\" or \"all\"", source), nil
 	}
 	if err != nil {
 		return nil, err

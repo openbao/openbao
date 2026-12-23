@@ -47,11 +47,11 @@ List detailed auth method information:
 
 ```shell-session
 $ bao auth list -detailed
-Path        Plugin     Accessor                 Default TTL    Max TTL    Token Type         Replication    Seal Wrap    External Entropy Access    Options    Description                UUID                                    Deprecation Status
-----        ------     --------                 -----------    -------    ----------         -----------    ---------    -----------------------    -------    -----------                ----                                    ------------------
-app-id/     app-id     auth_app-id_c88ad56f     system         system     default-service    replicated     false        false                      map[]      n/a                        a7c702b4-0dba-02b6-483c-2fd6be33240a    pending removal
-approle/    approle    auth_approle_95df932e    system         system     default-service    replicated     false        false                      map[]      n/a                        931df9d1-8737-b7dc-4ca2-3e0e892fce92    supported
-token/      token      auth_token_aafab997      system         system     default-service    replicated     false        false                      map[]      token based credentials    6eb5db7b-ac7f-4304-1f52-9b802c6f06c1    n/a
+Path        Plugin     Accessor                 Default TTL    Max TTL    Token Type         Replication    Seal Wrap    Options    Description                UUID                                    Deprecation Status
+----        ------     --------                 -----------    -------    ----------         -----------    ---------    -------    -----------                ----                                    ------------------
+app-id/     app-id     auth_app-id_c88ad56f     system         system     default-service    replicated     false        map[]      n/a                        a7c702b4-0dba-02b6-483c-2fd6be33240a    pending removal
+approle/    approle    auth_approle_95df932e    system         system     default-service    replicated     false        map[]      n/a                        931df9d1-8737-b7dc-4ca2-3e0e892fce92    supported
+token/      token      auth_token_aafab997      system         system     default-service    replicated     false        map[]      token based credentials    6eb5db7b-ac7f-4304-1f52-9b802c6f06c1    n/a
 ```
 
 ## Usage

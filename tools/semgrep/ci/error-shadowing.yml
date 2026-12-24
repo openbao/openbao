@@ -30,6 +30,10 @@ rules:
             $ERRCHECK(..., $ERR, ...)
             ...
             ..., $ERR = ...
+        - pattern-not: |
+            ..., ($ERR: error) = $FUNC(...)
+            ...
+            ..., $ERR = $ERRCHECK(..., $ERR, ...)
         # This case is not specific enough but semgrep doesn't let you do any
         # special searching within a switch statement. We will assume if there
         # is a switch statement it's doing error checking, though this isn't
@@ -76,6 +80,10 @@ rules:
             $ERRCHECK(..., $ERR, ...)
             ...
             ..., $ERR = ...
+        - pattern-not: |
+            ..., $ERR = $FUNC(...)
+            ...
+            ..., $ERR = $ERRCHECK(..., $ERR, ...)
 
         # This pattern is used in as a itteration mechanism for a test
         - pattern-not: |

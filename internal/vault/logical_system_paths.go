@@ -4190,6 +4190,10 @@ func (b *SystemBackend) wrappingPaths() []*framework.Path {
 									Type:     framework.TypeString,
 									Required: false,
 								},
+								"creation_namespace": {
+									Type:     framework.TypeString,
+									Required: false,
+								},
 							},
 						}},
 					},
@@ -4214,6 +4218,10 @@ func (b *SystemBackend) wrappingPaths() []*framework.Path {
 									Required: false,
 								},
 								"creation_path": {
+									Type:     framework.TypeString,
+									Required: false,
+								},
+								"creation_namespace": {
 									Type:     framework.TypeString,
 									Required: false,
 								},

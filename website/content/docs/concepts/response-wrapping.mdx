@@ -84,7 +84,7 @@ Via the `sys/wrapping` path, several operations can be run against wrapping
 tokens:
 
 - **Lookup** (`sys/wrapping/lookup`)**:** This allows fetching the response-wrapping
-  token's creation time, creation path, and TTL. This path is unauthenticated
+  token's creation time, creation path, creation namespace, and TTL. This path is unauthenticated
   and available to response-wrapping tokens themselves. In other words, a
   response-wrapping token holder wishing to perform validation is always
   allowed to look up the properties of the token.
@@ -159,7 +159,7 @@ Validation is best performed by the following steps:
    should be taken with `kv` secrets engine: exact matches on the path are best
    there. For example, if you expect a secret to come from `secret/foo` and
    the interceptor provides a token with `secret/bar` as the path, simply
-   checking for a prefix of `secret/` is not enough.
+   checking for a prefix of `secret/` is not enough. As the creation path is relative to the namespace, if you are in a multi-namespace environment, verify that the returned creation namespace matches your expected namespace.
 4. After prefix validation, unwrap the token. If the unwrap fails, the response
    is similar to if the initial lookup fails: trigger an alert for immediate
    investigation.

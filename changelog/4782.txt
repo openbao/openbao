@@ -1,0 +1,3 @@
+```release-note:bug
+sys/wrapping: Expose creation_namespace in sys/wrapping/lookup responses.
+```

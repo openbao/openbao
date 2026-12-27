@@ -1519,6 +1519,11 @@ func (c *ServerCommand) Run(args []string) int {
 				c.logger.Warn(cErr.String())
 			}
 
+			// Without a configured log level, use the same fallback as on startup
+			if config.LogLevel == "" {
+				f.applyLogConfigOverrides(config.SharedConfig)
+			}
+
 			core.SetConfig(config)
 
 			// reloading custom response headers to make sure we have
@@ -1545,7 +1550,7 @@ func (c *ServerCommand) Run(args []string) int {
 			}
 
 			// Reload log level for loggers
-			if config.LogLevel != "" {
+			{
 				level, err := loghelper.ParseLogLevel(config.LogLevel)
 				if err != nil {
 					c.logger.Error("unknown log level found on reload", "level", config.LogLevel)

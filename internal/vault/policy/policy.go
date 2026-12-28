@@ -55,6 +55,8 @@ const (
 	ScanCapabilityInt
 )
 
+const ControlGroupDefaultTTL = "2h"
+
 // Currently only ACL policies are supported, with PolicyTypeToken being an
 // alias for ACL policies. Support for RGP policies are Vault Enterprise only
 // and thus aren't supported by OpenBao. In the future, PolicyStore may need
@@ -509,6 +511,14 @@ func parsePath(result *Policy, key string, item *ast.ObjectItem, performTemplati
 		ttl, err := parseutil.ParseDurationSecond(cg.TTLHCL)
 		if err != nil {
 			return fmt.Errorf("path control_group: invalid ttl: %w", err)
+		}
+		// set a default ControlGroup TTL if absent
+		if ttl == 0 {
+			controlGroupDefaultTTL, err := time.ParseDuration(ControlGroupDefaultTTL)
+			if err != nil {
+				return fmt.Errorf("path control_group: invalid default ttl: %w", err)
+			}
+			ttl = controlGroupDefaultTTL
 		}
 		cg.TTL = ttl
 		cg.TTLHCL = nil

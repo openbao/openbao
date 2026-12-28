@@ -580,3 +580,24 @@ path "secret/data/foo" {
 `))
 	require.ErrorContains(t, err, "missing required approvals")
 }
+
+
+func TestPolicy_EmptyControlGroupTTL(t *testing.T) {
+	p, err := ParseACLPolicy(namespace.RootNamespace, strings.TrimSpace(`
+path "secret/data/foo" {
+  capabilities = ["create", "update", "read"]
+  control_group = {
+    factor "security-approval" {
+      controlled_capabilities = ["update"]
+      identity = {
+        group_names = ["security-approvers"]
+        approvals = 1
+      }
+    }
+  }
+}
+`))
+	require.NoError(t, err)
+	defaultTTL, _ := time.ParseDuration(ControlGroupDefaultTTL)
+	require.Equal(t, defaultTTL, p.Paths[0].ControlGroup.TTL) 
+}

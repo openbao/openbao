@@ -28,29 +28,18 @@ instead.
 
 ## Examples
 
-Enable at the default path:
+A `file` audit device can be enabled with the following configuration:
 
-```shell-session
-$ bao audit enable file file_path=/var/log/openbao_audit.log
-```
-
-Enable at a different path. It is possible to enable multiple copies of an audit
-device:
-
-```shell-session
-$ bao audit enable -path="openbao_audit_1" file file_path=/home/user/openbao_audit.log
-```
-
-Enable logs on stdout. This is useful when running in a container:
-
-```shell-session
-$ bao audit enable file file_path=stdout
+```hcl
+audit "file" "to-file" {
+  description = "Write audit information to file."
+  options {
+    file_path = "/var/log/openbao_audit.log"
+  }
+}
 ```
 
 ## Configuration
-
-Note the difference between `audit enable` command options and the `file` backend
-configuration options. Use `bao audit enable -help` to see the command options.
 
 The `file` audit device supports the common configuration options documented on
 the [main Audit Devices page](index.mdx#common-configuration-options), and

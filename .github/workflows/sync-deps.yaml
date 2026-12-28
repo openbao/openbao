@@ -6,6 +6,7 @@ on:
       - "dependabot/**"
     paths:
       - go.mod
+      - tools/go.mod
 
 permissions:
   contents: read

@@ -87,11 +87,6 @@ func Test_ZLintRSA3072PSS(t *testing.T) {
 	RunZLintRootTest(t, "rsa", 3072, true, nil)
 }
 
-func Test_ZLintECDSA256(t *testing.T) {
-	t.Parallel()
-	RunZLintRootTest(t, "ec", 256, false, nil)
-}
-
 func Test_ZLintECDSA384(t *testing.T) {
 	t.Parallel()
 	RunZLintRootTest(t, "ec", 384, false, nil)

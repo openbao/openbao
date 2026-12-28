@@ -2659,6 +2659,25 @@ func TestOIDC_pathOIDCClientExistenceCheck(t *testing.T) {
 	}
 }
 
+// TestOIDC_Path_OIDC_ProviderScope_TemplateReservedJTI tests that a scope
+// template may not set the jti claim, since it is generated for every ID token.
+func TestOIDC_Path_OIDC_ProviderScope_TemplateReservedJTI(t *testing.T) {
+	c, _, _ := TestCoreUnsealed(t)
+	ctx := namespace.RootContext(t.Context())
+	storage := &logical.InmemStorage{}
+
+	resp, err := c.identityStore.HandleRequest(ctx, &logical.Request{
+		Path:      "oidc/scope/test-scope",
+		Operation: logical.CreateOperation,
+		Data: map[string]any{
+			"template": `{"jti": "{{time.now}}"}`,
+		},
+		Storage: storage,
+	})
+	expectError(t, resp, err)
+	require.Contains(t, resp.Data["error"].(string), `top level key "jti" not allowed`)
+}
+
 // TestOIDC_Path_OIDC_ProviderScope_ReservedName tests that the reserved name
 // "openid" cannot be used when creating a scope
 func TestOIDC_Path_OIDC_ProviderScope_ReservedName(t *testing.T) {
@@ -2742,7 +2761,7 @@ func TestOIDC_Path_OIDC_ProviderScope_TemplateValidation(t *testing.T) {
 		})
 		expectError(t, resp, err)
 		errString := fmt.Sprintf(
-			"top level key %q not allowed. Restricted keys: iat, aud, exp, iss, sub, namespace, nonce, auth_time, at_hash, c_hash",
+			"top level key %q not allowed. Restricted keys: iat, aud, exp, iss, sub, namespace, nonce, auth_time, at_hash, c_hash, jti",
 			tc.restrictedKey,
 		)
 		// validate error message

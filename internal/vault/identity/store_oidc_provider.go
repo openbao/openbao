@@ -2280,6 +2280,11 @@ func (i *IdentityStore) authorizationCodeFlow(ctx context.Context, req *logical.
 		return tokenResponse(nil, ErrTokenServerError, err.Error())
 	}
 
+	jti, err := uuid.GenerateUUID()
+	if err != nil {
+		return tokenResponse(nil, ErrTokenServerError, err.Error())
+	}
+
 	// Set the ID token claims
 	idTokenIssuedAt := time.Now()
 	idTokenExpiry := idTokenIssuedAt.Add(client.IDTokenTTL)
@@ -2293,6 +2298,7 @@ func (i *IdentityStore) authorizationCodeFlow(ctx context.Context, req *logical.
 		IssuedAt:        idTokenIssuedAt.Unix(),
 		AccessTokenHash: atHash,
 		CodeHash:        cHash,
+		JTI:             jti,
 	}
 
 	// Add the auth_time claim if it's not the zero time instant

@@ -89,6 +89,7 @@ type idToken struct {
 	AuthTime        int64  `json:"auth_time"` // AuthTime given in OIDC authentication requests
 	AccessTokenHash string `json:"at_hash"`   // Access token hash value
 	CodeHash        string `json:"c_hash"`    // Authorization code hash value
+	JTI             string `json:"jti"`       // Unique token identifier (RFC 7519 section 4.1.7)
 }
 
 type accessToken struct {
@@ -98,7 +99,7 @@ type accessToken struct {
 	Audience  string `json:"aud"`           // Role or client ID will be used here.
 	Expiry    int64  `json:"exp"`           // Expiration, as determined by the role or client.
 	IssuedAt  int64  `json:"iat"`           // Time of token creation
-	JTI       string `json:"jti,omitempty"` // Token-ID für Replay Protection
+	JTI       string `json:"jti,omitempty"` // Unique token identifier
 }
 
 // Discovery contains a subset of the required elements of OIDC Discovery needed
@@ -134,7 +135,7 @@ var (
 	ReservedClaims = []string{
 		"iat", "aud", "exp", "iss",
 		"sub", "namespace", "nonce",
-		"auth_time", "at_hash", "c_hash",
+		"auth_time", "at_hash", "c_hash", "jti",
 	}
 	SupportedAlgs = []jose.SignatureAlgorithm{
 		jose.RS256,
@@ -963,6 +964,11 @@ func (i *IdentityStore) pathOIDCGenerateToken(ctx context.Context, req *logical.
 			"than the verification_ttl of the key it references, setting token ttl to %d", expiry))
 	}
 
+	jti, err := uuid.GenerateUUID()
+	if err != nil {
+		return nil, err
+	}
+
 	now := time.Now()
 	idToken := idToken{
 		Issuer:    config.effectiveIssuer,
@@ -971,6 +977,7 @@ func (i *IdentityStore) pathOIDCGenerateToken(ctx context.Context, req *logical.
 		Audience:  role.ClientID,
 		Expiry:    now.Add(expiry).Unix(),
 		IssuedAt:  now.Unix(),
+		JTI:       jti,
 	}
 
 	e, err := i.MemDBEntityByID(ctx, req.EntityID, true)
@@ -1078,6 +1085,9 @@ func (tok *idToken) generatePayload(logger hclog.Logger, templates ...string) ([
 	}
 	if len(tok.CodeHash) > 0 {
 		output["c_hash"] = tok.CodeHash
+	}
+	if len(tok.JTI) > 0 {
+		output["jti"] = tok.JTI
 	}
 
 	// Merge each of the populated JSON templates into output

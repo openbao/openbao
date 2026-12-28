@@ -84,7 +84,7 @@ that lacks a sign-off to this agreement will not be accepted by the OpenBao proj
 | James Butcher    | james@iotechsys.com          |                                            | Brad Corrion (brad@iotechsys.com)               | IOTech Systems       | Member       |
 | Julian Cassignol | jcassignol@wallix.com        |                                            | Dan Ghita (dghita@wallix.com)                   | Wallix               | Member       |
 | Michael Hofer    | michael.hofer@adfinis.com    | [@karras](https://github.com/karras)       | Andrii Fedorchuk (andrii.fedorchuk@adfinis.com) | Adfinis              | Chair        |
-| Fabien Catteau   | fcatteau@gitlab.com          | [@fact](https://github.com/fcat)           | Mark Mishaev (mmishaev@gitlab.com)              | GitLab               | Member       |
+| Fabien Catteau   | fcatteau@gitlab.com          | [@fcat](https://github.com/fcat)           | Mark Mishaev (mmishaev@gitlab.com)              | GitLab               | Member       |
 | Klaus Kiefer     | klaus.kiefer@sap.com         | [@klaus-sap](https://github.com/klaus-sap) | Jonas Köhnen (j.koehnen@reply.de)               | SAP                  | Member       |
 | Alex Scheel      | alex.scheel@control-plane.io | [@cipherboy](https://github.com/cipherboy) | Eugene Davis (eugene.davis@control-plane.io)    | ControlPlane         | Member       |
 
@@ -93,9 +93,10 @@ the root of this repository. That document is considered part of this document.
 
 ### OpenBao Working Groups
 
-| Working Group                                                  | Chair       | Voting Members                                                                                                                                                          |
-|----------------------------------------------------------------|-------------| ----------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| [Development Working Group](https://github.com/openbao/dev-wg) | Alex Scheel | Alex Scheel, Andrii Fedorchuk, Dan Ghita, Dave Dykstra, Huy Dinh, Jan Martens, Jonas Köhnen, Pascal Reeb, Philipp Stehle, Wojciech Slabosz, Michael Hofer, Klaus Kiefer |
+| Working Group                                                      | Chair         | Voting Members                                                                                                                                                          |
+|--------------------------------------------------------------------|---------------|-------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| [Development Working Group](https://github.com/openbao/dev-wg)     | Alex Scheel   | Alex Scheel, Andrii Fedorchuk, Dan Ghita, Dave Dykstra, Huy Dinh, Jan Martens, Jonas Köhnen, Pascal Reeb, Philipp Stehle, Wojciech Slabosz, Michael Hofer, Klaus Kiefer |
+| [Marketing Working Group](https://github.com/openbao/marketing-wg) | Michael Hofer | Alex Scheel, Michael Hofer, Valentin Weber                                                                                                                              |
 
 ## Issues
 

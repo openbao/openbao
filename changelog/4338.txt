@@ -1,0 +1,3 @@
+```release-note:improvement
+auth/userpass: Allow usage of the `@` sign in usernames, rendering a subset of email address syntax as valid usernames.
+```

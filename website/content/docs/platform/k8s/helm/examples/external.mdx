@@ -11,10 +11,10 @@ description: |-
 
 :::
 
-The below `values.yaml` can be used to set up an external vault server or
+The below `values.yaml` can be used to set up an external OpenBao server or
 cluster.
 
 ```yaml
-injector:
-  externalVaultAddr: 'http://external-openbao:8200'
+global:
+  externalBaoAddr: 'http://external-openbao:8200'
 ```

@@ -34,9 +34,8 @@ func TestSysAuth(t *testing.T) {
 		"auth":           nil,
 		"data": map[string]any{
 			"token/": map[string]any{
-				"description":             "token based credentials",
-				"type":                    "token",
-				"external_entropy_access": false,
+				"description": "token based credentials",
+				"type":        "token",
 				"config": map[string]any{
 					"default_lease_ttl":    json.Number("0"),
 					"max_lease_ttl":        json.Number("0"),
@@ -53,9 +52,8 @@ func TestSysAuth(t *testing.T) {
 			},
 		},
 		"token/": map[string]any{
-			"description":             "token based credentials",
-			"type":                    "token",
-			"external_entropy_access": false,
+			"description": "token based credentials",
+			"type":        "token",
 			"config": map[string]any{
 				"default_lease_ttl":    json.Number("0"),
 				"max_lease_ttl":        json.Number("0"),
@@ -118,10 +116,9 @@ func TestSysEnableAuth(t *testing.T) {
 		"auth":           nil,
 		"data": map[string]any{
 			"foo/": map[string]any{
-				"description":             "foo",
-				"type":                    "approle",
-				"external_entropy_access": false,
-				"deprecation_status":      "supported",
+				"description":        "foo",
+				"type":               "approle",
+				"deprecation_status": "supported",
 				"config": map[string]any{
 					"default_lease_ttl":    json.Number("0"),
 					"max_lease_ttl":        json.Number("0"),
@@ -137,9 +134,8 @@ func TestSysEnableAuth(t *testing.T) {
 				"running_plugin_version": versions.GetBuiltinVersion(consts.PluginTypeCredential, "approle"),
 			},
 			"token/": map[string]any{
-				"description":             "token based credentials",
-				"type":                    "token",
-				"external_entropy_access": false,
+				"description": "token based credentials",
+				"type":        "token",
 				"config": map[string]any{
 					"default_lease_ttl":    json.Number("0"),
 					"max_lease_ttl":        json.Number("0"),
@@ -156,10 +152,9 @@ func TestSysEnableAuth(t *testing.T) {
 			},
 		},
 		"foo/": map[string]any{
-			"description":             "foo",
-			"type":                    "approle",
-			"external_entropy_access": false,
-			"deprecation_status":      "supported",
+			"description":        "foo",
+			"type":               "approle",
+			"deprecation_status": "supported",
 			"config": map[string]any{
 				"default_lease_ttl":    json.Number("0"),
 				"max_lease_ttl":        json.Number("0"),
@@ -175,9 +170,8 @@ func TestSysEnableAuth(t *testing.T) {
 			"running_plugin_version": versions.GetBuiltinVersion(consts.PluginTypeCredential, "approle"),
 		},
 		"token/": map[string]any{
-			"description":             "token based credentials",
-			"type":                    "token",
-			"external_entropy_access": false,
+			"description": "token based credentials",
+			"type":        "token",
 			"config": map[string]any{
 				"default_lease_ttl":    json.Number("0"),
 				"max_lease_ttl":        json.Number("0"),
@@ -250,15 +244,14 @@ func TestSysDisableAuth(t *testing.T) {
 					"force_no_cache":       false,
 					"case_sensitive_alias": true,
 				},
-				"description":             "token based credentials",
-				"type":                    "token",
-				"external_entropy_access": false,
-				"local":                   false,
-				"seal_wrap":               false,
-				"options":                 any(nil),
-				"plugin_version":          "",
-				"running_sha256":          "",
-				"running_plugin_version":  versions.GetBuiltinVersion(consts.PluginTypeCredential, "token"),
+				"description":            "token based credentials",
+				"type":                   "token",
+				"local":                  false,
+				"seal_wrap":              false,
+				"options":                any(nil),
+				"plugin_version":         "",
+				"running_sha256":         "",
+				"running_plugin_version": versions.GetBuiltinVersion(consts.PluginTypeCredential, "token"),
 			},
 		},
 		"token/": map[string]any{
@@ -269,15 +262,14 @@ func TestSysDisableAuth(t *testing.T) {
 				"force_no_cache":       false,
 				"case_sensitive_alias": true,
 			},
-			"description":             "token based credentials",
-			"type":                    "token",
-			"external_entropy_access": false,
-			"local":                   false,
-			"seal_wrap":               false,
-			"options":                 any(nil),
-			"plugin_version":          "",
-			"running_sha256":          "",
-			"running_plugin_version":  versions.GetBuiltinVersion(consts.PluginTypeCredential, "token"),
+			"description":            "token based credentials",
+			"type":                   "token",
+			"local":                  false,
+			"seal_wrap":              false,
+			"options":                any(nil),
+			"plugin_version":         "",
+			"running_sha256":         "",
+			"running_plugin_version": versions.GetBuiltinVersion(consts.PluginTypeCredential, "token"),
 		},
 	}
 	testResponseStatus(t, resp, 200)
@@ -610,9 +602,8 @@ func TestSysRemountAuth(t *testing.T) {
 		"auth":           nil,
 		"data": map[string]any{
 			"bar/": map[string]any{
-				"description":             "foo",
-				"type":                    "noop",
-				"external_entropy_access": false,
+				"description": "foo",
+				"type":        "noop",
 				"config": map[string]any{
 					"default_lease_ttl":    json.Number("0"),
 					"max_lease_ttl":        json.Number("0"),
@@ -628,9 +619,8 @@ func TestSysRemountAuth(t *testing.T) {
 				"running_plugin_version": versions.GetBuiltinVersion(consts.PluginTypeSecrets, "kv"),
 			},
 			"token/": map[string]any{
-				"description":             "token based credentials",
-				"type":                    "token",
-				"external_entropy_access": false,
+				"description": "token based credentials",
+				"type":        "token",
 				"config": map[string]any{
 					"default_lease_ttl":    json.Number("0"),
 					"max_lease_ttl":        json.Number("0"),
@@ -647,9 +637,8 @@ func TestSysRemountAuth(t *testing.T) {
 			},
 		},
 		"bar/": map[string]any{
-			"description":             "foo",
-			"type":                    "noop",
-			"external_entropy_access": false,
+			"description": "foo",
+			"type":        "noop",
 			"config": map[string]any{
 				"default_lease_ttl":    json.Number("0"),
 				"max_lease_ttl":        json.Number("0"),
@@ -665,9 +654,8 @@ func TestSysRemountAuth(t *testing.T) {
 			"running_plugin_version": versions.GetBuiltinVersion(consts.PluginTypeSecrets, "kv"),
 		},
 		"token/": map[string]any{
-			"description":             "token based credentials",
-			"type":                    "token",
-			"external_entropy_access": false,
+			"description": "token based credentials",
+			"type":        "token",
 			"config": map[string]any{
 				"default_lease_ttl":    json.Number("0"),
 				"max_lease_ttl":        json.Number("0"),

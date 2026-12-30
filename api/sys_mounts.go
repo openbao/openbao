@@ -277,12 +277,13 @@ func (c *Sys) MountInfoWithContext(ctx context.Context, path string) (*MountOutp
 }
 
 type MountInput struct {
-	Type                  string            `json:"type"`
-	Description           string            `json:"description"`
-	Config                MountConfigInput  `json:"config"`
-	Local                 bool              `json:"local"`
-	SealWrap              bool              `json:"seal_wrap" mapstructure:"seal_wrap"`
-	ExternalEntropyAccess bool              `json:"external_entropy_access" mapstructure:"external_entropy_access"`
+	Type        string           `json:"type"`
+	Description string           `json:"description"`
+	Config      MountConfigInput `json:"config"`
+	Local       bool             `json:"local"`
+	SealWrap    bool             `json:"seal_wrap" mapstructure:"seal_wrap"`
+	// Deprecated: not supported.
+	ExternalEntropyAccess bool              `json:"external_entropy_access"`
 	Options               map[string]string `json:"options"`
 }
 
@@ -305,19 +306,20 @@ type MountConfigInput struct {
 }
 
 type MountOutput struct {
-	UUID                  string            `json:"uuid"`
-	Type                  string            `json:"type"`
-	Description           string            `json:"description"`
-	Accessor              string            `json:"accessor"`
-	Config                MountConfigOutput `json:"config"`
-	Options               map[string]string `json:"options"`
-	Local                 bool              `json:"local"`
-	SealWrap              bool              `json:"seal_wrap" mapstructure:"seal_wrap"`
-	ExternalEntropyAccess bool              `json:"external_entropy_access" mapstructure:"external_entropy_access"`
-	PluginVersion         string            `json:"plugin_version" mapstructure:"plugin_version"`
-	RunningVersion        string            `json:"running_plugin_version" mapstructure:"running_plugin_version"`
-	RunningSha256         string            `json:"running_sha256" mapstructure:"running_sha256"`
-	DeprecationStatus     string            `json:"deprecation_status" mapstructure:"deprecation_status"`
+	UUID        string            `json:"uuid"`
+	Type        string            `json:"type"`
+	Description string            `json:"description"`
+	Accessor    string            `json:"accessor"`
+	Config      MountConfigOutput `json:"config"`
+	Options     map[string]string `json:"options"`
+	Local       bool              `json:"local"`
+	SealWrap    bool              `json:"seal_wrap" mapstructure:"seal_wrap"`
+	// Deprecated: not supported.
+	ExternalEntropyAccess bool   `json:"external_entropy_access" mapstructure:"external_entropy_access"`
+	PluginVersion         string `json:"plugin_version" mapstructure:"plugin_version"`
+	RunningVersion        string `json:"running_plugin_version" mapstructure:"running_plugin_version"`
+	RunningSha256         string `json:"running_sha256" mapstructure:"running_sha256"`
+	DeprecationStatus     string `json:"deprecation_status" mapstructure:"deprecation_status"`
 }
 
 type MountConfigOutput struct {

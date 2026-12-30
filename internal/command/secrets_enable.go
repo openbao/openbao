@@ -324,6 +324,10 @@ func (c *SecretsEnableCommand) Run(args []string) int {
 		}
 	})
 
+	if c.flagExternalEntropyAccess {
+		c.UI.Warn("Deprecated `external-entropy-access` flag provided with the command will be ignored.")
+	}
+
 	if err := client.Sys().Mount(mountPath, mountInput); err != nil {
 		c.UI.Error(fmt.Sprintf("Error enabling: %s", err))
 		return 2

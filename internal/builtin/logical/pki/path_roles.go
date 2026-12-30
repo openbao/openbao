@@ -703,7 +703,7 @@ RSA key-type issuer. Defaults to false.`,
 
 			"key_usage": {
 				Type:    framework.TypeCommaStringSlice,
-				Default: []string{"DigitalSignature", "KeyAgreement", "KeyEncipherment"},
+				Default: []string{"DigitalSignature"},
 				Description: `A comma-separated string or list of key usages (not extended
 key usages). Valid values can be found at
 https://golang.org/pkg/crypto/x509/#KeyUsage
@@ -712,7 +712,8 @@ To remove all key usages from being set, set
 this value to an empty list. See also RFC 5280
 Section 4.2.1.3.`,
 				DisplayAttrs: &framework.DisplayAttributes{
-					Value: "DigitalSignature,KeyAgreement,KeyEncipherment",
+					Name:  "Key Usage",
+					Value: "DigitalSignature",
 				},
 			},
 

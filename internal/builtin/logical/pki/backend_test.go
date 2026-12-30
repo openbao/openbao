@@ -3820,7 +3820,7 @@ func TestReadWriteDeleteRoles(t *testing.T) {
 		"allowed_other_sans":                 []any{},
 		"allowed_uri_sans":                   []any{},
 		"basic_constraints_valid_for_non_ca": false,
-		"key_usage":                          []any{"DigitalSignature", "KeyAgreement", "KeyEncipherment"},
+		"key_usage":                          []any{"DigitalSignature"},
 		"not_before_duration":                json.Number("30"),
 		"allow_glob_domains":                 false,
 		"ttl":                                json.Number("0"),

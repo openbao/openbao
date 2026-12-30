@@ -277,7 +277,7 @@ export default class PkiRoleModel extends Model {
 
   @attr('array', {
     defaultValue() {
-      return ['DigitalSignature', 'KeyAgreement', 'KeyEncipherment'];
+      return ['DigitalSignature'];
     },
     defaultShown: 'None',
   })

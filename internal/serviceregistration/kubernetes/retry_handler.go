@@ -120,7 +120,10 @@ func (r *retryHandler) Notify(patch *client.Patch) {
 	if err := r.client.PatchPod(r.namespace, r.podName, patch); err != nil {
 		r.logger.Warn("unable to update state; will retry", "path", patch.Path, "err", err)
 		r.patchesToRetry[patch.Path] = patch
+		return
 	}
+
+	delete(r.patchesToRetry, patch.Path)
 }
 
 // setInitialStateInternal sets the initial state remotely. This should be

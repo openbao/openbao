@@ -209,6 +209,34 @@ func TestNewCore_configureLogicalBackends(t *testing.T) {
 	}
 }
 
+// TestCore_ReloadLogRequestsLevel ensures that request logging can be changed
+// and disabled on reload.
+func TestCore_ReloadLogRequestsLevel(t *testing.T) {
+	t.Parallel()
+
+	tests := map[string]struct {
+		level         string
+		expectedLevel log.Level
+	}{
+		"removed": {level: "", expectedLevel: log.NoLevel},
+		"off":     {level: "off", expectedLevel: log.NoLevel},
+		"debug":   {level: "debug", expectedLevel: log.Debug},
+		"bad":     {level: "foo", expectedLevel: log.Info},
+	}
+
+	for name, tc := range tests {
+		t.Run(name, func(t *testing.T) {
+			t.Parallel()
+
+			core := &Core{logger: corehelpers.NewTestLogger(t)}
+			core.logRequestsLevel.Store(int32(log.Info))
+			core.rawConfig.Store(&server.Config{LogRequestsLevel: tc.level})
+			core.ReloadLogRequestsLevel()
+			require.Equal(t, tc.expectedLevel, log.Level(core.logRequestsLevel.Load()))
+		})
+	}
+}
+
 // TestNewCore_configureLogRequestLevel ensures that we are able to configure the
 // supplied logging level when getting a NewCore.
 func TestNewCore_configureLogRequestLevel(t *testing.T) {

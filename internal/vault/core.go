@@ -3498,7 +3498,9 @@ func (c *Core) ReloadLogRequestsLevel() {
 	switch {
 	case log.LevelFromString(infoLevel) > log.NoLevel && log.LevelFromString(infoLevel) < log.Off:
 		c.logRequestsLevel.Store(int32(log.LevelFromString(infoLevel)))
-	case infoLevel != "":
+	case infoLevel == "" || log.LevelFromString(infoLevel) == log.Off:
+		c.logRequestsLevel.Store(int32(log.NoLevel))
+	default:
 		c.logger.Warn("invalid log_requests_level", "level", infoLevel)
 	}
 }

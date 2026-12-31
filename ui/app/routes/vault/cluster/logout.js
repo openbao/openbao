@@ -24,6 +24,7 @@ export default Route.extend({
   beforeModel({ to: { queryParams } }) {
     const authType = this.auth.getAuthType();
     const ns = this.namespaceService.path;
+    this.auth.revokeCurrentToken();
     this.auth.deleteCurrentToken();
     this.namespaceService.reset();
     this.console.set('isOpen', false);

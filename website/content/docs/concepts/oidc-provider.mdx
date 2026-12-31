@@ -108,6 +108,7 @@ A client has the following configuration parameters:
 *	**ID token TTL**: specifies the time-to-live for ID tokens
 * **Access token TTL**: specifies the time-to-live for access tokens
 * **Client type**: determines the client's ability to maintain confidentiality of credentials
+* **Device code**: allows the client to use the [device authorization grant](#device-authorization-grant)
 
 The `key` parameter is optional. The key will be used to sign ID tokens for the client.
 It cannot be modified after creation. If not supplied, defaults to the built-in
@@ -183,7 +184,7 @@ The `default` key will have the following configuration:
 ## OIDC flow
 
 OpenBao OIDC providers enable registered clients to authenticate and obtain identity information (or "claims") for their end-users or services.
-They do this by providing the APIs and behavior required to satisfy the OIDC specification for the [authorization code flow](https://datatracker.ietf.org/doc/html/rfc6749#section-4.1) and the [client credentials flow](https://datatracker.ietf.org/doc/html/rfc6749#section-4.4).
+They do this by providing the APIs and behavior required to satisfy the OIDC specification for the [authorization code flow](https://datatracker.ietf.org/doc/html/rfc6749#section-4.1), the [client credentials flow](https://datatracker.ietf.org/doc/html/rfc6749#section-4.4), and the [device authorization grant](https://www.rfc-editor.org/rfc/rfc8628).
 
 ### Authorization code flow
 
@@ -199,6 +200,18 @@ and optional for `confidential` client types.
 OpenBao OIDC providers also support the [client credentials flow](https://datatracker.ietf.org/doc/html/rfc6749#section-4.4), which allows confidential clients to directly obtain tokens without end-user interaction. This flow is intended for service-to-service communication.
 
 In this flow, the client authenticates against the token endpoint using its `client_id` and `client_secret`. Upon successful validation, OpenBao issues an access token and, if configured, an ID token. The claims in these tokens are determined by the scopes assigned to the client. No user assignments are required, since the client itself is the subject (`sub`) of the issued tokens.
+
+### Device authorization grant
+
+The [device authorization grant](https://www.rfc-editor.org/rfc/rfc8628) lets clients on devices that can't open a browser or have limited input, such as CLIs, TVs, or headless machines, obtain tokens for an end-user. Clients must opt in with the `device_code` parameter. Both `confidential` and `public` clients can use it.
+
+1. The client requests a device code and a short user code from the [device authorization endpoint](../api/secret/identity/oidc-provider.mdx#device-authorization-endpoint).
+1. The client shows the user code and the verification URI to the end-user. The end-user opens the URI on another device, signs in to the OpenBao UI, checks the requesting client and scopes, and approves or denies the request. Under the hood, the UI submits the code to the [authorization endpoint](../api/secret/identity/oidc-provider.mdx#device-authorization-verification). The end-user's entity must be allowed by the client's assignments.
+1. Meanwhile, the client polls the token endpoint with the device code. Once the request is approved, it receives an ID token and an access token, just like in the authorization code flow.
+
+Device codes are single-use and expire after 10 minutes. Like authorization codes, pending requests are only held in memory.
+
+Invalid user codes are limited per entity, so that pending requests can't be found by guessing user codes. See [device authorization verification](../api/secret/identity/oidc-provider.mdx#device-authorization-verification) for the limits.
 
 ### OpenID configuration
 
@@ -223,6 +236,7 @@ Each provider will offer a [token endpoint](../api/secret/identity/oidc-provider
 The endpoint supports both:
 - **Authorization code flow**: exchanges an authorization code for the ID token and access token. The cache of authorization codes will be verified against the code presented in the exchange.
 - **Client credentials flow**: exchanges a valid client ID and client secret for an access token (and optionally an ID token, depending on requested scopes). Redirect URIs and assignments are not required in this flow.
+- **Device authorization grant**: exchanges an approved device code for the ID token and access token. While the end-user hasn't approved the request yet, the endpoint responds with the polling errors defined in [RFC 8628](https://www.rfc-editor.org/rfc/rfc8628#section-3.5).
 
 The appropriate [error codes](https://openid.net/specs/openid-connect-core-1_0.html#TokenErrorResponse) are returned for all invalid requests.
 

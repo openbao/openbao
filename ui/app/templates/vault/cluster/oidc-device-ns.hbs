@@ -1,0 +1,15 @@
+<div class="splash-page-container section is-flex-v-centered-tablet is-flex-1 is-fullwidth">
+  <div class="columns is-centered is-gapless is-fullwidth">
+    <div class="column is-4-desktop is-6-tablet">
+      <div class="box is-shadowless is-flex-v-centered">
+        <LogoEdition />
+      </div>
+      <OidcDeviceVerification
+        @providerName={{this.model.providerName}}
+        @namespace={{this.model.namespace}}
+        @userCode={{this.model.userCode}}
+        @onReauthenticate={{this.reauthenticate}}
+      />
+    </div>
+  </div>
+</div>

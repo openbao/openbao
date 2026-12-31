@@ -1,0 +1,173 @@
+---
+sidebar_label: KMIP support for the Transit secrets engine
+description: |-
+    Extend the Transit secrets engine with the KMIP protocol, versions 1.0 through 1.4, over mTLS.
+---
+
+# KMIP support for the Transit secrets engine
+
+## Summary
+
+Extend transit secrets engine with KMIP protocol and TTLV Encoding/Decoding formats, Supporting versions 1.0 through 1.4 over mTLS.
+Each KMIP operation is translated into logical request against transit mount, so OpenBao's existing namespaces, authentication, ACL policies and audit devices apply to KMIP clients exactly as they apply to HTTP clients.
+The first iteration supports the Symmetric Key object type with AES-128 and AES-256 Cryptographic Algorithms.
+
+## Problem Statement
+
+Many backup products, databases and storage arrays use KMIP for key management: Mongo DB and MySQL Enterprise, VMware vSphere and others. Today we can't use OpenBao as their key manager. OpenBao already holds symmetric keys in Transit engine protected by the barrier and the seal. What's missing is a protocol, and the KMIP object semantics (unique identifiers, lifecycle state, attributes).
+
+## User-facing description
+
+A new `kmip` listener type next to existing HTTP listener:
+
+```hcl
+listener "tcp" {
+  address       = "0.0.0.0:8200"
+  tls_cert_file = "/etc/openbao/server.pem"
+  tls_key_file  = "/etc/openbao/server.key"
+}
+
+listener "kmip" {
+  address            = "0.0.0.0:5696"
+  tls_cert_file      = "/etc/openbao/server.pem"
+  tls_key_file       = "/etc/openbao/server.key"
+
+  kmip_transit_mount = "transit"   # mount that stores KMIP objects
+  kmip_auth_mount    = "cert"      # cert auth mount used to log in
+  kmip_auth_role     = "kmip"      # optional: pin the cert auth role
+  kmip_namespace     = ""          # optional: namespace for all requests
+}
+```
+
+KMIP clients authenticate with their TLS client certificate.
+On connect, the server logs in to the configured cert auth mount with that certificate and uses the resulting token for every operation on the connection.
+Batch tokens are recommended (`token_type=batch` on the cert role), because they avoid a storage write per connection.
+
+Authorization uses ordinary ACL policies on Transit paths. Each KMIP operation has its own path, so policies can be scoped per operation:
+
+```hcl
+# Allow everything except exporting key material (KMIP Get).
+path "transit/kmip/*" {
+  capabilities = ["create", "read", "update", "delete", "list"]
+}
+path "transit/kmip/object/+/material" {
+  capabilities = ["deny"]
+}
+```
+
+## Technical Description
+
+The `kmip` listener reuses `tcpListenerFactory`, so TLS options, PROXY protocol and certificate reload behave the same as for `tcp`. The server command keeps KMIP listeners separate from HTTP listeners and serves them with `kmipserver` instead of `http.Server`.
+
+### Protocol library
+
+we use [`github.com/ovh/kmip-go`](https://github.com/ovh/kmip-go) (v0.9.2). OpenBao already depends on this library indirectly through the KMIP seal wrapper. It provides:
+
+- TTLV encoding with per-version field ranges
+- `kmipserver.BatchExecutor`, covering batch error-continuation options, the ID Placeholder, and Discover Versions
+- typed request and response payloads for every KMIP 1.x operation
+- a client used by the integration tests.
+
+### Transit API
+
+New Transit paths carry the KMIP semantics in a JSON-friendly form:
+
+| Path | Operation | KMIP operation |
+| --- | --- | --- |
+| `kmip/create` | update | Create |
+| `kmip/register` | update | Register |
+| `kmip/locate` | update | Locate |
+| `kmip/object/` | list | (operator listing) |
+| `kmip/object/:id` | read | Get Attributes, Get Attribute List |
+| `kmip/object/:id` | delete | Destroy |
+| `kmip/object/:id/material` | read | Get |
+| `kmip/object/:id/activate` | update | Activate |
+| `kmip/object/:id/revoke` | update | Revoke |
+| `kmip/object/:id/attribute` | update | Add, Modify, Delete Attribute |
+
+Query and Discover Versions are answered by the front end without a round trip to Transit.
+
+### Object model
+
+A KMIP Symmetric Key is a Transit key named after the object's Unique Identifier (a UUID), plus a metadata record stored at `kmip/object/<id>` in the mount's storage. The metadata record holds:
+
+- object type and origin (`created` or `registered`)
+- the backing key name and pinned key version
+- algorithm, length and usage mask
+- lifecycle state
+- Names, Object Groups, Contact Information and custom `x-` attributes
+- the KMIP dates (Initial, Activation, Deactivation, Destroy, Compromise Occurrence, Compromise, Last Change)
+- the revocation reason.
+
+The backing key is created with `exportable=true`, because KMIP Get returns key material, and `deletion_allowed=true`, because KMIP Destroy deletes it. The KMIP object is pinned to key version 1. A KMIP key is immutable, so a Transit rotation of the backing key doesn't change what Get returns. Registered keys are imported through `keysutil`, which marks them as non-rotatable.
+
+### Errors
+
+Transit returns `logical.CodedError` values. `kmip` applies the same `RespondErrorCommon`/`AdjustErrorStatusCode` mapping as the HTTP layer, then maps the status to a KMIP Result Reason:
+
+| Status | Result Reason |
+| --- | --- |
+| 400 | Invalid Field |
+| 403 | Permission Denied (includes ACL denials) |
+| 404 | Item Not Found |
+| 409 | Illegal Operation (wrong lifecycle state) |
+| 501 | Feature Not Supported |
+| other | General Failure |
+
+Unsupported requests fail explicitly; they are not silently ignored. This covers AES-192, non-AES algorithms, other object types, Template objects, key wrapping and compression, and Locate on unsupported attributes.
+
+### Scope of the first iteration
+
+Object type: Symmetric Key (AES-128, AES-256), Raw and Transparent Symmetric Key formats.
+
+Operations: Create, Register, Locate, Get, Get Attributes, Get Attribute List, Add Attribute, Modify Attribute, Delete Attribute, Activate, Revoke, Destroy, Query and Discover Versions.
+
+Client-modifiable attributes: Name, Object Group, Contact Information, and custom `x-` text attributes. All other attributes are server-managed.
+
+## Rationale and alternatives
+
+- **Serve KMIP from inside the Transit backend.** A backend only sees requests routed by core, so a socket owned by the backend would bypass token validation, ACLs, audit and seal checks. The listener therefore has to live in the server, and requests must enter through `Core.HandleRequest`.
+- **Tunnel raw TTLV to a single Transit path.** This would keep all KMIP code in the backend, but ACLs could no longer distinguish operations (Locate vs. Get), and audit logs would contain opaque blobs. TTLV encoding also depends on the negotiated protocol version, which lives in the message header, not in the payload.
+- **A separate `kmip` secrets engine.** This would avoid adding KMIP semantics to Transit, but it would duplicate `keysutil`. Keys created over KMIP would also be unusable from the Transit HTTP API, which is one of the main benefits of building on Transit.
+
+## Downsides
+
+- KMIP-created keys are exportable by design. This is a weaker default than Transit's, and it needs to be documented clearly.
+- A new long-lived TCP protocol needs its own operational controls, such as rate limits and standby handling, which HTTP currently gets from its handler chain.
+
+## Security Implications
+
+- **Authentication.** Clients must present a certificate (TLS `RequestClientCert`), and the cert auth method verifies it, as for HTTP cert auth. Connections without a certificate, or that fail login, are closed before any operation is processed.
+- **Authorization.** Authorization is the existing ACL system, evaluated per operation. Key export (`kmip/object/+/material`) is a separate path, so it can be denied independently.
+- **Configuration.** `tls_disable` and `tls_disable_client_certs` are rejected on `kmip` listeners.
+- **Shutdown.** Service-type session tokens are revoked when the connection closes.
+
+## User/Developer Experience
+
+_No response_
+
+## Unresolved Questions
+
+1. Should KMIP live in Transit or in a dedicated engine sharing `keysutil`?
+2. Should object-level authorization be possible, for example by Object Group or by the authenticated certificate? KMIP 1.x has an Operation Policy Name attribute that could map onto ACL templating.
+3. **Standby nodes.** The POC returns General Failure on standbys, since KMIP has no redirect. Should KMIP requests be forwarded to the active node over the cluster port?
+4. **HTTP handler chain**: They need an equivalent for KMIP connections and messages.
+5. **Locate scalability.** The POC scans every object record. Should there be secondary indexes for Name and Object Group?
+6. **Garbage collection.** Should Destroyed objects' metadata be removed after a retention period?
+7. **Logging.** `kmip-go` logs through `slog.Default()`. Should OpenBao provide an `slog` handler bridged to `hclog`?
+
+## Future work
+
+- **Asymmetric keys:** Create Key Pair, Get Public/Private Key, and Re-key
+  Key Pair for RSA, ECDSA and Ed25519 Transit keys.
+- **Cryptographic operations:** Encrypt, Decrypt, Sign, Signature Verify,
+  MAC and MAC Verify (KMIP 1.2+).
+- **KMIP profiles:** Support kmip profiles and release them in milestones.
+
+## Related Issues
+
+_No response_
+
+## Proof of Concept
+
+Proof of concept branch is available here: https://github.com/openbao/openbao/pull/4758

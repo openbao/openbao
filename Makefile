@@ -4,13 +4,16 @@ THIS_FILE := $(lastword $(MAKEFILE_LIST))
 
 DOCKER_CMD?=docker
 
-TEST?=$$(go list ./... github.com/openbao/openbao/api/v2/... github.com/openbao/openbao/sdk/v2/... | grep -v /vendor/ | grep -v /integ)
+TEST?=
 TEST_TIMEOUT?=45m
 EXTENDED_TEST_TIMEOUT=60m
 INTEG_TEST_TIMEOUT=120m
 GO_MODS?=$$(find . -name go.mod -not -path ./tools/go.mod | xargs -L 1 dirname)
 SED?=$(shell command -v gsed || command -v sed)
 
+API_GROUP = $(filter ./api ./api/% github.com/openbao/openbao/api/v2 github.com/openbao/openbao/api/v2/%,$(TEST))
+SDK_GROUP = $(filter ./sdk ./sdk/% github.com/openbao/openbao/sdk/v2 github.com/openbao/openbao/sdk/v2/%,$(TEST))
+ROOT_GROUP = $(filter-out $(API_GROUP) $(SDK_GROUP), $(TEST))
 GO_VERSION_MIN=$$(cat $(CURDIR)/.go-version)
 PROTOC_VERSION=34.0
 CGO_ENABLED?=0
@@ -54,36 +57,69 @@ docker-dev: prep
 docker-dev-ui: prep
 	$(DOCKER_CMD) build --build-arg VERSION=$(GO_VERSION_MIN) --build-arg BUILD_TAGS="$(BUILD_TAGS)" -f scripts/docker/Dockerfile.ui -t openbao:dev-ui .
 
+test: RUN_TEST_CGO=$(CGO_ENABLED)
+test: RUN_TEST_TIMEOUT=$(TEST_TIMEOUT)
+
+testrace: RUN_TEST_FLAGS=-race
+testrace: RUN_TEST_CGO=1
+testrace: RUN_TEST_TIMEOUT=$(EXTENDED_TEST_TIMEOUT)
+
 # test runs the unit tests and vets the code
-test: prep
-	@CGO_ENABLED=$(CGO_ENABLED) \
-	BAO_ADDR= \
-	BAO_TOKEN= \
-	BAO_DEV_ROOT_TOKEN_ID= \
-	BAO_ACC= \
-	go test -tags='$(BUILD_TAGS)' $(TEST) $(TESTARGS) -timeout=$(TEST_TIMEOUT) -parallel=20
+# testrace runs the race checker
+test testrace: prep
+	@for module in . api sdk; do \
+		if [ -z "$(strip $(TEST))" ]; then \
+			packages=$$(go -C "$$module" list ./...) || exit $$?; \
+			packages=$$(printf '%s\n' "$$packages" | grep -v /vendor/ | grep -v /integ); \
+		else \
+			case "$$module" in \
+				.) packages='$(ROOT_GROUP)' ;; \
+				sdk) packages='$(patsubst ./sdk,.,$(patsubst ./sdk/%,./%,$(SDK_GROUP)))' ;; \
+				api) packages='$(patsubst ./api,.,$(patsubst ./api/%,./%,$(API_GROUP)))' ;; \
+			esac; \
+		fi; \
+		[ -n "$$packages" ] || continue; \
+		CGO_ENABLED=$(RUN_TEST_CGO) \
+		BAO_ADDR= \
+		BAO_TOKEN= \
+		BAO_DEV_ROOT_TOKEN_ID= \
+		BAO_ACC= \
+		go -C "$$module" test -tags='$(BUILD_TAGS)' $(RUN_TEST_FLAGS) $$packages $(TESTARGS) -timeout=$(RUN_TEST_TIMEOUT) -parallel=20 || exit $$?; \
+	done
 
 testcompile: prep
-	@for pkg in $(TEST) ; do \
-		go test -v -c -tags='$(BUILD_TAGS)' $$pkg -parallel=4 ; \
+	@for module in . api sdk; do \
+		if [ -z "$(strip $(TEST))" ]; then \
+			packages=$$(go -C "$$module" list ./...) || exit $$?; \
+			packages=$$(printf '%s\n' "$$packages" | grep -v /vendor/ | grep -v /integ); \
+		else \
+			case "$$module" in \
+				.) packages='$(ROOT_GROUP)' ;; \
+				sdk) packages='$(patsubst ./sdk,.,$(patsubst ./sdk/%,./%,$(SDK_GROUP)))' ;; \
+				api) packages='$(patsubst ./api,.,$(patsubst ./api/%,./%,$(API_GROUP)))' ;; \
+			esac; \
+		fi; \
+		[ -n "$$packages" ] || continue; \
+		for pkg in $$packages; do \
+			go -C "$$module" test -v -c -tags='$(BUILD_TAGS)' "$$pkg" -parallel=4 -o "$(CURDIR)/" || exit $$?; \
+		done; \
 	done
 
 # testacc runs acceptance tests
 testacc: prep
-	@if [ "$(TEST)" = "./..." ]; then \
+	@if [ "$(TEST)" = "./..." ] || [ -z "$(strip $(TEST))" ]; then \
 		echo "ERROR: Set TEST to a specific package"; \
 		exit 1; \
 	fi
-	BAO_ACC=1 go test -tags='$(BUILD_TAGS)' $(TEST) -v $(TESTARGS) -timeout=$(EXTENDED_TEST_TIMEOUT)
-
-# testrace runs the race checker
-testrace: prep
-	@CGO_ENABLED=1 \
-	BAO_ADDR= \
-	BAO_TOKEN= \
-	BAO_DEV_ROOT_TOKEN_ID= \
-	BAO_ACC= \
-	go test -tags='$(BUILD_TAGS)' -race $(TEST) $(TESTARGS) -timeout=$(EXTENDED_TEST_TIMEOUT) -parallel=20
+	@for module in . api sdk; do \
+		case "$$module" in \
+			.) packages='$(ROOT_GROUP)' ;; \
+			sdk) packages='$(patsubst ./sdk,.,$(patsubst ./sdk/%,./%,$(SDK_GROUP)))' ;; \
+			api) packages='$(patsubst ./api,.,$(patsubst ./api/%,./%,$(API_GROUP)))' ;; \
+		esac; \
+		[ -n "$$packages" ] || continue; \
+		BAO_ACC=1 go -C "$$module" test -tags='$(BUILD_TAGS)' $$packages -v $(TESTARGS) -timeout=$(EXTENDED_TEST_TIMEOUT) || exit $$?; \
+	done
 
 cover:
 	./scripts/coverage.sh --html
@@ -234,8 +270,8 @@ openapi: dev
 .PHONY: vulncheck
 vulncheck:
 	go tool -modfile=tools/go.mod govulncheck -show verbose ./...
-	go tool -modfile=tools/go.mod govulncheck -show verbose github.com/openbao/openbao/api/v2/...
-	go tool -modfile=tools/go.mod govulncheck -show verbose github.com/openbao/openbao/sdk/v2/...
+	go -C api tool -modfile="$(CURDIR)/tools/go.mod" govulncheck -show verbose ./...
+	go -C sdk tool -modfile="$(CURDIR)/tools/go.mod" govulncheck -show verbose ./...
 
 .PHONY: tidy-all
 tidy-all:

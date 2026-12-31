@@ -1,0 +1,3 @@
+```release-note:change
+secrets/pki: Change the default `key_usage` for new roles and `sign-verbatim` requests to `DigitalSignature` only.
+```

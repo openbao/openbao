@@ -158,7 +158,7 @@ module('Integration | Component | pki-role-form', function (hooks) {
           issuer_ref: 'issuer-1',
           key_bits: '224',
           key_type: 'ec',
-          key_usage: ['DigitalSignature', 'KeyAgreement', 'KeyEncipherment'],
+          key_usage: ['DigitalSignature'],
           not_before_duration: '30s',
           require_cn: true,
           signature_bits: '384',

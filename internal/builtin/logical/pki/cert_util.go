@@ -1712,8 +1712,8 @@ func getCertificateNotBefore(data *inputBundle) (time.Time, error) {
 	notBeforeDuration := data.role.NotBeforeDuration
 
 	if notBeforeAlt == "" {
-		notBeforeAltRaw, ok := data.apiData.GetOk("not_before")
-		if ok {
+		notBeforeAltRaw := data.apiData.Get("not_before")
+		if notBeforeAltRaw != "" {
 			// for not_before_bound=permit we set not_before to the provided input.
 			// for not_before_bound=duration, errors out if not_before is older than time.Now() - not_before_duration
 			// for not_before_bound=forbid errors out.
@@ -1801,15 +1801,15 @@ func getCertificateNotAfter(b *backend, data *inputBundle, caSign *certutil.CAIn
 	}
 
 	if notAfterAlt == "" {
-		notAfterAltRaw, ok := data.apiData.GetOk("not_after")
-		if ok && !forbidBound {
+		notAfterAltRaw := data.apiData.Get("not_after")
+		if notAfterAltRaw != "" && !forbidBound {
 			notAfterAlt = notAfterAltRaw.(string)
 			notAfter, err = time.Parse(time.RFC3339, notAfterAlt)
 			if err != nil {
 				return notAfter, warnings, errutil.UserError{Err: err.Error()}
 			}
 			// if data was provided and not_before_bound=forbid, errors out
-		} else if ok && forbidBound {
+		} else if notAfterAltRaw != "" && forbidBound {
 			return time.Time{}, warnings, errutil.UserError{Err: fmt.Sprintf("not_after_bound is set to %s. not_after cannot be provided.", notAfterBound)}
 		}
 	}

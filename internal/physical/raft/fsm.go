@@ -219,6 +219,10 @@ func (f *FSM) openDBFile(dbPath string) error {
 	if err != nil {
 		return err
 	}
+	if err := syncDir(filepath.Dir(dbPath)); err != nil {
+		_ = boltDB.Close()
+		return err
+	}
 	elapsed := time.Since(start)
 	f.logger.Debug("time to open database", "elapsed", elapsed, "path", dbPath)
 	metrics.MeasureSince([]string{"raft_storage", "fsm", "open_db_file"}, start)

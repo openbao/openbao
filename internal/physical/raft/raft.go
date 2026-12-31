@@ -46,6 +46,7 @@ import (
 	"github.com/openbao/openbao/v2/internal/vault/cluster"
 	"github.com/openbao/openbao/v2/internal/vault/seal"
 	"github.com/openbao/openbao/v2/internal/version"
+	"github.com/rboyer/safeio"
 	bolt "go.etcd.io/bbolt"
 	"google.golang.org/protobuf/proto"
 )
@@ -443,12 +444,52 @@ func (b *RaftBackend) parseTLSInfo(leaderInfo *LeaderJoinInfo) (*tls.Config, err
 	return tlsdebug.Inject(b.logger, tlsConfig), nil
 }
 
-// EnsurePath is used to make sure a path exists
+// EnsurePath is used to make sure a path exists. Each newly created
+// directory level is fsync'd into its parent so a power cut cannot drop
+// an intermediate name.
 func EnsurePath(path string, dir bool) error {
+	return ensurePath(path, dir, syncDir)
+}
+
+func ensurePath(path string, dir bool, syncFn func(string) error) error {
 	if !dir {
 		path = filepath.Dir(path)
 	}
-	return os.MkdirAll(path, 0o700)
+	path = filepath.Clean(path)
+
+	var created []string
+	probe := path
+	for {
+		_, err := os.Lstat(probe)
+		if err == nil {
+			break
+		}
+		if !os.IsNotExist(err) {
+			return err
+		}
+		created = append(created, probe)
+		parent := filepath.Dir(probe)
+		if parent == probe {
+			break
+		}
+		probe = parent
+	}
+
+	if err := os.MkdirAll(path, 0o700); err != nil {
+		return err
+	}
+	for _, p := range slices.Backward(created) {
+		if err := syncFn(filepath.Dir(p)); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+// writeNodeID persists id as dir/node-id. safeio fsyncs the file and its parent.
+func writeNodeID(dir, id string) error {
+	_, err := safeio.WriteToFile(strings.NewReader(id), filepath.Join(dir, "node-id"), 0o600)
+	return err
 }
 
 // NewRaftBackend constructs a RaftBackend using the given directory
@@ -502,7 +543,7 @@ func NewRaftBackend(conf map[string]string, logger log.Logger) (physical.Backend
 				return nil, err
 			}
 
-			if err := os.WriteFile(filepath.Join(path, "node-id"), []byte(id), 0o600); err != nil {
+			if err := writeNodeID(path, id); err != nil {
 				return nil, err
 			}
 
@@ -555,6 +596,10 @@ func NewRaftBackend(conf map[string]string, logger log.Logger) (physical.Backend
 		}
 		store, err := raftboltdb.New(raftOptions)
 		if err != nil {
+			return nil, err
+		}
+		if err := syncDir(path); err != nil {
+			_ = store.Close()
 			return nil, err
 		}
 		stable = store
@@ -1175,7 +1220,7 @@ func (b *RaftBackend) SetupCluster(ctx context.Context, opts SetupOpts) error {
 			return fmt.Errorf("raft recovery failed: %w", err)
 		}
 
-		err = os.Remove(peersFile)
+		err = safeio.Remove(peersFile)
 		if err != nil {
 			return fmt.Errorf("raft recovery failed to delete peers.json; please delete manually: %w", err)
 		}

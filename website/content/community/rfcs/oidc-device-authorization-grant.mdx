@@ -1,0 +1,150 @@
+---
+sidebar_label: OIDC device authorization grant
+description: |-
+  An OpenBao RFC to support the OAuth 2.0 Device Authorization Grant in the OIDC provider.
+---
+
+# Device Authorization Grant for the OIDC Provider
+
+## Summary
+
+Add the [OAuth 2.0 Device Authorization Grant (RFC 8628)](https://www.rfc-editor.org/rfc/rfc8628) 
+to the identity OIDC provider. 
+A client that can't open a browser or receive a redirect shows the user a short code. 
+The user signs in to OpenBao on another device, enters the code, and approves the request, 
+while the client polls the token endpoint for its tokens. The grant is disabled by default and 
+enabled per client.
+
+## Problem Statement
+
+To sign in an end-user, the OIDC provider only supports the authorization code flow. 
+That flow needs a browser that can be redirected back to the client. This is not the case for:
+
+- CLIs on remote hosts, in SSH sessions, or in containers, where the loopback redirect points to the wrong machine.
+- `kubectl` with [kubelogin](https://github.com/int128/kubelogin) on a jump host, with OpenBao as the cluster's OIDC issuer.
+- Devices without a usable browser or keyboard.
+
+## User-facing Description
+
+### Operators
+
+A new `device_code` parameter on the OIDC client enables the grant. It defaults to false, also for existing clients, 
+and works for public and confidential clients.
+
+### End-users
+
+The client shows something like:
+
+```text
+To sign in, open https://bao.example.com/ui/vault/identity/oidc/provider/default/device
+and enter the code: WDJB-MJHT
+```
+
+The user opens the page, signs in if needed, and enters the code. The page then shows the name of the client, 
+the requested scopes, and the code, and asks the user to approve or deny the request. 
+Afterwards, the user returns to the device.
+
+### Client developers
+
+Clients find the `device_authorization_endpoint` in the discovery document, so OIDC libraries that support
+RFC 8628 should need no OpenBao-specific code. The client first requests the codes:
+
+```shell-session
+$ curl -d "client_id=$CLIENT_ID" -d "scope=openid" \
+    $BAO_ADDR/v1/identity/oidc/provider/default/device
+```
+
+```json
+{
+  "device_code": "GmRhmhcxhwAzkoEqiMEg_DnyEysNkuNh",
+  "user_code": "WDJB-MJHT",
+  "verification_uri": "https://bao.example.com/ui/vault/identity/oidc/provider/default/device",
+  "verification_uri_complete": "https://bao.example.com/ui/vault/identity/oidc/provider/default/device?user_code=WDJB-MJHT",
+  "expires_in": 600,
+  "interval": 5
+}
+```
+
+It then polls the token endpoint every `interval` seconds:
+
+```shell-session
+$ curl -d "client_id=$CLIENT_ID" \
+    -d "grant_type=urn:ietf:params:oauth:grant-type:device_code" \
+    -d "device_code=$DEVICE_CODE" \
+    $BAO_ADDR/v1/identity/oidc/provider/default/token
+```
+
+After the approval, the response contains an ID token and an access token, as in the authorization code flow.
+
+## Technical Description
+
+The change is limited to the identity store's OIDC provider and the UI. It adds
+no storage entries besides the new field on the client.
+
+```mermaid
+sequenceDiagram
+    participant C as Client
+    participant B as OpenBao
+    participant U as User (browser)
+    C->>B: POST /device
+    B-->>C: device_code, user_code, verification_uri
+    C-->>U: Show user_code and verification_uri
+    loop Every interval
+        C->>B: POST /token (device_code)
+        B-->>C: authorization_pending
+    end
+    U->>B: Sign in
+    U->>B: GET /authorize (user_code)
+    B-->>U: Client, scopes, user code
+    U->>B: POST /authorize (user_code, approve)
+    C->>B: POST /token (device_code)
+    B-->>C: ID token, access token
+```
+
+## Rationale and Alternatives
+
+RFC 8628 is the standard for this problem, and tools like kubelogin already support it. 
+Operators who use OpenBao as their identity provider could cover headless clients without additional infrastructure.
+
+Without this feature, headless clients can't sign in users through OpenBao in a standard way.
+
+## Downsides
+
+- It adds another unauthenticated endpoint that allocates memory.
+- The verification page is part of the UI. Without it, users can only approve requests through the API.
+- The page's URL is derived from the provider's issuer. The issuer must be reachable from the user's browser 
+  and not only from the client.
+
+## Security Implications
+
+### Phishing
+
+This is the main risk, and it is inherent to the grant. An attacker can start a request, send the code 
+to a victim, and receive the victim's tokens once they approve. 
+The IETF draft [Cross-Device Flows: Security Best Current Practice](https://datatracker.ietf.org/doc/draft-ietf-oauth-cross-device-security/) 
+advises to use the grant only if other options aren't viable, to avoid it for sensitive resources, and to 
+deploy additional mitigations such as proximity checks. 
+It also advises against the grant if the client and the browser run on the same device, such as kubelogin on a laptop. 
+The authorization code flow is the right choice there.
+
+### Guessing user codes
+
+Someone who guesses a pending user code can approve it with their own account, which signs the device in as the wrong user. 
+They don't gain access to someone else's account, but may gain control over what the device does.
+
+### Denial of service
+
+`POST /device` needs no OpenBao token, and public clients only send their client ID. To protect the memory of the 
+active node, pending requests should be limited.
+
+## Related Issues
+
+- [Issue #4624](https://github.com/openbao/openbao/issues/4624): the feature
+  request for this RFC.
+- [PR #319](https://github.com/openbao/openbao/pull/319): device flow in the
+  JWT/OIDC auth method, with OpenBao as the client.
+
+## Proof of Concept
+
+[PR #4625](https://github.com/openbao/openbao/pull/4625) contains the
+implementation with UI, tests, and documentation.

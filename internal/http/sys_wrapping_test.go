@@ -14,6 +14,7 @@ import (
 	"github.com/openbao/openbao/sdk/v2/helper/jsonutil"
 	"github.com/openbao/openbao/sdk/v2/logical"
 	"github.com/openbao/openbao/v2/internal/builtin/credential/userpass"
+	"github.com/openbao/openbao/v2/internal/helper/namespace"
 	"github.com/openbao/openbao/v2/internal/vault"
 	"github.com/stretchr/testify/require"
 )
@@ -561,4 +562,113 @@ path "sys/control-group/request"   { capabilities = ["update"] }
 	client.SetToken(wrapInfo.Token)
 	_, err = client.Logical().Write("sys/wrapping/unwrap", nil)
 	require.Error(t, err)
+}
+
+func TestHTTP_Wrapping_RewrapCrossNamespace(t *testing.T) {
+	cluster := vault.NewTestCluster(t, &vault.CoreConfig{}, &vault.TestClusterOptions{
+		HandlerFunc: Handler,
+	})
+	cluster.Start()
+	defer cluster.Cleanup()
+
+	core := cluster.Cores[0].Core
+	vault.TestWaitActive(t, core)
+
+	rootClient := cluster.Cores[0].Client
+	rootClient.SetToken(cluster.RootToken)
+
+	nsResp, err := rootClient.Logical().Write("sys/namespaces/ns1", nil)
+	require.NoError(t, err)
+	require.NotNil(t, nsResp)
+	ns1ID, ok := nsResp.Data["id"].(string)
+	require.True(t, ok)
+	require.NotEmpty(t, ns1ID)
+
+	ns1, err := core.NamespaceByID(namespace.RootContext(t.Context()), ns1ID)
+	require.NoError(t, err)
+	require.NotNil(t, ns1)
+	ns1Ctx := namespace.ContextWithNamespace(t.Context(), ns1)
+
+	assertTokenNamespace := func(token string) {
+		t.Helper()
+		te, err := core.LookupToken(ns1Ctx, token)
+		require.NoError(t, err)
+		require.NotNil(t, te)
+		require.Equal(t, ns1ID, te.NamespaceID)
+	}
+
+	ns1RootClient, err := rootClient.Clone()
+	require.NoError(t, err)
+	ns1RootClient.SetNamespace("ns1")
+	ns1RootClient.SetToken(cluster.RootToken)
+
+	err = ns1RootClient.Sys().PutPolicy("wrapping", `path "sys/wrapping/*" { capabilities = ["update"] }`)
+	require.NoError(t, err)
+
+	tokResp, err := ns1RootClient.Logical().Write("auth/token/create", map[string]any{
+		"policies": []string{"wrapping"},
+	})
+	require.NoError(t, err)
+	ns1Token := tokResp.Auth.ClientToken
+
+	ns1Client, err := ns1RootClient.Clone()
+	require.NoError(t, err)
+	ns1Client.SetNamespace("ns1")
+	ns1Client.SetToken(ns1Token)
+
+	wrapOnce := func() string {
+		ns1Client.SetWrappingLookupFunc(func(operation, path string) string {
+			if path == "sys/wrapping/wrap" {
+				return "5m"
+			}
+			return ""
+		})
+		defer ns1Client.SetWrappingLookupFunc(nil)
+		w, err := ns1Client.Logical().Write("sys/wrapping/wrap", map[string]any{
+			"value": "ns1-secret",
+		})
+		require.NoError(t, err)
+		require.NotNil(t, w)
+		require.NotNil(t, w.WrapInfo)
+		return w.WrapInfo.Token
+	}
+
+	// Root token rewraps ns1 wrapping token with namespace=ns1, and the rewrapped token remains in ns1.
+	orig1 := wrapOnce()
+	rewrapped1, err := ns1RootClient.Logical().Write("sys/wrapping/rewrap", map[string]any{
+		"token": orig1,
+	})
+	require.NoError(t, err)
+	require.NotNil(t, rewrapped1)
+	require.NotNil(t, rewrapped1.WrapInfo)
+	assertTokenNamespace(rewrapped1.WrapInfo.Token)
+
+	_, err = rootClient.Logical().Unwrap(orig1)
+	require.Error(t, err)
+
+	rewrapped1b, err := ns1Client.Logical().Write("sys/wrapping/rewrap", map[string]any{
+		"token": rewrapped1.WrapInfo.Token,
+	})
+	require.NoError(t, err)
+	require.NotNil(t, rewrapped1b)
+	require.NotNil(t, rewrapped1b.WrapInfo)
+	assertTokenNamespace(rewrapped1b.WrapInfo.Token)
+
+	unwrapped1, err := rootClient.Logical().Unwrap(rewrapped1b.WrapInfo.Token)
+	require.NoError(t, err)
+	require.Equal(t, "ns1-secret", unwrapped1.Data["value"])
+
+	// Root token rewraps ns1 wrapping token without a namespace header.
+	orig2 := wrapOnce()
+	rewrapped2, err := rootClient.Logical().Write("sys/wrapping/rewrap", map[string]any{
+		"token": orig2,
+	})
+	require.NoError(t, err)
+	require.NotNil(t, rewrapped2)
+	require.NotNil(t, rewrapped2.WrapInfo)
+	assertTokenNamespace(rewrapped2.WrapInfo.Token)
+
+	unwrapped2, err := ns1Client.Logical().Unwrap(rewrapped2.WrapInfo.Token)
+	require.NoError(t, err)
+	require.Equal(t, "ns1-secret", unwrapped2.Data["value"])
 }

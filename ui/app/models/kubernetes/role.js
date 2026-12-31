@@ -4,13 +4,14 @@
  */
 
 import Model, { attr } from '@ember-data/model';
+import { inject as service } from '@ember/service';
 import { withModelValidations } from 'vault/decorators/model-validations';
 import { withFormFields } from 'vault/decorators/model-form-fields';
 import lazyCapabilities, { apiPath } from 'vault/macros/lazy-capabilities';
 import { tracked } from '@glimmer/tracking';
 
 const validations = {
-  name: [{ type: 'presence', message: 'Name is required' }],
+  name: [{ type: 'presence', message: (model) => model.intl.t('engines.kubernetesUi.roleNameRequired') }],
 };
 const formFieldProps = [
   'name',
@@ -26,60 +27,57 @@ const formFieldProps = [
 @withModelValidations(validations)
 @withFormFields(formFieldProps)
 export default class KubernetesRoleModel extends Model {
+  @service intl;
+
   @attr('string') backend; // dynamic path of secret -- set on response from value passed to queryRecord
   @attr('string', {
-    label: 'Role name',
-    subText: 'The role’s name in OpenBao.',
+    labelKey: 'engines.kubernetesUi.roleName',
+    subTextKey: 'engines.kubernetesUi.roleNameSubText',
   })
   name;
 
   @attr('string', {
-    label: 'Service account name',
-    subText:
-      'OpenBao will use the default template when generating service accounts, roles and role bindings.',
+    labelKey: 'engines.serviceAccountName',
+    subTextKey: 'engines.kubernetesUi.defaultTemplateSubText',
   })
   serviceAccountName;
 
   @attr('string', {
-    label: 'Kubernetes role type',
+    labelKey: 'engines.kubernetesUi.kubernetesRoleType',
     editType: 'radio',
     possibleValues: ['Role', 'ClusterRole'],
   })
   kubernetesRoleType;
 
   @attr('string', {
-    label: 'Kubernetes role name',
-    subText:
-      'OpenBao will use the default template when generating service accounts, roles and role bindings.',
+    labelKey: 'engines.kubernetesUi.kubernetesRoleName',
+    subTextKey: 'engines.kubernetesUi.defaultTemplateSubText',
   })
   kubernetesRoleName;
 
   @attr('string', {
-    label: 'Allowed Kubernetes namespaces',
-    subText:
-      'A list of the valid Kubernetes namespaces in which this role can be used for creating service accounts. If set to "*" all namespaces are allowed.',
+    labelKey: 'engines.kubernetesUi.allowedNamespaces',
+    subTextKey: 'engines.kubernetesUi.allowedNamespacesSubText',
   })
   allowedKubernetesNamespaces;
 
   @attr({
-    label: 'Max Lease TTL',
+    labelKey: 'engines.kubernetesUi.maxLeaseTtl',
     editType: 'ttl',
   })
   tokenMaxTtl;
 
   @attr({
-    label: 'Default Lease TTL',
+    labelKey: 'engines.kubernetesUi.defaultLeaseTtl',
     editType: 'ttl',
   })
   tokenDefaultTtl;
 
   @attr('string', {
-    label: 'Name template',
+    labelKey: 'engines.kubernetesUi.nameTemplate',
     editType: 'optionalText',
-    defaultSubText:
-      'OpenBao will use the default template when generating service accounts, roles and role bindings.',
-    subText:
-      'OpenBao will use the default template when generating service accounts, roles and role bindings.',
+    defaultSubTextKey: 'engines.kubernetesUi.defaultTemplateSubText',
+    subTextKey: 'engines.kubernetesUi.defaultTemplateSubText',
   })
   nameTemplate;
 

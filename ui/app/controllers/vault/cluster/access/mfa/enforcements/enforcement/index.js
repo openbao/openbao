@@ -12,6 +12,7 @@ import transitionToSafe from 'vault/utils/transition-to-safe';
 export default class MfaLoginEnforcementIndexController extends Controller {
   @service router;
   @service flashMessages;
+  @service intl;
 
   queryParams = ['tab'];
   tab = 'targets';
@@ -24,7 +25,7 @@ export default class MfaLoginEnforcementIndexController extends Controller {
     try {
       await this.model.destroyRecord();
       this.showDeleteConfirmation = false;
-      this.flashMessages.success('MFA login enforcement deleted successfully');
+      this.flashMessages.success(this.intl.t('mfa.enforcementDeleted'));
       transitionToSafe(this.router, 'vault.cluster.access.mfa.enforcements');
     } catch (error) {
       this.deleteError = error;

@@ -4,8 +4,10 @@
  */
 
 import Model, { attr } from '@ember-data/model';
+import { inject as service } from '@ember/service';
 import { computed } from '@ember/object';
 import { expandAttributeMeta } from 'vault/utils/field-to-attrs';
+import { translateModelFields } from 'vault/utils/translate-model-fields';
 const CREATE_FIELDS = [
   'publicKey',
   'keyId',
@@ -19,31 +21,32 @@ const CREATE_FIELDS = [
 const DISPLAY_FIELDS = ['signedKey', 'leaseId', 'renewable', 'leaseDuration', 'serialNumber'];
 
 export default Model.extend({
+  intl: service(),
   role: attr('object', {
     readOnly: true,
   }),
   publicKey: attr('string', {
-    label: 'Public Key',
+    labelKey: 'engines.sshUi.publicKey',
     editType: 'textarea',
   }),
   ttl: attr({
-    label: 'TTL',
+    labelKey: 'engines.sshUi.ttl',
     editType: 'ttl',
   }),
   validPrincipals: attr('string'),
   certType: attr('string', {
     defaultValue: 'user',
-    label: 'Certificate Type',
+    labelKey: 'engines.sshUi.certificateType',
     possibleValues: ['user', 'host'],
   }),
   keyId: attr('string', {
-    label: 'Key ID',
+    labelKey: 'engines.sshUi.keyId',
   }),
   criticalOptions: attr('object'),
   extensions: attr('object'),
 
   leaseId: attr('string', {
-    label: 'Lease ID',
+    labelKey: 'engines.sshUi.leaseId',
   }),
   renewable: attr('boolean'),
   leaseDuration: attr('number'),
@@ -52,6 +55,6 @@ export default Model.extend({
 
   attrs: computed('signedKey', function () {
     const keys = this.signedKey ? DISPLAY_FIELDS.slice(0) : CREATE_FIELDS.slice(0);
-    return expandAttributeMeta(this, keys);
+    return translateModelFields(expandAttributeMeta(this, keys), this.intl);
   }),
 });

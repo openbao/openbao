@@ -5,9 +5,9 @@
     <p.levelLeft>
       <h1 class="title is-3 has-text-grey">
         {{#if (eq this.model.httpStatus 403)}}
-          Not authorized
+          {{t "common.notAuthorized"}}
         {{else}}
-          Error
+          {{t "common.error"}}
         {{/if}}
       </h1>
     </p.levelLeft>

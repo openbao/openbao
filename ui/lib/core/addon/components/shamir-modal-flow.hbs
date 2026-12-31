@@ -1,5 +1,5 @@
 <Modal
-  @title="Generate operation token"
+  @title={{t "common.shamir.generateTokenTitle"}}
   @onClose={{action "onClose"}}
   @isActive={{this.isActive}}
   @type="warning"
@@ -8,15 +8,15 @@
   <section class="modal-card-body">
     {{#if this.encoded_token}}
       <p class="has-bottom-margin-l">
-        Below is the process and the values necessary to generate your operation token. Read the instructions carefully!
+        {{t "common.shamir.modalIntro"}}
       </p>
       <div class="has-bottom-margin-m">
         <div class="has-bottom-margin-xl">
           <h4 class="field-title">
-            Encoded operation token
+            {{t "common.shamir.encodedOperationToken"}}
           </h4>
           <p class="help has-text-grey has-bottom-margin-xs">
-            This is a one-time token that will be used to generate the operation token. Please save it.
+            {{t "common.shamir.encodedOperationTokenHelp"}}
           </p>
           <div class="message is-list has-copy-button" tabindex="-1">
             <HoverCopyButton @copyValue={{this.encoded_token}} />
@@ -26,10 +26,10 @@
         {{#if this.otp}}
           <div class="has-bottom-margin-xl">
             <h4 class="field-title">
-              One time password (OTP)
+              {{t "common.shamir.oneTimePasswordShort"}}
             </h4>
             <p class="help has-text-grey has-bottom-margin-xs">
-              This OTP will be used to decode the generated operation token. Please save it.
+              {{t "common.shamir.otpHelp"}}
             </p>
             <div class="message is-list has-copy-button" tabindex="-1">
               <HoverCopyButton @copyValue={{this.otp}} />
@@ -39,15 +39,13 @@
         {{/if}}
         <div class="has-bottom-margin-xl">
           <h4 class="field-title">
-            DR operation token command
+            {{t "common.shamir.drCommand"}}
           </h4>
           <p class="help has-text-grey has-bottom-margin-xs">
             {{#if this.otp}}
-              This command contains both the encoded token and the OTP. It should be executed on the secondary cluster in
-              order to generate the operation token.
+              {{t "common.shamir.drCommandHelpWithOtp"}}
             {{else}}
-              This command requires the OTP saved earlier. It should be executed on the secondary cluster in order to
-              generate the operation token.
+              {{t "common.shamir.drCommandHelp"}}
             {{/if}}
           </p>
           <div class="message is-list has-copy-button" tabindex="-1">
@@ -71,11 +69,15 @@
       </div>
       <div>
         <button type="button" class="button is-primary" {{action "onCancelClose"}}>
-          Clear &amp; Close
+          {{t "common.shamir.clearAndClose"}}
         </button>
       </div>
     {{else if (and this.generateAction (not this.started))}}
-      <form {{action "startGenerate" (hash pgp_key=this.pgp_key) on="submit"}} id="shamir" aria-label="shamir generate form">
+      <form
+        {{action "startGenerate" (hash pgp_key=this.pgp_key) on="submit"}}
+        id="shamir"
+        aria-label={{t "common.shamir.generateFormAria"}}
+      >
         <MessageError @errors={{this.errors}} />
         {{#if (eq this.generateStep "chooseMethod")}}
           <div class="has-bottom-margin-m" data-test-shamir-modal-body>
@@ -84,17 +86,17 @@
           <div class="field is-grouped is-flex-center">
             <div class="control is-flex-row">
               <button type="button" class="link" {{action (mut this.generateWithPGP) true}}>
-                Provide PGP Key
+                {{t "common.shamir.providePgpKey"}}
               </button>
             </div>
             <div class="control">
               <span class="has-side-padding-s">
-                or
+                {{t "common.shamir.or"}}
               </span>
             </div>
             <div class="control">
               <button type="submit" class="button is-primary" data-test-generate-token-cta>
-                Generate operation token
+                {{t "common.shamir.generateOperationToken"}}
               </button>
             </div>
           </div>
@@ -102,20 +104,19 @@
         {{#if (eq this.generateStep "providePGPKey")}}
           <div class="has-bottom-margin-m">
             <p>
-              Choose a PGP Key from your computer or paste the contents of one in the form below. This key will be used to
-              Encrypt the generated operation token.
+              {{t "common.shamir.choosePgpDescription"}}
             </p>
             <PgpFile @index="" @key={{this.pgpKeyFile}} @onChange={{action "setKey"}} />
           </div>
           <div class="field is-grouped">
             <div class="control">
               <button type="button" class="button" {{action "reset"}}>
-                Back
+                {{t "common.back"}}
               </button>
             </div>
             <div class="control">
               <button type="button" disabled={{not this.pgp_key}} class="button is-primary" {{action "savePGPKey"}}>
-                Use PGP Key
+                {{t "common.shamir.usePgpKey"}}
               </button>
             </div>
           </div>
@@ -123,12 +124,10 @@
         {{#if (eq this.generateStep "beginGenerationWithPGP")}}
           <div>
             <p class="has-bottom-margin-m">
-              Below is the base-64 encoded PGP Key that will be used to encrypt the generated operation token. Next we'll
-              enter portions of the root key to generate an operation token. Click the "Generate operation token" button to
-              proceed.
+              {{t "common.shamir.pgpKeyDescription"}}
             </p>
             <h4 class="field-title has-bottom-padding-m is-fullwidth">
-              PGP Key
+              {{t "common.shamir.pgpKey"}}
               {{this.pgpKeyFile.filename}}
             </h4>
             <div class="message is-list has-copy-button" tabindex="-1">
@@ -139,19 +138,19 @@
           <div class="field is-grouped">
             <div class="control">
               <button type="button" class="button" {{action "reset"}}>
-                Back
+                {{t "common.back"}}
               </button>
             </div>
             <div class="control">
               <button type="submit" disabled={{and (not this.pgp_key)}} class="button is-primary">
-                Generate operation token
+                {{t "common.shamir.generateOperationToken"}}
               </button>
             </div>
           </div>
         {{/if}}
       </form>
     {{else}}
-      <form {{action "onSubmit" (hash key=this.key) on="submit"}} id="shamir" aria-label="shamir form">
+      <form {{action "onSubmit" (hash key=this.key) on="submit"}} id="shamir" aria-label={{t "common.shamir.formAria"}}>
         <div class="has-bottom-margin-m">
           {{#if this.errors}}
             <div class="box is-shadowless is-marginless no-padding-top is-fullwidth">
@@ -162,12 +161,13 @@
             {{#if this.otp}}
               <div class="has-bottom-margin-xxl">
                 <h4 class="field-title">
-                  One-time password (OTP)
+                  {{t "common.shamir.oneTimePasswordOtp"}}
                 </h4>
                 <p class="help has-text-grey has-bottom-margin-xs">
-                  This OTP will be used to decode the generated operation token.
-                  <span class="has-text-weight-semibold">Save this</span>, as you will need it later to decode the operation
-                  token.
+                  {{t "common.shamir.otpWillDecode"}}
+                  <span class="has-text-weight-semibold">{{t "common.shamir.saveThis"}}</span>{{t
+                    "common.shamir.otpSaveSuffix"
+                  }}
                 </p>
                 <div class="message is-list has-copy-button" tabindex="-1">
                   <HoverCopyButton @copyValue={{this.otp}} />
@@ -176,13 +176,12 @@
               </div>
             {{/if}}
             <p>
-              Generate an operation token by entering a portion of the primary's root key. Once all portions are entered, the
-              generated token may be used to manage your secondary Disaster Recovery cluster.
+              {{t "common.shamir.primaryRootKeyDescription"}}
             </p>
           </div>
           <div class="field">
             <label for="key" class="is-label">
-              root key Portion
+              {{t "common.shamir.rootKeyPortion"}}
             </label>
             <div class="control">
               <Input class="input" @type="password" name="key" @value={{this.key}} data-test-shamir-input={{true}} />
@@ -193,7 +192,7 @@
           <div class="columns is-mobile">
             <div class="column is-narrow">
               <button type="submit" class="button is-primary" disabled={{this.loading}} data-test-shamir-submit={{true}}>
-                {{if this.generateAction "Generate Token" this.buttonText}}
+                {{if this.generateAction (t "common.shamir.generateToken") (or this.buttonText (t "common.submit"))}}
               </button>
             </div>
             <div class="column is-flex-v-centered is-flex-end">
@@ -213,7 +212,7 @@
       onclick={{action "onCancelClose"}}
       data-test-shamir-modal-cancel-button
     >
-      {{if this.encoded_token "Close" "Cancel"}}
+      {{if this.encoded_token (t "common.close") (t "common.cancel")}}
     </button>
   </footer>
 </Modal>

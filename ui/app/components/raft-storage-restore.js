@@ -15,6 +15,7 @@ export default Component.extend({
   errors: null,
   forceRestore: false,
   flashMessages: service(),
+  intl: service(),
   isUploading: alias('restore.isRunning'),
   abortController: null,
   restore: task(function* () {
@@ -29,7 +30,7 @@ export default Component.extend({
       const controller = new AbortController();
       this.set('abortController', controller);
       yield adapter.rawRequest(url, 'POST', { body: file, signal: controller.signal });
-      this.flashMessages.success('The snapshot was successfully uploaded!');
+      this.flashMessages.success(this.intl.t('settings.snapshotUploaded'));
     } catch (e) {
       if (e.name === 'AbortError') {
         return;

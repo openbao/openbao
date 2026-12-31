@@ -11,7 +11,7 @@
             {{#let (get rowValidations field.key) as |inputError|}}
               <Input
                 data-test-object-list-input="{{field.key}}-{{index}}"
-                aria-label="{{or field.placeholder field.label}} input for row index {{index}}"
+                aria-label={{t "common.objectListInputAria" label=(or field.placeholder field.label) index=index}}
                 class="input {{if (and (not inputError.isValid) inputError.errors) 'has-error-border'}}"
                 placeholder={{or field.placeholder ""}}
                 @type="text"
@@ -37,17 +37,17 @@
             type="button"
             class="button is-outlined is-primary"
             disabled={{this.disableAdd}}
-            aria-label="add"
+            aria-label={{t "common.addAria"}}
             {{on "click" this.addRow}}
           >
-            Add
+            {{t "common.add"}}
           </button>
         {{else}}
           <button
             data-test-object-list-delete-button={{index}}
             type="button"
             class="button is-icon"
-            aria-label="remove"
+            aria-label={{t "common.removeAria"}}
             {{on "click" (fn this.removeRow index)}}
           >
             <Icon @name="trash" />

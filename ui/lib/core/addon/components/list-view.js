@@ -46,11 +46,17 @@ export default class ListView extends Component {
   }
 
   get emptyTitle() {
+    if (this.args.emptyTitle) {
+      return this.args.emptyTitle;
+    }
     const items = pluralize(this.itemNoun);
     return `No ${items} yet`;
   }
 
   get emptyMessage() {
+    if (this.args.emptyMessage) {
+      return this.args.emptyMessage;
+    }
     const items = pluralize(this.itemNoun);
     return `Your ${items} will be listed here. Add your first ${this.itemNoun} to get started.`;
   }

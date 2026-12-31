@@ -13,6 +13,7 @@ import trimRight from 'vault/utils/trim-right';
 import errorMessage from 'vault/utils/error-message';
 import type PkiKeyModel from 'vault/models/pki/key';
 import type FlashMessageService from 'vault/services/flash-messages';
+import type IntlService from 'ember-intl/services/intl';
 
 /**
  * @module PkiKeyImport
@@ -35,6 +36,7 @@ interface Args {
 
 export default class PkiKeyImport extends Component<Args> {
   @service declare readonly flashMessages: FlashMessageService;
+  @service declare readonly intl: IntlService;
 
   @tracked errorBanner = '';
   @tracked invalidFormAlert = '';
@@ -46,11 +48,15 @@ export default class PkiKeyImport extends Component<Args> {
     try {
       const { keyName } = this.args.model;
       yield this.args.model.save({ adapterOptions: { import: true } });
-      this.flashMessages.success(`Successfully imported key${keyName ? ` ${keyName}.` : '.'}`);
+      this.flashMessages.success(
+        keyName
+          ? this.intl.t('pki.messages.keyImportedNamed', { name: keyName })
+          : this.intl.t('pki.messages.keyImported')
+      );
       this.args.onSave();
     } catch (error) {
       this.errorBanner = errorMessage(error);
-      this.invalidFormAlert = 'There was a problem importing key.';
+      this.invalidFormAlert = this.intl.t('pki.errors.importKey');
     }
   }
 

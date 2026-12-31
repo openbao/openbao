@@ -16,6 +16,6 @@
   @model={{@model}}
   @onCancel={{transition-to "vault.cluster.secrets.backend.pki.issuers.index"}}
   @onComplete={{transition-to "vault.cluster.secrets.backend.pki.issuers.index"}}
-  @onSave={{fn (mut this.title) "View imported items"}}
+  @onSave={{fn (mut this.title) (t "pki.titles.viewImportedItems")}}
   @adapterOptions={{hash actionType="import" useIssuer=true}}
 />

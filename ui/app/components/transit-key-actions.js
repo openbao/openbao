@@ -48,18 +48,19 @@ const PARAMS_FOR_ACTION = {
   rewrap: ['ciphertext', 'context', 'nonce', 'key_version'],
 };
 const SUCCESS_MESSAGE_FOR_ACTION = {
-  sign: 'Signed your data',
+  sign: 'engines.transitUi.success.signed',
   // the verify action doesn't trigger a success message
-  hmac: 'Created your hash output',
-  encrypt: 'Created a wrapped token for your data',
-  decrypt: 'Decrypted the data from your token',
-  rewrap: 'Created a new token for your data',
-  datakey: 'Generated your key',
-  export: 'Exported your key',
+  hmac: 'engines.transitUi.success.hashed',
+  encrypt: 'engines.transitUi.success.encrypted',
+  decrypt: 'engines.transitUi.success.decrypted',
+  rewrap: 'engines.transitUi.success.rewrapped',
+  datakey: 'engines.transitUi.success.datakey',
+  export: 'engines.transitUi.success.exported',
 };
 export default Component.extend(TRANSIT_PARAMS, {
   store: service(),
   flashMessages: service(),
+  intl: service(),
 
   // public attrs
   selectedAction: null,
@@ -158,9 +159,9 @@ export default Component.extend(TRANSIT_PARAMS, {
   },
 
   triggerSuccessMessage(action) {
-    const message = SUCCESS_MESSAGE_FOR_ACTION[action];
-    if (!message) return;
-    this.flashMessages.success(message);
+    const messageKey = SUCCESS_MESSAGE_FOR_ACTION[action];
+    if (!messageKey) return;
+    this.flashMessages.success(this.intl.t(messageKey));
   },
 
   handleSuccess(resp, options, action) {

@@ -4,18 +4,18 @@
       <div class="message is-highlight">
         <div class="message-title">
           <Icon @name="alert-triangle-fill" />
-          {{this.title}}
+          {{or this.title (t "common.deleteThis")}}
         </div>
         <p>
-          {{this.message}}
+          {{or this.message (t "common.cannotRecover")}}
         </p>
       </div>
       <div class="confirm-action-options">
         <button type="button" class="link is-destroy" data-test-confirm-button="true" onclick={{action "onConfirm"}}>
-          {{this.confirmButtonText}}
+          {{or this.confirmButtonText (t "common.delete")}}
         </button>
         <button type="button" class="link" data-test-confirm-cancel-button="true" {{action this.onCancel}}>
-          {{this.cancelButtonText}}
+          {{or this.cancelButtonText (t "common.cancel")}}
         </button>
       </div>
     </div>
@@ -30,5 +30,5 @@
   data-test-confirm-action-trigger={{this.id}}
   ...attributes
 >
-  {{this.triggerText}}
+  {{or this.triggerText (t "common.delete")}}
 </button>

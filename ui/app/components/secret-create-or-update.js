@@ -53,6 +53,7 @@ export default class SecretCreateOrUpdate extends Component {
   @tracked validationMessages = null;
 
   @service flashMessages;
+  @service intl;
   @service router;
   @service store;
 
@@ -89,13 +90,13 @@ export default class SecretCreateOrUpdate extends Component {
       // check for whitespace
       this.pathHasWhiteSpace(value);
       !value
-        ? set(this.validationMessages, name, `${name} can't be blank.`)
+        ? set(this.validationMessages, name, this.intl.t('secrets.pathRequired', { name }))
         : set(this.validationMessages, name, '');
     }
     // check duplicate on path
     if (name === 'path' && value) {
       this.secretPaths?.includes(value)
-        ? set(this.validationMessages, name, `A secret with this ${name} already exists.`)
+        ? set(this.validationMessages, name, this.intl.t('secrets.pathExists', { name }))
         : set(this.validationMessages, name, '');
     }
     const values = Object.values(this.validationMessages);
@@ -240,7 +241,9 @@ export default class SecretCreateOrUpdate extends Component {
     const secretPath = type === 'create' ? this.args.modelForData.path : this.args.model.id;
     this.persistKey(() => {
       this.flashMessages.success(
-        `Secret ${secretPath} ${type === 'create' ? 'created' : 'updated'} successfully.`
+        this.intl.t(type === 'create' ? 'secrets.secretCreated' : 'secrets.secretUpdated', {
+          path: secretPath,
+        })
       );
       this.transitionToRoute(SHOW_ROUTE, secretPath);
     });

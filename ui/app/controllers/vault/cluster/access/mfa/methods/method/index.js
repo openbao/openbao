@@ -11,6 +11,7 @@ import { action } from '@ember/object';
 export default class MfaMethodController extends Controller {
   @service router;
   @service flashMessages;
+  @service intl;
 
   queryParams = ['tab'];
   tab = 'config';
@@ -19,10 +20,10 @@ export default class MfaMethodController extends Controller {
   async deleteMethod() {
     try {
       await this.model.method.destroyRecord();
-      this.flashMessages.success('MFA method deleted successfully.');
+      this.flashMessages.success(this.intl.t('mfa.methodDeleted'));
       transitionToSafe(this.router, 'vault.cluster.access.mfa.methods');
     } catch {
-      this.flashMessages.danger(`There was an error deleting this MFA method.`);
+      this.flashMessages.danger(this.intl.t('mfa.deleteMethodError'));
     }
   }
 }

@@ -1,12 +1,10 @@
 <WizardSection
-  @headerText="Key/Value"
+  @headerText="KV"
   @headerIcon="list"
-  @docText="Docs: Key/Value Secrets"
+  @docText={{t "engines.wizard.docs" name=(t "engines.wizard.docsName.kv")}}
   @docPath="/docs/secrets/kv/index.html"
 >
   <p>
-    The KV Secrets Engine is used to store arbitrary secrets within the configured physical storage for OpenBao. This backend
-    can be run in one of two modes. It can be a generic key-value store that stores one value for a key. Versioning can be
-    enabled and a configurable number of versions for each key will be stored.
+    {{t "engines.wizard.kv"}}
   </p>
 </WizardSection>

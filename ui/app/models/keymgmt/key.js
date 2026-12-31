@@ -4,7 +4,9 @@
  */
 
 import Model, { attr } from '@ember-data/model';
+import { inject as service } from '@ember/service';
 import { expandAttributeMeta } from 'vault/utils/field-to-attrs';
+import { translateModelFields } from 'vault/utils/translate-model-fields';
 import lazyCapabilities, { apiPath } from 'vault/macros/lazy-capabilities';
 
 export const KEY_TYPES = [
@@ -17,9 +19,11 @@ export const KEY_TYPES = [
   'ecdsa-p521',
 ];
 export default class KeymgmtKeyModel extends Model {
+  @service intl;
+
   @attr('string', {
-    label: 'Key name',
-    subText: 'This is the name of the key that shows in OpenBao.',
+    labelKey: 'engines.keymgmtUi.keyNameLabel',
+    subTextKey: 'engines.keymgmtUi.keyNameSubText',
   })
   name;
 
@@ -27,26 +31,26 @@ export default class KeymgmtKeyModel extends Model {
   backend;
 
   @attr('string', {
-    subText: 'The type of cryptographic key that will be created.',
+    subTextKey: 'engines.keymgmtUi.keyTypeSubText',
     possibleValues: KEY_TYPES,
     defaultValue: 'rsa-2048',
   })
   type;
 
   @attr('boolean', {
-    label: 'Allow deletion',
+    labelKey: 'engines.keymgmtUi.allowDeletion',
     defaultValue: false,
   })
   deletionAllowed;
 
   @attr('number', {
-    label: 'Current version',
+    labelKey: 'engines.keymgmtUi.currentVersion',
   })
   latestVersion;
 
   @attr('number', {
     defaultValue: 0,
-    defaultShown: 'All versions enabled',
+    defaultShownKey: 'engines.keymgmtUi.allVersionsEnabled',
   })
   minEnabledVersion;
 
@@ -58,7 +62,7 @@ export default class KeymgmtKeyModel extends Model {
   created;
 
   @attr('date', {
-    defaultShown: 'Not yet rotated',
+    defaultShownKey: 'engines.keymgmtUi.notYetRotated',
   })
   lastRotated;
 
@@ -74,26 +78,32 @@ export default class KeymgmtKeyModel extends Model {
 
   get createFields() {
     const createFields = ['name', 'type', 'deletionAllowed'];
-    return expandAttributeMeta(this, createFields);
+    return translateModelFields(expandAttributeMeta(this, createFields), this.intl);
   }
 
   get updateFields() {
-    return expandAttributeMeta(this, ['minEnabledVersion', 'deletionAllowed']);
+    return translateModelFields(
+      expandAttributeMeta(this, ['minEnabledVersion', 'deletionAllowed']),
+      this.intl
+    );
   }
   get showFields() {
-    return expandAttributeMeta(this, [
-      'name',
-      'created',
-      'type',
-      'deletionAllowed',
-      'latestVersion',
-      'minEnabledVersion',
-      'lastRotated',
-    ]);
+    return translateModelFields(
+      expandAttributeMeta(this, [
+        'name',
+        'created',
+        'type',
+        'deletionAllowed',
+        'latestVersion',
+        'minEnabledVersion',
+        'lastRotated',
+      ]),
+      this.intl
+    );
   }
 
   get keyTypeOptions() {
-    return expandAttributeMeta(this, ['type'])[0];
+    return translateModelFields(expandAttributeMeta(this, ['type']), this.intl)[0];
   }
 
   get distFields() {
@@ -101,11 +111,15 @@ export default class KeymgmtKeyModel extends Model {
       {
         name: 'name',
         type: 'string',
-        label: 'Distributed name',
-        subText: 'The name given to the key by the provider.',
+        labelKey: 'engines.keymgmtUi.distributedName',
+        subTextKey: 'engines.keymgmtUi.distributedNameSubText',
       },
-      { name: 'purpose', type: 'string', label: 'Key Purpose' },
-      { name: 'protection', type: 'string', subText: 'Where cryptographic operations are performed.' },
+      { name: 'purpose', type: 'string', labelKey: 'engines.keymgmtUi.keyPurpose' },
+      {
+        name: 'protection',
+        type: 'string',
+        subTextKey: 'engines.keymgmtUi.protectionSubText',
+      },
     ];
   }
 

@@ -1,16 +1,16 @@
 <PageHeader as |p|>
   <p.top>
-    <nav class="breadcrumb">
+    <nav class="breadcrumb" aria-label={{t "common.breadcrumbsAria"}}>
       <ul>
         <li>
           <span class="sep">&#x0002f;</span>
           {{#if @model.isNew}}
             <LinkTo @route="vault.cluster.access.oidc.clients">
-              Applications
+              {{t "oidc.page.tabs.applications"}}
             </LinkTo>
           {{else}}
             <LinkTo @route="vault.cluster.access.oidc.clients.client.details" @model={{@model.name}}>
-              Details
+              {{t "oidc.details"}}
             </LinkTo>
           {{/if}}
         </li>
@@ -19,8 +19,7 @@
   </p.top>
   <p.levelLeft>
     <h1 class="title is-3" data-test-oidc-client-title>
-      {{if @model.isNew "Create" "Edit"}}
-      application
+      {{if @model.isNew (t "oidc.titles.createApplication") (t "oidc.titles.editApplication")}}
     </h1>
   </p.levelLeft>
 </PageHeader>
@@ -36,12 +35,12 @@
   </div>
   {{! RADIO CARD + SEARCH SELECT }}
   <div class="box is-sideless is-fullwidth is-marginless has-top-padding-xxl">
-    <h4 class="title is-4">Assign access</h4>
+    <h4 class="title is-4">{{t "oidc.forms.assignAccess"}}</h4>
     <div class="is-flex-row">
       <RadioCard
         data-test-oidc-radio="allow-all"
-        @title="Allow everyone to access existing"
-        @description="All OpenBao entities can authenticate through this application."
+        @title={{t "oidc.forms.allowEveryone"}}
+        @description={{t "oidc.forms.allowEveryoneDescription"}}
         @icon="org"
         @value="allow_all"
         @groupValue={{this.radioCardGroupValue}}
@@ -49,8 +48,8 @@
       />
       <RadioCard
         data-test-oidc-radio="limited"
-        @title="Limit access to selected users"
-        @description="Choose or create an assignment to give access to selected entities."
+        @title={{t "oidc.forms.limitSelectedUsers"}}
+        @description={{t "oidc.forms.limitSelectedUsersDescription"}}
         @icon="users"
         @value="limited"
         @groupValue={{this.radioCardGroupValue}}
@@ -60,15 +59,15 @@
     {{#if (eq this.radioCardGroupValue "limited")}}
       <SearchSelectWithModal
         @id="assignments"
-        @label="Assignment name"
-        @subText="Search for an existing assignment, or type a new name to create it."
+        @label={{t "oidc.forms.assignmentName"}}
+        @subText={{t "oidc.forms.assignmentSearchSubText"}}
         @models={{array "oidc/assignment"}}
         @inputValue={{this.modelAssignments}}
         @onChange={{this.handleAssignmentSelection}}
         @excludeOptions={{array "allow_all"}}
         @fallbackComponent="string-list"
         @modalFormTemplate="modal-form/oidc-assignment-template"
-        @modalSubtext="Use assignment to specify which OpenBao entities and groups are allowed to authenticate."
+        @modalSubtext={{t "oidc.forms.assignmentModalSubText"}}
       />
     {{/if}}
   </div>
@@ -80,7 +79,7 @@
         disabled={{this.save.isRunning}}
         data-test-oidc-client-save
       >
-        {{if @model.isNew "Create" "Update"}}
+        {{if @model.isNew (t "oidc.create") (t "oidc.update")}}
       </button>
       <button
         type="button"
@@ -89,7 +88,7 @@
         {{on "click" this.cancel}}
         data-test-oidc-client-cancel
       >
-        Cancel
+        {{t "oidc.cancel"}}
       </button>
     </div>
     {{#if this.invalidFormAlert}}

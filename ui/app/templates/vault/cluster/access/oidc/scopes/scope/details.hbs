@@ -1,11 +1,11 @@
 <PageHeader as |p|>
   <p.top>
-    <nav class="breadcrumb" aria-label="breadcrumbs">
+    <nav class="breadcrumb" aria-label={{t "common.breadcrumbsAria"}}>
       <ul>
         <li>
           <span class="sep">&#x0002f;</span>
           <LinkTo @route="vault.cluster.access.oidc.scopes" data-test-breadcrumb-link="oidc-scopes">
-            Scopes
+            {{t "oidc.page.tabs.scopes"}}
           </LinkTo>
         </li>
       </ul>
@@ -19,10 +19,10 @@
 </PageHeader>
 
 <div class="tabs-container box is-sideless is-fullwidth is-paddingless is-marginless">
-  <nav class="tabs" aria-label="tabs">
+  <nav class="tabs" aria-label={{t "common.tabsAria"}}>
     <ul>
       <LinkTo @route="vault.cluster.access.oidc.scopes.scope.details" @model={{this.model}} data-test-oidc-scope-details>
-        Details
+        {{t "oidc.details"}}
       </LinkTo>
     </ul>
   </nav>
@@ -35,27 +35,27 @@
         data-test-oidc-scope-delete
         @buttonClasses="toolbar-link"
         @onConfirmAction={{this.delete}}
-        @confirmTitle="Delete scope?"
-        @confirmMessage="This scope will be permanently deleted. You will not be able to recover it."
-        @confirmButtonText="Delete"
+        @confirmTitle={{t "oidc.deleteScope"}}
+        @confirmMessage={{t "oidc.confirm.deleteScopeMessage"}}
+        @confirmButtonText={{t "common.delete"}}
       >
-        Delete scope
+        {{t "oidc.buttons.deleteScope"}}
       </ConfirmAction>
       <div class="toolbar-separator"></div>
     {{/if}}
     {{#if this.model.canEdit}}
       <ToolbarLink @route="vault.cluster.access.oidc.scopes.scope.edit" @model={{this.model.name}} data-test-oidc-scope-edit>
-        Edit scope
+        {{t "oidc.titles.editScope"}}
       </ToolbarLink>
     {{/if}}
   </ToolbarActions>
 </Toolbar>
 
 <div class="box is-fullwidth is-sideless is-paddingless is-marginless">
-  <InfoTableRow @label="Name" @value={{this.model.name}} />
-  <InfoTableRow @label="Description" @value={{this.model.description}} />
+  <InfoTableRow @label={{t "oidc.fields.name"}} @value={{this.model.name}} />
+  <InfoTableRow @label={{t "oidc.fields.description"}} @value={{this.model.description}} />
   <JsonEditor
-    @title="JSON Template"
+    @title={{t "oidc.fields.jsonTemplate"}}
     @mode="ruby"
     @value={{this.model.template}}
     @readOnly={{true}}

@@ -4,11 +4,11 @@
       <li class="action">
         <ConfirmAction
           @buttonClasses="link is-destroy"
-          @confirmButtonText="Remove this group?"
-          @confirmMessage="This may affect permissions for this group."
+          @confirmButtonText={{t "identity.popups.removeMemberTitle"}}
+          @confirmMessage={{t "identity.popups.removeMemberMessage"}}
           @onConfirmAction={{action "performTransaction" this.model this.groupArray this.memberId}}
         >
-          Remove
+          {{t "common.remove"}}
         </ConfirmAction>
       </li>
     </ul>

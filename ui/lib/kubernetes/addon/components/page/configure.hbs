@@ -4,7 +4,7 @@
   </p.top>
   <p.levelLeft>
     <h1 class="title is-3">
-      Configure kubernetes
+      {{t "engines.configureKubernetes"}}
     </h1>
   </p.levelLeft>
 </PageHeader>
@@ -12,14 +12,14 @@
 <hr class="is-marginless has-background-gray-200" />
 
 <p class="has-top-margin-m">
-  To customize your configuration, specify the type of Kubernetes cluster that credentials will be generated for.
+  {{t "engines.kubernetesUi.configureDescription"}}
 </p>
 
 <div class="is-flex-row has-top-margin-s">
   <RadioCard
     class="has-fixed-width"
-    @title="Local cluster"
-    @description="Generate credentials for the local Kubernetes cluster that OpenBaois running on, using OpenBao’s service account."
+    @title={{t "engines.kubernetesUi.localCluster"}}
+    @description={{t "engines.kubernetesUi.localClusterDescription"}}
     @icon="kubernetes-color"
     @value={{false}}
     @groupValue={{@model.disableLocalCaJwt}}
@@ -28,8 +28,8 @@
   />
   <RadioCard
     class="has-fixed-width"
-    @title="Manual configuration"
-    @description="Generate credentials for an external Kubernetes cluster, using a service account that you specify."
+    @title={{t "engines.kubernetesUi.manualConfiguration"}}
+    @description={{t "engines.kubernetesUi.manualClusterDescription"}}
     @icon="vault"
     @iconClass="has-text-black"
     @value={{true}}
@@ -47,16 +47,15 @@
     {{/each}}
   {{else if (eq this.inferredState "success")}}
     <Icon @name="check-circle-fill" class="has-text-success" />
-    <span>Configuration values were inferred successfully.</span>
+    <span>{{t "engines.kubernetesConfigured"}}</span>
   {{else if (eq this.inferredState "error")}}
     <Icon @name="x-square-fill" class="has-text-danger" />
     <span class="has-text-danger">
-      OpenBao could not infer a configuration from your environment variables. Check your configuration file to edit or
-      delete them, or configure manually.
+      {{t "engines.kubernetesUi.inferredError"}}
     </span>
   {{else}}
     <p>
-      Configuration values can be inferred from the pod and your local environment variables.
+      {{t "engines.kubernetesUi.inferenceDescription"}}
     </p>
     <div>
       <button
@@ -65,7 +64,7 @@
         disabled={{this.fetchInferred.isRunning}}
         {{on "click" (perform this.fetchInferred)}}
       >
-        Get config values
+        {{t "engines.kubernetesUi.getConfigValues"}}
       </button>
     </div>
   {{/if}}
@@ -81,7 +80,7 @@
     disabled={{this.isDisabled}}
     {{on "click" (perform this.save)}}
   >
-    Save
+    {{t "common.save"}}
   </button>
   <button
     data-test-config-cancel
@@ -90,7 +89,7 @@
     disabled={{or this.save.isRunning this.fetchInferred.isRunning}}
     {{on "click" this.cancel}}
   >
-    Back
+    {{t "common.back"}}
   </button>
   {{#if this.alert}}
     <AlertInline @type="danger" @paddingTop={{true}} @message={{this.alert}} @mimicRefresh={{true}} data-test-alert />
@@ -99,7 +98,7 @@
 
 {{#if this.showConfirm}}
   <Modal
-    @title="Edit configuration"
+    @title={{t "common.editConfiguration"}}
     @type="warning"
     @isActive={{this.showConfirm}}
     @showCloseButton={{true}}
@@ -107,16 +106,15 @@
   >
     <section class="modal-card-body">
       <p>
-        Making changes to your configuration may affect how OpenBao will reach the Kubernetes API and authenticate with it.
-        Are you sure?
+        {{t "engines.kubernetesUi.confirmDescription"}}
       </p>
     </section>
     <footer class="modal-card-foot modal-card-foot-outlined">
       <button data-test-config-confirm type="button" class="button is-primary" {{on "click" (perform this.save)}}>
-        Confirm
+        {{t "engines.kubernetesUi.confirm"}}
       </button>
       <button type="button" class="button" onclick={{fn (mut this.showConfirm) false}}>
-        Cancel
+        {{t "engines.kubernetesUi.cancel"}}
       </button>
     </footer>
   </Modal>

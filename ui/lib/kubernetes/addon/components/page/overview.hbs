@@ -1,5 +1,5 @@
 <TabPageHeader @model={{@backend}} @breadcrumbs={{@breadcrumbs}}>
-  <ToolbarLink @route="configure" @model={{(current-mount-path)}}>Configure Kubernetes</ToolbarLink>
+  <ToolbarLink @route="configure" @model={{(current-mount-path)}}>{{t "engines.configureKubernetesTitle"}}</ToolbarLink>
 </TabPageHeader>
 
 {{#if @promptConfig}}
@@ -7,21 +7,21 @@
 {{else}}
   <div class="selectable-card-container has-grid has-top-margin-l has-two-col-grid">
     <OverviewCard
-      @cardTitle="Roles"
-      @subText="The number of OpenBao roles being used to generate Kubernetes credentials."
-      @actionText={{if @roles.length "View Roles" "Create Role"}}
+      @cardTitle={{t "engines.roles"}}
+      @subText={{t "engines.rolesDescription"}}
+      @actionText={{if @roles.length (t "engines.viewRoles") (t "engines.createRole")}}
       @actionTo={{if @roles.length "roles" "roles.create"}}
     >
       <h2 class="title is-2 has-font-weight-normal has-top-margin-m" data-test-roles-card-overview-num>{{or
           @roles.length
-          "None"
+          (t "common.none")
         }}</h2>
     </OverviewCard>
-    <OverviewCard @cardTitle="Generate credentials" @subText="Quickly generate credentials by typing the role name.">
+    <OverviewCard @cardTitle={{t "engines.generateCredentials"}} @subText={{t "engines.generateCredentialsHint"}}>
       <div class="has-top-margin-m is-flex">
         <SearchSelect
           class="is-flex-1"
-          @placeholder="Type to find a role..."
+          @placeholder={{t "engines.findRole"}}
           @disallowNewItems={{true}}
           @options={{this.roleOptions}}
           @selectLimit="1"
@@ -35,7 +35,7 @@
           {{on "click" this.generateCredential}}
           data-test-generate-credential-button
         >
-          Generate
+          {{t "engines.generate"}}
         </button>
       </div>
     </OverviewCard>

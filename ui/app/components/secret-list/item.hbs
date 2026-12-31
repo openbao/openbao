@@ -35,13 +35,13 @@
             <ul class="menu-list">
               {{#if @item.isFolder}}
                 <SecretLink @mode="list" @secret={{@item.id}} class="has-text-black has-text-weight-semibold">
-                  Contents
+                  {{t "common.contents"}}
                 </SecretLink>
               {{else}}
                 {{#if (or @item.versionPath.isLoading @item.secretPath.isLoading)}}
                   <li class="action">
                     <button disabled type="button" class="link button is-loading is-transparent">
-                      loading
+                      {{t "common.loadingLower"}}
                     </button>
                   </li>
                 {{else}}
@@ -53,13 +53,13 @@
                         @queryParams={{secret-query-params @backendModel.type @item.type asQueryParams=true}}
                         class="has-text-black has-text-weight-semibold"
                       >
-                        Details
+                        {{t "common.details"}}
                       </SecretLink>
                     </li>
                     {{#if @backendModel.isV2KV}}
                       <li class="action">
                         <SecretLink @mode="versions" @secret={{@item.id}} class="has-text-black has-text-weight-semibold">
-                          View version history
+                          {{t "secrets.versionHistory"}}
                         </SecretLink>
                       </li>
                     {{/if}}
@@ -72,7 +72,7 @@
                         @queryParams={{secret-query-params @backendModel.type @item.type asQueryParams=true}}
                         class="has-text-black has-text-weight-semibold"
                       >
-                        {{if @backendModel.isV2KV "Create new version" "Edit"}}
+                        {{if @backendModel.isV2KV (t "secrets.createNewSecretVersion") (t "common.edit")}}
                       </SecretLink>
                     </li>
                   {{/if}}
@@ -80,8 +80,8 @@
                     <li class="action">
                       <c.Message
                         @id={{@item.id}}
-                        @triggerText={{if @backendModel.isV2KV "Permanently delete" "Delete"}}
-                        @message="This will permanently delete this secret and all its versions."
+                        @triggerText={{if @backendModel.isV2KV (t "secrets.permanentlyDelete") (t "common.delete")}}
+                        @message={{t "secrets.permanentlyDeleteMessage"}}
                         @onConfirm={{@delete}}
                       />
                     </li>

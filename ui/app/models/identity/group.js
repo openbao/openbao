@@ -18,10 +18,13 @@ export default IdentityModel.extend({
     }
     return fields;
   }),
-  name: attr('string'),
+  name: attr('string', {
+    labelKey: 'common.name',
+  }),
   type: attr('string', {
     defaultValue: 'internal',
     possibleValues: ['internal', 'external'],
+    labelKey: 'common.type',
   }),
   creationTime: attr('string', {
     readOnly: true,
@@ -43,21 +46,21 @@ export default IdentityModel.extend({
     isSectionHeader: true,
   }),
   memberGroupIds: attr({
-    label: 'Member Group IDs',
+    labelKey: 'identity.fields.memberGroupIds',
     editType: 'searchSelect',
     isSectionHeader: true,
     fallbackComponent: 'string-list',
     models: ['identity/group'],
   }),
   parentGroupIds: attr({
-    label: 'Parent Group IDs',
+    labelKey: 'identity.fields.parentGroupIds',
     editType: 'searchSelect',
     isSectionHeader: true,
     fallbackComponent: 'string-list',
     models: ['identity/group'],
   }),
   memberEntityIds: attr({
-    label: 'Member Entity IDs',
+    labelKey: 'identity.fields.memberEntityIds',
     editType: 'searchSelect',
     isSectionHeader: true,
     fallbackComponent: 'string-list',

@@ -1,7 +1,7 @@
 <form data-test-transit-edit-form onsubmit={{@createOrUpdateKey}}>
   <div class="box is-sideless is-fullwidth is-marginless">
     <MessageError @model={{@key}} />
-    <NamespaceReminder @mode="edit" @noun="transit key" />
+    <NamespaceReminder @mode="edit" @noun={{t "engines.transitUi.namespaceNoun"}} />
     <div class="field">
       <div class="b-checkbox">
         <input
@@ -12,7 +12,7 @@
           onchange={{@setValueOnKey}}
         />
         <label for="key-allows-delete" class="is-label">
-          Allow deletion
+          {{t "engines.transitUi.allowDeletion"}}
         </label>
       </div>
     </div>
@@ -20,15 +20,15 @@
       <TtlPicker
         @initialValue={{or @key.autoRotatePeriod "30d"}}
         @initialEnabled={{not (eq @key.autoRotatePeriod 0)}}
-        @label="Auto-rotation period"
-        @helperTextDisabled="Key will never be automatically rotated"
-        @helperTextEnabled="Key will be automatically rotated every"
+        @label={{t "common.autoRotationPeriod"}}
+        @helperTextDisabled={{t "common.keyNeverRotated"}}
+        @helperTextEnabled={{t "common.keyRotatedEvery"}}
         @onChange={{@handleAutoRotateChange}}
-        @errorMessage={{if @autoRotateInvalid "Duration must be longer than 1 hour"}}
+        @errorMessage={{if @autoRotateInvalid (t "common.durationLongerHour")}}
       />
     </div>
     <div class="field">
-      <label for="key-min-decrypt-version" class="is-label">Minimum decryption version</label>
+      <label for="key-min-decrypt-version" class="is-label">{{t "engines.transitUi.minimumDecryptionVersion"}}</label>
       <div class="control is-expanded">
         <div class="select is-fullwidth">
           <select
@@ -45,14 +45,11 @@
         </div>
       </div>
       <p class="help">
-        The minimum decryption version required to reverse transformations performed with the encryption key. Results from
-        lower key versions may be rewrapped with the new key version using the
-        <code>rewrap</code>
-        action.
+        {{t "engines.transitUi.minimumDecryptionHelp"}}
       </p>
     </div>
     <div class="field">
-      <label for="key-min-encrypt-version" class="is-label">Minimum encryption version</label>
+      <label for="key-min-encrypt-version" class="is-label">{{t "engines.transitUi.minimumEncryptionVersion"}}</label>
       <div class="control is-expanded">
         <div class="select is-fullwidth">
           <select
@@ -61,8 +58,8 @@
             onchange={{action (mut @key.minEncryptionVersion) value="target.value"}}
           >
             <option selected={{eq @key.minEncryptionVersion 0}} value={{0}}>
-              <code>Latest</code>
-              (currently
+              <code>{{t "engines.transitUi.latest"}}</code>
+              ({{t "engines.transitUi.currently"}}
               {{@key.latestVersion}})
             </option>
             {{#each @key.encryptionKeyVersions as |version|}}
@@ -74,11 +71,7 @@
         </div>
       </div>
       <p class="help">
-        The minimum version of the key that can be used to encrypt plaintext, sign payloads, or generate HMACs. You will be
-        able to specify which version of the key to use for each of these actions. The value specified here must be greater
-        than or equal to that specified in the
-        <b>Minimum Decryption Version</b>
-        selection above.
+        {{t "engines.transitUi.minimumEncryptionHelp"}}
       </p>
     </div>
   </div>
@@ -87,19 +80,19 @@
       {{#if @capabilities.canUpdate}}
         <div class="control">
           <button type="submit" disabled={{@requestInFlight}} class="button is-primary {{if @requestInFlight 'is-loading'}}">
-            Update transit key
+            {{t "engines.transitUi.updateKey"}}
           </button>
         </div>
       {{/if}}
       <div class="control">
         <SecretLink @mode="show" @secret={{@key.id}} class="button">
-          Cancel
+          {{t "common.cancel"}}
         </SecretLink>
       </div>
     </div>
     {{#if (and @key.canDelete @capabilities.canDelete)}}
       <ConfirmAction @buttonClasses="button" @onConfirmAction={{@deleteKey}}>
-        Delete transit key
+        {{t "engines.transitUi.deleteKey"}}
       </ConfirmAction>
     {{/if}}
   </div>

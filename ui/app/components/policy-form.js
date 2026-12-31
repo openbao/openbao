@@ -28,6 +28,7 @@ import { tracked } from '@glimmer/tracking';
 
 export default class PolicyFormComponent extends Component {
   @service flashMessages;
+  @service intl;
 
   @tracked errorBanner = '';
   @tracked showFileUpload = false;
@@ -39,7 +40,11 @@ export default class PolicyFormComponent extends Component {
       const { name, policyType, isNew } = this.args.model;
       yield this.args.model.save();
       this.flashMessages.success(
-        `${policyType.toUpperCase()} policy "${name}" was successfully ${isNew ? 'created' : 'updated'}.`
+        this.intl.t('policies.saveSuccess', {
+          type: policyType.toUpperCase(),
+          name,
+          action: isNew ? this.intl.t('policies.actions.created') : this.intl.t('policies.actions.updated'),
+        })
       );
       this.args.onSave(this.args.model);
     } catch (error) {

@@ -9,7 +9,7 @@
           class="link link-plain tab has-text-weight-semibold {{unless this.showExamplePolicy ' is-active'}}"
           {{on "click" (fn (mut this.showExamplePolicy) false)}}
         >
-          Your Policy
+          {{t "policies.example.yourPolicy"}}
         </button>
       </li>
       <li class={{if this.showExamplePolicy "active"}}>
@@ -20,7 +20,7 @@
           class="link link-plain tab has-text-weight-semibold {{if this.showExamplePolicy ' is-active'}}"
           {{on "click" (fn (mut this.showExamplePolicy) true)}}
         >
-          Example Policy
+          {{t "policies.example.examplePolicy"}}
         </button>
       </li>
     </ul>
@@ -29,9 +29,9 @@
 {{#if this.showExamplePolicy}}
   <div class="has-bottom-margin-s">
     <p>
-      ACL Policies are written in Hashicorp Configuration Language (
+      {{t "policies.example.descriptionBefore"}}
       <ExternalLink @href="https://github.com/hashicorp/hcl">HCL</ExternalLink>
-      ) or JSON and describe which paths in OpenBao a user or machine is allowed to access. Here is an example policy:
+      {{t "policies.example.descriptionAfter"}}
     </p>
   </div>
   <JsonEditor
@@ -43,7 +43,7 @@
 {{else}}
   <Select
     @name="policyType"
-    @label="Type"
+    @label={{t "common.type"}}
     @options={{this.policyOptions}}
     @isFullwidth={{true}}
     @selectedValue={{this.policy.policyType}}
@@ -53,6 +53,6 @@
   {{#if this.policy.policyType}}
     <PolicyForm @onSave={{this.onSave}} @model={{this.policy}} @onCancel={{@onCancel}} />
   {{else}}
-    <EmptyState @title="No policy type selected" @message="Select a policy type to continue creating." />
+    <EmptyState @title={{t "policies.noPolicyTypeSelected"}} @message={{t "policies.selectPolicyTypeToContinue"}} />
   {{/if}}
 {{/if}}

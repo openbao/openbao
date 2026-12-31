@@ -43,14 +43,14 @@
         <div class="column is-narrow">
           {{#if (eq this.kvData.length (inc index))}}
             <button type="button" {{action "addRow"}} class="button is-outlined is-primary" data-test-kv-add-row={{true}}>
-              Add
+              {{t "secrets.add"}}
             </button>
           {{else}}
             <button
               class="button has-text-grey is-expanded is-icon"
               type="button"
               {{action "deleteRow" row index}}
-              aria-label="Delete row"
+              aria-label={{t "secrets.deleteRow"}}
               data-test-kv-delete-row={{index}}
             >
               <Icon @name="trash" />
@@ -62,7 +62,7 @@
     {{#if this.hasDuplicateKeys}}
       <AlertBanner
         @type="warning"
-        @message="More than one key shares the same name. Please be sure to have unique key names or some data may be lost when saving."
+        @message={{t "secrets.duplicateKeys"}}
         @class="is-marginless"
         data-test-duplicate-error-warnings
       />

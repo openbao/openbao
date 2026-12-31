@@ -14,26 +14,27 @@ const MODEL_TYPES = {
   },
   'ssh-creds': {
     model: 'ssh-otp-credential',
-    title: 'Generate SSH Credentials',
+    titleKey: 'engines.generateSshCredentials',
   },
   'aws-creds': {
     model: 'aws-credential',
-    title: 'Generate AWS Credentials',
+    titleKey: 'engines.generateAwsCredentials',
     backIsListLink: true,
   },
   'pki-issue': {
     model: 'pki/cert',
-    title: 'Issue Certificate',
+    titleKey: 'pki.issueCertificate',
   },
   'pki-sign': {
     model: 'pki-certificate-sign',
-    title: 'Sign Certificate',
+    titleKey: 'pki.signCertificate',
   },
 };
 
 export default Component.extend({
   store: service(),
   router: service(),
+  intl: service(),
   // set on the component
   backendType: null,
   backendPath: null,
@@ -53,9 +54,13 @@ export default Component.extend({
     transitionToSafe(this.router, 'vault.cluster.secrets.backend.list-root', this.backendPath);
   },
 
-  options: computed('action', 'backendType', function () {
+  options: computed('action', 'backendType', 'intl.locale', function () {
     const action = this.action || 'creds';
-    return MODEL_TYPES[`${this.backendType}-${action}`];
+    const type = MODEL_TYPES[`${this.backendType}-${action}`];
+    if (!type) {
+      return type;
+    }
+    return { ...type, title: this.intl.t(type.titleKey) };
   }),
 
   init() {

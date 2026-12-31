@@ -15,6 +15,7 @@ export default class MfaMethodCreateController extends Controller {
   @service store;
   @service flashMessages;
   @service router;
+  @service intl;
 
   queryParams = ['type'];
   methodNames = ['TOTP', 'Duo', 'Okta', 'PingID'];
@@ -28,10 +29,9 @@ export default class MfaMethodCreateController extends Controller {
 
   get description() {
     if (this.type === 'totp') {
-      return `Once set up, TOTP requires a passcode to be presented alongside a Vault token when invoking an API request.
-        The passcode will be validated against the TOTP key present in the identity of the caller in Vault.`;
+      return this.intl.t('mfa.create.totpDescription');
     }
-    return `Once set up, the ${this.formattedType} MFA method will require a push confirmation on mobile before login.`;
+    return this.intl.t('mfa.create.pushDescription', { type: this.formattedType });
   }
 
   get formattedType() {
@@ -99,15 +99,12 @@ export default class MfaMethodCreateController extends Controller {
             // now save enforcement and catch error separately
             yield this.enforcement.save();
           } catch (error) {
-            this.handleError(
-              error,
-              'Error saving enforcement. You can still create an enforcement separately and add this method to it.'
-            );
+            this.handleError(error, this.intl.t('mfa.create.enforcementSaveError'));
           }
         }
         transitionToSafe(this.router, 'vault.cluster.access.mfa.methods.method', this.method.id);
       } catch (error) {
-        this.handleError(error, 'Error saving method');
+        this.handleError(error, this.intl.t('mfa.create.methodSaveError'));
       }
     }
   }

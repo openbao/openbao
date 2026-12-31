@@ -11,7 +11,8 @@
     "ember-cli-htmlbars": "*",
     "ember-concurrency": "*",
     "ember-engines": "*",
-    "ember-inflector": "*"
+    "ember-inflector": "*",
+    "ember-intl": "*"
   },
   "ember-addon": {
     "paths": [

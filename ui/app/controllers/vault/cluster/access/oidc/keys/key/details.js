@@ -14,6 +14,7 @@ export default class OidcKeyDetailsController extends Controller {
   @service store;
   @service router;
   @service flashMessages;
+  @service intl;
 
   @task
   @waitFor
@@ -22,7 +23,7 @@ export default class OidcKeyDetailsController extends Controller {
     yield adapter
       .rotate(this.model.name, this.model.verificationTtl)
       .then(() => {
-        this.flashMessages.success(`Success: ${this.model.name} connection was rotated.`);
+        this.flashMessages.success(this.intl.t('oidc.messages.keyRotated', { name: this.model.name }));
       })
       .catch((e) => {
         this.flashMessages.danger(e.errors);
@@ -32,7 +33,7 @@ export default class OidcKeyDetailsController extends Controller {
   async delete() {
     try {
       await this.model.destroyRecord();
-      this.flashMessages.success('Key deleted successfully');
+      this.flashMessages.success(this.intl.t('oidc.keyDeleted'));
       transitionToSafe(this.router, 'vault.cluster.access.oidc.keys');
     } catch (error) {
       this.model.rollbackAttributes();

@@ -1,24 +1,24 @@
 <form data-test-transit-create-form onsubmit={{@createOrUpdateKey}}>
   <div class="box is-sideless is-fullwidth is-marginless">
     <MessageError @model={{@key}} />
-    <NamespaceReminder @mode="create" @noun="transit key" />
+    <NamespaceReminder @mode="create" @noun={{t "engines.transitUi.namespaceNoun"}} />
     <div class="field">
-      <label for="key-name" class="is-label">Name</label>
+      <label for="key-name" class="is-label">{{t "common.name"}}</label>
       <Input id="key-name" @value={{@key.name}} class="input" data-test-transit-key-name={{true}} />
     </div>
     <div class="field">
       <TtlPicker
         @initialValue="30d"
         @initialEnabled={{false}}
-        @label="Auto-rotation period"
-        @helperTextDisabled="Key will never be automatically rotated"
-        @helperTextEnabled="Key will be automatically rotated every"
+        @label={{t "common.autoRotationPeriod"}}
+        @helperTextDisabled={{t "common.keyNeverRotated"}}
+        @helperTextEnabled={{t "common.keyRotatedEvery"}}
         @onChange={{@handleAutoRotateChange}}
-        @errorMessage={{if @autoRotateInvalid "Duration must be longer than 1 hour"}}
+        @errorMessage={{if @autoRotateInvalid (t "common.durationLongerHour")}}
       />
     </div>
     <div class="field">
-      <label for="key-type" class="is-label">Type</label>
+      <label for="key-type" class="is-label">{{t "common.type"}}</label>
       <div class="control is-expanded">
         <div class="select is-fullwidth">
           <select
@@ -81,7 +81,7 @@
           data-test-transit-key-exportable={{true}}
         />
         <label for="key-exportable" class="is-label">
-          Exportable
+          {{t "common.exportable"}}
         </label>
       </div>
     </div>
@@ -104,7 +104,7 @@
             data-test-transit-key-derived={{true}}
           />
           <label for="key-derived" class="is-label">
-            Derived
+            {{t "common.derived"}}
           </label>
         </div>
       </div>
@@ -121,7 +121,7 @@
             onchange={{@convergentEncryptionChange}}
           />
           <label for="key-convergent" class="is-label">
-            Enable convergent encryption
+            {{t "common.enableConvergentEncryption"}}
           </label>
         </div>
       </div>
@@ -135,12 +135,12 @@
         disabled={{@requestInFlight}}
         class="button is-primary {{if @requestInFlight 'is-loading'}}"
       >
-        Create encryption key
+        {{t "common.createEncryptionKey"}}
       </button>
     </div>
     <div class="control">
       <SecretLink @mode="list" class="button">
-        Cancel
+        {{t "common.cancel"}}
       </SecretLink>
     </div>
   </div>

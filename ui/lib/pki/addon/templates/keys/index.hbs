@@ -19,9 +19,9 @@
   />
 {{else}}
   <Toolbar />
-  <EmptyState @title="PKI not configured" @message={{this.notConfiguredMessage}}>
+  <EmptyState @title={{t "pki.notConfigured"}} @message={{this.notConfiguredMessage}}>
     <LinkTo @route="configuration.create" @model={{(current-mount-path)}}>
-      Configure PKI
+      {{t "pki.configure"}}
     </LinkTo>
   </EmptyState>
 {{/if}}

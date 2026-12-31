@@ -1,14 +1,12 @@
-{{! template-lint-disable quotes }}
-<WizardContent @headerText="Policies" @glyph="tour">
+<WizardContent @headerText={{t "policies.title"}} @glyph="tour">
   <WizardSection
-    @headerText="Choosing a policy type"
-    @docText="Docs: Policies"
+    @headerText={{t "policies.wizard.introHeader"}}
+    @docText={{t "policies.wizard.docs"}}
     @docPath="/docs/concepts/policies.html"
-    @instructions='To get started with something simple, click on "Create ACL policy".'
+    @instructions={{t "policies.wizard.introInstructions"}}
   >
     <p>
-      Policies in OpenBao are a way for you to control what data can be accessed, including things like creating new secrets,
-      listing users, or even entire OpenBao features.
+      {{t "policies.wizard.introBody"}}
     </p>
   </WizardSection>
 </WizardContent>

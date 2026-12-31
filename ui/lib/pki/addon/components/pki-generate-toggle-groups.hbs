@@ -1,8 +1,8 @@
 {{#each-in this.groups as |group fields|}}
   <ToggleButton
     @isOpen={{eq this.showGroup group}}
-    @openLabel={{concat "Hide " group}}
-    @closedLabel={{group}}
+    @openLabel={{t "pki.form.hideGroup" group=(pki-group-label group)}}
+    @closedLabel={{pki-group-label group}}
     @onClick={{fn this.toggleGroup group}}
     class="is-block"
     data-test-toggle-group={{group}}
@@ -12,19 +12,15 @@
       {{#if (eq group "Key parameters")}}
         <p class="has-bottom-margin-m" data-test-toggle-group-description>
           {{#if (eq @model.type "internal")}}
-            This certificate type is internal. This means that the private key will not be returned and cannot be retrieved
-            later. Below, you will name the key and define its type and key bits.
+            {{t "pki.generateGroups.keyParamsInternal"}}
           {{else if (eq @model.type "kms")}}
-            This certificate type is kms, meaning external keys will be used. Below, you will name the key and tell OpenBao
-            where to find it in your KMS or HSM.
+            {{t "pki.generateGroups.keyParamsKms"}}
           {{else if (eq @model.type "exported")}}
-            This certificate type is exported. This means the private key will be returned in the response. Below, you will
-            name the key and define its type and key bits.
+            {{t "pki.generateGroups.keyParamsExported"}}
           {{else if (eq @model.type "existing")}}
-            You chose to use an existing key. This means that we’ll use the key reference to create the CSR or root. Please
-            provide the reference to the key.
+            {{t "pki.generateGroups.keyParamsExisting"}}
           {{else}}
-            Please choose a type to see key parameter options.
+            {{t "pki.generateGroups.keyParamsChoose"}}
           {{/if}}
         </p>
         {{#if this.keyParamFields}}
@@ -33,10 +29,9 @@
       {{else}}
         <p class="has-bottom-margin-m" data-test-toggle-group-description>
           {{#if (eq group "Subject Alternative Name (SAN) Options")}}
-            SAN fields are an extension that allow you specify additional host names (sites, IP addresses, common names,
-            etc.) to be protected by a single certificate.
+            {{t "pki.generateGroups.sanDescription"}}
           {{else if (eq group "Additional subject fields")}}
-            These fields provide more information about the client to which the certificate belongs.
+            {{t "pki.generateGroups.additionalSubjectDescription"}}
           {{/if}}
         </p>
         {{#each fields as |fieldName|}}

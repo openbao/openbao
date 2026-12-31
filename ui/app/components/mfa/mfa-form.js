@@ -8,7 +8,6 @@ import { inject as service } from '@ember/service';
 import { tracked } from '@glimmer/tracking';
 import { action, set } from '@ember/object';
 import { task, timeout } from 'ember-concurrency';
-import { numberToWord } from 'vault/helpers/number-to-word';
 /**
  * @module MfaForm
  * The MfaForm component is used to enter a passcode when mfa is required to login
@@ -28,6 +27,7 @@ export const TOTP_VALIDATION_ERROR =
 
 export default class MfaForm extends Component {
   @service auth;
+  @service intl;
 
   @tracked countdown;
   @tracked error;
@@ -61,16 +61,17 @@ export default class MfaForm extends Component {
     );
   }
   get description() {
-    let base = 'Multi-factor authentication is enabled for your account.';
+    let base = this.intl.t('mfa.form.description.base');
     if (this.singlePasscode) {
-      base += ' Enter your authentication code to log in.';
+      base += ` ${this.intl.t('mfa.form.description.enterPasscode')}`;
     }
     if (this.singleConstraintMultiMethod) {
-      base += ' Select the MFA method you wish to use.';
+      base += ` ${this.intl.t('mfa.form.description.selectMethod')}`;
     }
     if (this.multiConstraint) {
-      const num = this.constraints.length;
-      base += ` ${numberToWord(num, true)} methods are required for successful authentication.`;
+      base += ` ${this.intl.t('mfa.form.description.methodsRequired', {
+        count: this.constraints.length,
+      })}`;
     }
     return base;
   }
@@ -91,11 +92,11 @@ export default class MfaForm extends Component {
       const delayMessage = codeUsed || rateLimit;
 
       if (delayMessage) {
-        const reason = codeUsed ? 'This code has already been used' : 'Maximum validation attempts exceeded';
-        this.codeDelayMessage = `${reason}. Please wait until a new code is available.`;
+        const reason = this.intl.t(codeUsed ? 'mfa.form.codeUsedReason' : 'mfa.form.rateLimitReason');
+        this.codeDelayMessage = this.intl.t('mfa.form.codeDelayMessage', { reason });
         this.newCodeDelay.perform(delayMessage);
       } else if (this.singlePasscode) {
-        this.error = TOTP_VALIDATION_ERROR;
+        this.error = this.intl.t('mfa.form.totpValidationError');
       } else {
         this.args.onError(this.auth.handleError(error));
       }

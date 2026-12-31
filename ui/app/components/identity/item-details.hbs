@@ -2,21 +2,24 @@
   {{#if @model.disabled}}
     <AlertBanner
       @type="warning"
-      @title="Attention"
-      @message="This {{@model.identityType}} is disabled. All associated tokens cannot be used, but are not revoked."
+      @title={{t "identity.disabledWarning.title"}}
+      @message={{t
+        "identity.disabledWarning.message"
+        type=(t (concat "identity.types." (or @model.identityType "entity") ".singularLower"))
+      }}
       data-test-disabled-warning
     >
       {{#if @model.canEdit}}
         <button onclick={{action "enable" @model}} type="button" class="link" data-test-enable={{true}}>
-          Enable
+          {{t "identity.enable"}}
         </button>
       {{/if}}
     </AlertBanner>
   {{/if}}
-  <InfoTableRow @label="Name" @value={{@model.name}} data-test-identity-item-name={{true}} />
-  <InfoTableRow @label="Type" @value={{@model.type}} />
-  <InfoTableRow @label="ID" @value={{@model.id}} />
-  <InfoTableRow @label="Merged Ids" @value={{@model.mergedEntityIds}}>
+  <InfoTableRow @label={{t "common.name"}} @value={{@model.name}} data-test-identity-item-name={{true}} />
+  <InfoTableRow @label={{t "common.type"}} @value={{@model.type}} />
+  <InfoTableRow @label={{t "identity.fields.id"}} @value={{@model.id}} />
+  <InfoTableRow @label={{t "identity.fields.mergedIds"}} @value={{@model.mergedEntityIds}}>
     <div>
       {{#each @model.mergedEntityIds as |id|}}
         <div>
@@ -25,12 +28,12 @@
       {{/each}}
     </div>
   </InfoTableRow>
-  <InfoTableRow @label="Created" @value={{@model.creationTime}}>
+  <InfoTableRow @label={{t "common.created"}} @value={{@model.creationTime}}>
     <time datetime={{@model.creationTime}} title={{@model.creationTime}}>
       {{date-format @model.creationTime "MMM dd, yyyy h:mm a"}}
     </time>
   </InfoTableRow>
-  <InfoTableRow @label="Last Updated" @value={{this.model.lastUpdateTime}}>
+  <InfoTableRow @label={{t "identity.fields.lastUpdated"}} @value={{this.model.lastUpdateTime}}>
     <time datetime={{this.model.lastUpdateTime}} title={{this.model.lastUpdateTime}}>
       {{date-format this.model.lastUpdateTime "MMM dd, yyyy h:mm a"}}
     </time>

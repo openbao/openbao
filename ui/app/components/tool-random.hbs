@@ -1,14 +1,14 @@
 <PageHeader as |p|>
   <p.levelLeft>
     <h1 class="title is-3">
-      Random bytes
+      {{t "tools.randomBytes"}}
     </h1>
   </p.levelLeft>
 </PageHeader>
 
 {{#if @random_bytes}}
   <div class="box is-sideless is-fullwidth is-marginless">
-    <label for="rand" class="is-label">Random bytes</label>
+    <label for="rand" class="is-label">{{t "tools.randomBytes"}}</label>
     <textarea readonly class="textarea" id="rand" data-test-tools-input="random-bytes">{{@random_bytes}}</textarea>
   </div>
   <div class="field is-grouped box is-fullwidth is-bottomless">
@@ -17,14 +17,14 @@
         @text={{@random_bytes}}
         class="button is-primary"
         @buttonType="button"
-        @onSuccess={{action (set-flash-message "Random bytes copied!")}}
+        @onSuccess={{action (set-flash-message (t "tools.randomBytesCopied"))}}
       >
-        Copy
+        {{t "common.copy"}}
       </CopyButton>
     </div>
     <div class="control">
       <button {{on "click" this.onClear}} type="button" class="button">
-        Back
+        {{t "common.back"}}
       </button>
     </div>
   </div>
@@ -35,7 +35,7 @@
       <div class="field-body">
         <div class="field">
           <label for="bytes" class="is-label">
-            Number of bytes
+            {{t "tools.numberOfBytes"}}
           </label>
           <div class="control">
             <Input id="bytes" class="input" @value={{@bytes}} data-test-tools-input="bytes" />
@@ -43,7 +43,7 @@
         </div>
         <div class="field">
           <label for="format" class="is-label">
-            Output format
+            {{t "tools.outputFormat"}}
           </label>
           <div class="control is-expanded">
             <div class="select is-fullwidth">
@@ -63,7 +63,7 @@
   <div class="field is-grouped box is-fullwidth is-bottomless">
     <div class="control">
       <button type="submit" class="button is-primary" data-test-tools-submit="true">
-        Generate
+        {{t "common.generate"}}
       </button>
     </div>
   </div>

@@ -1,11 +1,10 @@
 <WizardSection
   @headerText="Transit"
   @headerIcon="swap-horizontal"
-  @docText="Docs: Transit Secrets"
+  @docText={{t "engines.wizard.docs" name=(t "engines.wizard.docsName.transit")}}
   @docPath="/docs/secrets/transit/index.html"
 >
   <p>
-    The Transit Secrets Engine handles cryptographic functions on data in-transit. OpenBao doesn't store the data sent to the
-    Secrets Engine. It can also be viewed as "cryptography as a service" or "encryption as a service".
+    {{t "engines.wizard.transit"}}
   </p>
 </WizardSection>

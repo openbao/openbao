@@ -30,14 +30,34 @@ import handleHasManySelection from 'core/utils/search-select-has-many';
 export default class MfaLoginEnforcementForm extends Component {
   @service store;
   @service flashMessages;
+  @service intl;
 
-  targetTypes = [
-    { label: 'Authentication mount', type: 'accessor', key: 'auth_method_accessors' },
-    { label: 'Authentication method', type: 'method', key: 'auth_method_types' },
-    { label: 'Group', type: 'identity/group', key: 'identity_groups' },
-    { label: 'Entity', type: 'identity/entity', key: 'identity_entities' },
-  ];
   searchSelectOptions = null;
+
+  get targetTypes() {
+    return [
+      {
+        labelKey: 'mfa.enforcement.targetTypes.accessor',
+        type: 'accessor',
+        key: 'auth_method_accessors',
+      },
+      {
+        labelKey: 'mfa.enforcement.targetTypes.method',
+        type: 'method',
+        key: 'auth_method_types',
+      },
+      {
+        labelKey: 'mfa.enforcement.targetTypes.group',
+        type: 'identity/group',
+        key: 'identity_groups',
+      },
+      {
+        labelKey: 'mfa.enforcement.targetTypes.entity',
+        type: 'identity/entity',
+        key: 'identity_entities',
+      },
+    ].map((target) => ({ ...target, label: this.intl.t(target.labelKey) }));
+  }
 
   @tracked name;
   @tracked targets = [];
@@ -61,9 +81,9 @@ export default class MfaLoginEnforcementForm extends Component {
   }
 
   async flattenTargets() {
-    for (const { label, key } of this.targetTypes) {
+    for (const { labelKey, key } of this.targetTypes) {
       const targetArray = await this.args.model[key];
-      const targets = targetArray.map((value) => ({ label, key, value }));
+      const targets = targetArray.map((value) => ({ labelKey, key, value }));
       this.targets = [...this.targets, ...targets];
     }
   }
@@ -146,10 +166,10 @@ export default class MfaLoginEnforcementForm extends Component {
   }
   @action
   async addTarget() {
-    const { label, key } = this.selectedTarget;
+    const { labelKey, key } = this.selectedTarget;
     const value = this.selectedTargetValue;
-    if (!this.targets.includes({ label, value, key })) {
-      this.targets = [...this.targets, { label, value, key }];
+    if (!this.targets.includes({ labelKey, value, key })) {
+      this.targets = [...this.targets, { labelKey, value, key }];
     }
     // add target to appropriate model property
     const collection = await this.args.model[key];

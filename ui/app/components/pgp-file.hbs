@@ -4,7 +4,7 @@
       {{#if this.label}}
         {{this.label}}
       {{else}}
-        PGP KEY
+        {{t "auth.pgp.keyTitle"}}
         {{if (not-eq this.index "") (inc this.index)}}
       {{/if}}
     </label>
@@ -21,7 +21,7 @@
         {{on "change" this.toggleText}}
       />
       <label for={{concat "useText-" this.elementId}}>
-        Enter as text
+        {{t "common.enterAsText"}}
       </label>
     </div>
   </div>
@@ -39,7 +39,7 @@
       {{#if this.textareaHelpText}}
         {{this.textareaHelpText}}
       {{else}}
-        Enter a base64-encoded key
+        {{t "auth.pgp.enterBase64"}}
       {{/if}}
     </p>
   {{else}}
@@ -61,12 +61,12 @@
               {{#if this.key.filename}}
                 {{this.key.filename}}
               {{else}}
-                Choose a file&hellip;
+                {{t "common.chooseFile"}}
               {{/if}}
             </label>
             {{#if this.key.filename}}
               <button type="button" class="file-delete-button" {{on "click" this.clearKey}} data-test-pgp-clear={{true}}>
-                <Icon @name="x" aria-label="Close" />
+                <Icon @name="x" aria-label={{t "common.closeAria"}} />
               </button>
             {{/if}}
           </span>
@@ -77,7 +77,7 @@
       {{#if this.fileHelpText}}
         {{this.fileHelpText}}
       {{else}}
-        Select a PGP key from your computer
+        {{t "auth.pgp.selectKey"}}
       {{/if}}
     </p>
   {{/if}}

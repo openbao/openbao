@@ -1,11 +1,10 @@
 <WizardSection
-  @headerText="Key Management"
+  @headerText={{t "engines.keymgmt"}}
   @headerIcon="key"
-  @docText="Docs: Key Management Secrets Engine"
+  @docText={{t "engines.wizard.docs" name=(t "engines.wizard.docsName.keymgmt")}}
   @docPath="/docs/secrets/key-management"
 >
   <p>
-    Key Management is a secrets engine that allows key generation, lifecycle management, and secure distribution of
-    cryptographic keys into cloud key management services.
+    {{t "engines.wizard.keymgmt"}}
   </p>
 </WizardSection>

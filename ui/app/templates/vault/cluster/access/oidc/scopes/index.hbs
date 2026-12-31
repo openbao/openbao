@@ -1,7 +1,7 @@
 <Toolbar>
   <ToolbarActions>
     <ToolbarLink @route="vault.cluster.access.oidc.scopes.create" @type="add" data-test-oidc-scope-create>
-      Create scope
+      {{t "oidc.titles.createScope"}}
     </ToolbarLink>
   </ToolbarActions>
 </Toolbar>
@@ -34,7 +34,7 @@
                       @disabled={{eq model.canRead false}}
                       data-test-oidc-scope-menu-link="details"
                     >
-                      Details
+                      {{t "oidc.details"}}
                     </LinkTo>
                   </li>
                   <li>
@@ -44,7 +44,7 @@
                       @disabled={{eq model.canEdit false}}
                       data-test-oidc-scope-menu-link="edit"
                     >
-                      Edit
+                      {{t "oidc.edit"}}
                     </LinkTo>
                   </li>
                 </ul>
@@ -56,16 +56,17 @@
     </LinkedBlock>
   {{/each}}
 {{else}}
-  <EmptyState @title="No scopes yet" data-test-oidc-scope-empty-state>
+  <EmptyState @title={{t "oidc.noScopes"}} data-test-oidc-scope-empty-state>
     <div>
-      <p>Use scope to define identity information about the authenticated user.
+      <p>
+        {{t "oidc.empty.scopeMessage"}}
         <DocLink @path="/docs/concepts/oidc-provider#scopes">
-          Learn more.
+          {{t "common.learnMore"}}.
         </DocLink>
       </p>
       <div class="has-top-margin-m">
         <LinkTo @route="vault.cluster.access.oidc.scopes.create" data-test-oidc-scope-create-empty-state>
-          Create scope
+          {{t "oidc.titles.createScope"}}
         </LinkTo>
       </div>
     </div>

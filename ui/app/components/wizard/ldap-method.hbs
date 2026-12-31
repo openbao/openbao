@@ -1,6 +1,10 @@
-<WizardSection @headerText="LDAP" @headerIcon="user" @docText="Docs: LDAP Authentication" @docPath="/docs/auth/ldap.html">
+<WizardSection
+  @headerText={{t "auth.wizard.headers.ldap"}}
+  @headerIcon="user"
+  @docText={{t "engines.wizard.docs" name=(t "auth.wizard.docsName.ldap")}}
+  @docPath="/docs/auth/ldap.html"
+>
   <p>
-    The LDAP Auth Method allows authentication using an existing LDAP server and user/password credentials. This allows
-    OpenBao to be integrated into environments using LDAP without duplicating the user/pass configuration in multiple places.
+    {{t "auth.wizard.descriptions.ldap"}}
   </p>
 </WizardSection>

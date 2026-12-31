@@ -4,7 +4,7 @@
   </p.top>
   <p.levelLeft>
     <h1 class="title is-3" data-test-pki-page-title>
-      {{if @newRootModel.id "View issuer certificate" "Generate new root"}}
+      {{if @newRootModel.id (t "pki.titles.viewIssuerCertificate") (t "pki.titles.generateNewRoot")}}
     </h1>
   </p.levelLeft>
 </PageHeader>
@@ -18,7 +18,7 @@
         @models={{array (current-mount-path) @newRootModel.issuerId}}
         data-test-pki-issuer-cross-sign
       >
-        Cross-sign issuers
+        {{t "pki.actions.crossSignIssuers"}}
       </ToolbarLink>
       <ToolbarLink
         @route="issuers.issuer.sign"
@@ -26,7 +26,7 @@
         @models={{array (current-mount-path) @newRootModel.issuerId}}
         data-test-pki-issuer-sign-int
       >
-        Sign Intermediate
+        {{t "pki.actions.signIntermediate"}}
       </ToolbarLink>
       <BasicDropdown @class="popup-menu" @horizontalPosition="auto-right" @verticalPosition="below" as |D|>
         <D.Trigger
@@ -35,11 +35,11 @@
           @htmlTag="button"
           data-test-issuer-download
         >
-          Download
+          {{t "pki.actions.download"}}
           <Chevron @direction="down" @isButton={{true}} />
         </D.Trigger>
         <D.Content @defaultClass="popup-menu-content">
-          <nav class="box menu" aria-label="snapshots actions">
+          <nav class="box menu" aria-label={{t "pki.details.downloadActions"}}>
             <ul class="menu-list">
               <li class="action">
                 <DownloadButton
@@ -49,7 +49,7 @@
                   @fetchData={{fn this.fetchDataForDownload "pem"}}
                   data-test-issuer-download-type="pem"
                 >
-                  PEM format
+                  {{t "engines.pemFormat"}}
                 </DownloadButton>
               </li>
               <li class="action">
@@ -60,7 +60,7 @@
                   @fetchData={{fn this.fetchDataForDownload "der"}}
                   data-test-issuer-download-type="der"
                 >
-                  DER format
+                  {{t "pki.form.derFormat"}}
                 </DownloadButton>
               </li>
             </ul>
@@ -72,7 +72,7 @@
         @models={{array (current-mount-path) @newRootModel.issuerId}}
         data-test-pki-issuer-configure
       >
-        Configure
+        {{t "pki.actions.configure"}}
       </ToolbarLink>
     </ToolbarActions>
   </Toolbar>
@@ -80,22 +80,19 @@
 
 {{#if @newRootModel.id}}
   <div class="has-top-margin-m">
-    <AlertBanner @title="Next steps" @type="warning">
-      Your new root has been generated.
+    <AlertBanner @title={{t "common.nextSteps"}} @type="warning">
+      {{t "pki.alerts.newRootGenerated"}}
       {{#if @newRootModel.privateKey}}
-        Make sure to copy and save the
-        <strong>private_key</strong>
-        as it is only available once.
+        {{t "pki.alerts.newRootPrivateKey"}}
       {{/if}}
-      If you’re ready, you can begin cross-signing issuers now. If not, the option to cross-sign is available when you use
-      this certificate.
+      {{t "pki.alerts.newRootCrossSignHint"}}
       <br />
       <LinkTo
         class="is-marginless"
         @route="issuers.issuer.cross-sign"
         @models={{array (current-mount-path) @newRootModel.issuerId}}
       >
-        Cross-sign issuers
+        {{t "pki.actions.crossSignIssuers"}}
       </LinkTo>
     </AlertBanner>
   </div>
@@ -123,19 +120,19 @@
     <div class="field is-grouped is-fullwidth has-top-margin-l has-bottom-margin-s">
       <div class="control">
         <button type="button" class="button is-primary" {{on "click" @onComplete}} data-test-done>
-          Done
+          {{t "engines.done"}}
         </button>
       </div>
     </div>
   {{else}}
     {{!  USE OLD SETTINGS FORM INPUTS  }}
     <h2 class="title is-size-5 has-border-bottom-light page-header">
-      Root parameters
+      {{t "pki.form.rootParameters"}}
     </h2>
     <form {{on "submit" (perform this.save)}} data-test-pki-rotate-old-settings-form>
       {{#if @parsingErrors}}
         <AlertBanner
-          @title="Not all of the certificate values could be parsed and transferred to new root"
+          @title={{t "pki.alerts.notAllValuesParsed"}}
           @type="warning"
           @message={{@parsingErrors}}
           data-test-warning-banner
@@ -153,8 +150,8 @@
       <div class="box has-slim-padding is-shadowless">
         <ToggleButton
           data-test-details-toggle
-          @closedLabel="Old root settings"
-          @openLabel="Hide old root settings"
+          @closedLabel={{t "pki.form.oldRootSettings"}}
+          @openLabel={{t "pki.form.hideOldRootSettings"}}
           @isOpen={{this.showOldSettings}}
           @onClick={{fn (mut this.showOldSettings)}}
         />
@@ -167,10 +164,10 @@
       <div class="field is-grouped box is-fullwidth is-bottomless">
         <div class="control">
           <button type="submit" class="button is-primary" data-test-pki-rotate-root-save>
-            Done
+            {{t "engines.done"}}
           </button>
           <button {{on "click" @onCancel}} type="button" class="button has-left-margin-s" data-test-pki-rotate-root-cancel>
-            Cancel
+            {{t "common.cancel"}}
           </button>
         </div>
         {{#if this.invalidFormAlert}}

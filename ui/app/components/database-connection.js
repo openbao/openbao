@@ -12,12 +12,10 @@ import transitionToSafe from 'vault/utils/transition-to-safe';
 const LIST_ROOT_ROUTE = 'vault.cluster.secrets.backend.list-root';
 const SHOW_ROUTE = 'vault.cluster.secrets.backend.show';
 
-const getErrorMessage = (errors) => {
-  let errorMessage =
-    errors?.join('. ') || 'Something went wrong. Check the OpenBao logs for more information.';
+const getErrorMessage = (errors, intl) => {
+  let errorMessage = errors?.join('. ') || intl.t('engines.databaseUi.genericError');
   if (errorMessage.indexOf('failed to verify') >= 0) {
-    errorMessage =
-      'There was a verification error for this connection. Check the OpenBao logs for more information.';
+    errorMessage = intl.t('engines.databaseUi.verifyError');
   }
   return errorMessage;
 };
@@ -26,6 +24,7 @@ export default class DatabaseConnectionEdit extends Component {
   @service store;
   @service router;
   @service flashMessages;
+  @service intl;
 
   @tracked
   showPasswordField = false; // used for edit mode
@@ -69,7 +68,7 @@ export default class DatabaseConnectionEdit extends Component {
         this.showSaveModal = true;
       })
       .catch((e) => {
-        const errorMessage = getErrorMessage(e.errors);
+        const errorMessage = getErrorMessage(e.errors, this.intl);
         this.flashMessages.danger(errorMessage);
       });
   }
@@ -87,11 +86,13 @@ export default class DatabaseConnectionEdit extends Component {
     const { backend, name } = this.args.model;
     this.rotateCredentials(backend, name)
       .then(() => {
-        this.flashMessages.success(`Successfully rotated root credentials for connection "${name}"`);
+        this.flashMessages.success(this.intl.t('engines.databaseUi.rootCredentialsRotated', { name }));
         this.transitionToRoute(SHOW_ROUTE, name);
       })
       .catch((e) => {
-        this.flashMessages.danger(`Error rotating root credentials: ${e.errors}`);
+        this.flashMessages.danger(
+          this.intl.t('engines.databaseUi.rootCredentialsRotateError', { error: e.errors })
+        );
         this.transitionToRoute(SHOW_ROUTE, name);
       });
   }
@@ -107,7 +108,7 @@ export default class DatabaseConnectionEdit extends Component {
         this.transitionToRoute(SHOW_ROUTE, secretId);
       })
       .catch((e) => {
-        const errorMessage = getErrorMessage(e.errors);
+        const errorMessage = getErrorMessage(e.errors, this.intl);
         this.flashMessages.danger(errorMessage);
       });
   }
@@ -130,10 +131,10 @@ export default class DatabaseConnectionEdit extends Component {
       .resetConnection(backend, name)
       .then(() => {
         // TODO: Why isn't the confirmAction closing?
-        this.flashMessages.success('Successfully reset connection');
+        this.flashMessages.success(this.intl.t('engines.databaseUi.connectionResetSuccess'));
       })
       .catch((e) => {
-        const errorMessage = getErrorMessage(e.errors);
+        const errorMessage = getErrorMessage(e.errors, this.intl);
         this.flashMessages.danger(errorMessage);
       });
   }
@@ -144,10 +145,10 @@ export default class DatabaseConnectionEdit extends Component {
     this.rotateCredentials(backend, name)
       .then(() => {
         // TODO: Why isn't the confirmAction closing?
-        this.flashMessages.success('Successfully rotated credentials');
+        this.flashMessages.success(this.intl.t('engines.databaseUi.credentialsRotatedSuccess'));
       })
       .catch((e) => {
-        const errorMessage = getErrorMessage(e.errors);
+        const errorMessage = getErrorMessage(e.errors, this.intl);
         this.flashMessages.danger(errorMessage);
       });
   }

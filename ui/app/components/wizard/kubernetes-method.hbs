@@ -1,11 +1,10 @@
 <WizardSection
   @headerText="Kubernetes"
   @headerIcon="kubernetes-color"
-  @docText="Docs: Kubernetes Authentication"
+  @docText={{t "engines.wizard.docs" name=(t "auth.wizard.docsName.kubernetes")}}
   @docPath="/docs/auth/kubernetes.html"
 >
   <p>
-    The Kubernetes Auth Method can be used to authenticate with OpenBao using a Kubernetes Service Account Token. This method
-    of authentication makes it easy to introduce an OpenBao token into a Kubernetes Pod.
+    {{t "engines.wizard.kubernetesMethod"}}
   </p>
 </WizardSection>

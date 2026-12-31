@@ -1,8 +1,8 @@
 <div ...attributes>
   <FormFieldLabel
     for="name"
-    @label="Name"
-    @subText="The name for this enforcement. Giving it a name means that you can refer to it again later. This name will not be editable later."
+    @label={{t "common.name"}}
+    @subText={{t "mfa.enforcement.nameSubText"}}
     data-test-mlef-label="name"
   />
   <input
@@ -22,14 +22,14 @@
     <div class="field">
       <FormFieldLabel
         for="methods"
-        @label="MFA methods"
-        @subText="The MFA method(s) that this enforcement will apply to."
+        @label={{t "mfa.methods"}}
+        @subText={{t "mfa.enforcement.methodsSubText"}}
         data-test-mlef-label="methods"
       />
       {{! component only computes inputValue on init -- ensure Ember Data hasMany promise has resolved }}
       {{#if @model.mfa_methods.isFulfilled}}
         <SearchSelect
-          @placeholder="Type to search for existing MFA methods"
+          @placeholder={{t "mfa.enforcement.methodsSearchPlaceholder"}}
           @inputValue={{this.mfaMethodIds}}
           @shouldRenderName={{true}}
           @disallowNewItems={{true}}
@@ -47,13 +47,13 @@
   <div>
     <FormFieldLabel
       for="targets"
-      @label="Targets"
-      @subText="The list of authentication types, authentication mounts, groups, and/or entities that will require this MFA configuration."
+      @label={{t "mfa.enforcement.targetsLabel"}}
+      @subText={{t "mfa.enforcement.targetsSubText"}}
       data-test-mlef-label="targets"
     />
     {{#each this.targets as |target|}}
-      <div class="is-flex-center has-border-top-light" data-test-mlef-target={{target.label}}>
-        <InfoTableRow @label={{target.label}} class="is-flex-1 has-no-shadow">
+      <div class="is-flex-center has-border-top-light" data-test-mlef-target={{t target.labelKey}}>
+        <InfoTableRow @label={{t target.labelKey}} class="is-flex-1 has-no-shadow">
           {{#if target.value.id}}
             {{target.value.name}}
             <span class="tag has-left-margin-s">{{target.value.id}}</span>
@@ -64,7 +64,8 @@
         <button
           type="button"
           class="button"
-          data-test-mlef-remove-target={{target.label}}
+          aria-label={{t "mfa.enforcement.removeTarget" label=(t target.labelKey)}}
+          data-test-mlef-remove-target={{t target.labelKey}}
           {{on "click" (fn this.removeTarget target)}}
         >
           <Icon @name="trash" />
@@ -103,7 +104,7 @@
           />
         {{else}}
           <SearchSelect
-            @placeholder="Search for an existing target"
+            @placeholder={{t "mfa.enforcement.targetSearchPlaceholder"}}
             @options={{this.searchSelect.options}}
             @parentManageSelected={{this.searchSelect.selected}}
             @shouldRenderName={{true}}
@@ -120,7 +121,7 @@
         data-test-mlef-add-target
         {{on "click" this.addTarget}}
       >
-        Add
+        {{t "common.add"}}
       </button>
     </div>
     {{#if this.errors.targets.errors}}
@@ -137,7 +138,7 @@
         data-test-mlef-save
         {{on "click" (perform this.save)}}
       >
-        {{if @model.isNew "Create" "Update"}}
+        {{if @model.isNew (t "common.create") (t "common.update")}}
       </button>
       <button
         type="button"
@@ -146,7 +147,7 @@
         data-test-mlef-cancel
         {{on "click" this.cancel}}
       >
-        Cancel
+        {{t "common.cancel"}}
       </button>
     </div>
   {{/unless}}

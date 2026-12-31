@@ -30,6 +30,7 @@ export default Component.extend({
   model: null,
   itemType: null,
   flashMessages: service(),
+  intl: service(),
   router: service(),
   modelValidations: null,
   isFormInvalid: false,
@@ -51,7 +52,12 @@ export default Component.extend({
       // transitionToSafe resolves on the redirect abort, before the list
       // route's model loads; the flash message needs no model data
       transitionToSafe(this.router, 'vault.cluster.access.method.item.list');
-      this.flashMessages.success(`Successfully saved ${this.itemType} ${this.model.id}.`);
+      this.flashMessages.success(
+        this.intl.t('access.authMethods.item.saved', {
+          itemType: this.itemType,
+          id: this.model.id,
+        })
+      );
     })
   ),
   init() {
@@ -89,7 +95,12 @@ export default Component.extend({
       this.model.destroyRecord().then(() => {
         // same as saveModel: the flash message needs no list-route model data
         transitionToSafe(this.router, 'vault.cluster.access.method.item.list');
-        this.flashMessages.success(`Successfully deleted ${this.itemType} ${this.model.id}.`);
+        this.flashMessages.success(
+          this.intl.t('access.authMethods.item.deleteSuccess', {
+            itemType: this.itemType,
+            id: this.model.id,
+          })
+        );
       });
     },
   },

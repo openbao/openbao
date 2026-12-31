@@ -2,15 +2,16 @@
   <PageHeader as |p|>
     <p.levelLeft>
       <h1 class="title is-3 has-text-grey">
-        404 Not Found
+        404
+        {{t "common.notFound"}}
       </h1>
     </p.levelLeft>
   </PageHeader>
   <div class="box is-sideless has-background-white-bis has-text-grey has-text-centered">
-    <p>Sorry, we were unable to find any content at <code>{{or this.model.path this.path}}</code>.</p>
+    <p>{{t "common.notFoundMessage" path=(or this.model.path this.path)}}</p>
     <p>
-      Double check the url or
-      <ExternalLink @href="/" @sameTab={{true}}>go back home</ExternalLink>.
+      {{t "common.doubleCheckUrl"}}
+      <ExternalLink @href="/" @sameTab={{true}}>{{t "common.goBackHome"}}</ExternalLink>.
     </p>
   </div>
 </div>

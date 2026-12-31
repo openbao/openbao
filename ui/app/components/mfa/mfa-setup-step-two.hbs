@@ -1,14 +1,13 @@
 <div ...attributes>
   <p>
-    TOTP Multi-factor authentication (MFA) can be enabled here if it is required by your administrator. This will ensure that
-    you are not prevented from logging into OpenBao in the future, once MFA is fully enforced.
+    {{t "mfa.setup.description"}}
   </p>
   <div class="field has-top-margin-l">
     <MessageError @errorMessage={{this.error}} class="has-top-margin-s" />
     {{#if @warning}}
       <AlertBanner
         @type="info"
-        @title="MFA enabled"
+        @title={{t "mfa.setup.enabledTitle"}}
         @message={{@warning}}
         class="has-top-margin-l"
         data-test-mfa-enabled-warning
@@ -30,9 +29,9 @@
         <div class="info-table-row has-no-shadow">
           <div class="column info-table-row-edit"><Icon @name="alert-triangle-fill" class="has-text-highlight" /></div>
           <p class="is-size-8">
-            After you leave this page, this QR code will be removed and
-            <strong>cannot</strong>
-            be regenerated.
+            {{t "mfa.setup.qrWarningBefore"}}
+            <strong>{{t "mfa.setup.qrWarningCannot"}}</strong>
+            {{t "mfa.setup.qrWarningAfter"}}
           </p>
         </div>
       </div>
@@ -45,10 +44,10 @@
         {{on "click" this.restartSetup}}
         data-test-restart
       >
-        Restart setup
+        {{t "mfa.setup.restart"}}
       </button>
       <button id="cancel" type="button" {{on "click" this.redirectPreviousPage}} class="button is-primary" data-test-done>
-        Done
+        {{t "mfa.setup.done"}}
       </button>
     </div>
   </div>

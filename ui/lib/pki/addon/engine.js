@@ -23,6 +23,7 @@ export default class PkiEngine extends Engine {
       'namespace',
       'path-help',
       'host-router',
+      'intl',
       'secret-mount-path',
       'store',
       'version',

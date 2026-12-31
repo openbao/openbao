@@ -4,24 +4,27 @@
  */
 
 import { attr } from '@ember-data/model';
+import { inject as service } from '@ember/service';
 import { computed } from '@ember/object';
 import AuthConfig from '../../auth-config';
 import fieldToAttrs from 'vault/utils/field-to-attrs';
+import { translateModelFieldGroups } from 'vault/utils/translate-model-fields';
 
 export default AuthConfig.extend({
+  intl: service(),
   secretKey: attr('string'),
   accessKey: attr('string'),
   endpoint: attr('string', {
-    label: 'EC2 Endpoint',
+    labelKey: 'access.authConfig.ec2Endpoint',
   }),
   iamEndpoint: attr('string', {
-    label: 'IAM Endpoint',
+    labelKey: 'access.authConfig.iamEndpoint',
   }),
   stsEndpoint: attr('string', {
-    label: 'STS Endpoint',
+    labelKey: 'access.authConfig.stsEndpoint',
   }),
   iamServerIdHeaderValue: attr('string', {
-    label: 'IAM Server ID Header Value',
+    labelKey: 'access.authConfig.iamServerIdHeaderValue',
   }),
 
   fieldGroups: computed(function () {
@@ -30,6 +33,6 @@ export default AuthConfig.extend({
       { 'AWS Options': ['endpoint', 'iamEndpoint', 'stsEndpoint', 'iamServerIdHeaderValue'] },
     ];
 
-    return fieldToAttrs(this, groups);
+    return translateModelFieldGroups(fieldToAttrs(this, groups), this.intl);
   }),
 });

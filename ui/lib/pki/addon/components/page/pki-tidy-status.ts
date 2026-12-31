@@ -16,6 +16,7 @@ import type FlashMessageService from 'vault/services/flash-messages';
 import type VersionService from 'vault/services/version';
 import type PkiTidyModel from 'vault/models/pki/tidy';
 import type RouterService from '@ember/routing/router-service';
+import type IntlService from 'ember-intl/services/intl';
 
 interface Args {
   autoTidyConfig: PkiTidyModel;
@@ -48,6 +49,7 @@ export default class PkiTidyStatusComponent extends Component<Args> {
   @service declare readonly flashMessages: FlashMessageService;
   @service declare readonly version: VersionService;
   @service declare readonly 'host-router': RouterService;
+  @service declare readonly intl: IntlService;
 
   @tracked tidyOptionsModal = false;
   @tracked confirmCancelTidy = false;
@@ -87,46 +89,45 @@ export default class PkiTidyStatusComponent extends Component<Args> {
       case 'Inactive':
         return {
           color: 'highlight',
-          title: 'Tidy is inactive',
+          title: this.intl.t('pki.tidy.statusInactive'),
           message: this.args.tidyStatus?.message,
         };
       case 'Running':
         return {
           color: 'highlight',
-          title: 'Tidy in progress',
+          title: this.intl.t('pki.tidy.statusRunning'),
           message: this.args.tidyStatus?.message,
           shouldShowCancelTidy: true,
         };
       case 'Finished':
         return {
           color: 'success',
-          title: 'Tidy operation finished',
+          title: this.intl.t('pki.tidy.statusFinished'),
           message: this.args.tidyStatus?.message,
         };
       case 'Error':
         return {
           color: 'warning',
-          title: 'Tidy operation failed',
+          title: this.intl.t('pki.tidy.statusFailed'),
           message: this.args.tidyStatus?.error,
         };
       case 'Cancelling':
         return {
           color: 'warning',
-          title: 'Tidy operation cancelling',
+          title: this.intl.t('pki.tidy.statusCancelling'),
           icon: 'loading',
         };
       case 'Cancelled':
         return {
           color: 'warning',
-          title: 'Tidy operation cancelled',
-          message:
-            'Your tidy operation has been cancelled. If this was a mistake configure and run another tidy operation.',
+          title: this.intl.t('pki.tidy.statusCancelled'),
+          message: this.intl.t('pki.tidy.statusCancelledMessage'),
         };
       default:
         return {
           color: 'warning',
-          title: 'Tidy status not found',
-          message: "The system reported no tidy status. It's recommended to perform a new tidy operation.",
+          title: this.intl.t('pki.tidy.statusNotFound'),
+          message: this.intl.t('pki.tidy.statusNotFoundMessage'),
         };
     }
   }

@@ -84,7 +84,7 @@
   {{! wait until user has selected 'create a new item' before rendering modal}}
   {{#if this.nameInput}}
     <Modal
-      @title="Create new {{singularize @id}}"
+      @title={{t "common.createNewItem" item=(singularize @id)}}
       @onClose={{action (mut this.showModal) false}}
       @isActive={{this.showModal}}
       @type="info"

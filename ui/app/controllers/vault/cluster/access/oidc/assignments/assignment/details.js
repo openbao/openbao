@@ -11,12 +11,13 @@ import transitionToSafe from 'vault/utils/transition-to-safe';
 export default class OidcAssignmentDetailsController extends Controller {
   @service router;
   @service flashMessages;
+  @service intl;
 
   @action
   async delete() {
     try {
       await this.model.destroyRecord();
-      this.flashMessages.success('Assignment deleted successfully');
+      this.flashMessages.success(this.intl.t('oidc.assignmentDeleted'));
       transitionToSafe(this.router, 'vault.cluster.access.oidc.assignments');
     } catch (error) {
       this.model.rollbackAttributes();

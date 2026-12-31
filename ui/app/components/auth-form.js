@@ -48,6 +48,7 @@ export default Component.extend(DEFAULTS, {
   flashMessages: service(),
   store: service(),
   csp: service('csp-event'),
+  intl: service(),
 
   //  passed in via a query param
   selectedAuth: null,
@@ -57,7 +58,27 @@ export default Component.extend(DEFAULTS, {
   wrappedToken: null,
   // internal
   oldNamespace: null,
-  authMethods: BACKENDS,
+  authMethods: computed('intl.locale', function () {
+    const displayKeys = {
+      token: 'auth.backends.typeToken',
+      userpass: 'auth.backends.typeUsername',
+    };
+    const descriptionKeys = {
+      token: 'auth.backends.descriptionToken',
+      userpass: 'auth.backends.descriptionUserpass',
+      ldap: 'auth.backends.descriptionLdap',
+      jwt: 'auth.backends.descriptionJwt',
+      oidc: 'auth.backends.descriptionJwt',
+      radius: 'auth.backends.descriptionRadius',
+    };
+    return BACKENDS.map((backend) => ({
+      ...backend,
+      typeDisplay: displayKeys[backend.type] ? this.intl.t(displayKeys[backend.type]) : backend.typeDisplay,
+      description: descriptionKeys[backend.type]
+        ? this.intl.t(descriptionKeys[backend.type])
+        : backend.description,
+    }));
+  }),
 
   // number answer for okta number challenge if applicable
   oktaNumberChallengeAnswer: null,
@@ -167,8 +188,6 @@ export default Component.extend(DEFAULTS, {
     return this.csp.connectionViolations[0];
   }),
 
-  cspErrorText: `This is a standby OpenBao node but can't communicate with the active node via request forwarding. Sign in at the active node to use the OpenBao UI.`,
-
   allSupportedMethods: computed('methodsToShow', 'hasMethodsWithPath', function () {
     const hasMethodsWithPath = this.hasMethodsWithPath;
     const methodsToShow = this.methodsToShow;
@@ -196,7 +215,7 @@ export default Component.extend(DEFAULTS, {
         this.set('token', response.auth.client_token);
         this.send('doSubmit');
       } catch (e) {
-        this.set('error', `Token unwrap failed: ${e.errors[0]}`);
+        this.set('error', this.intl.t('auth.tokenUnwrapFailed', { error: e.errors[0] }));
       }
     })
   ),
@@ -228,7 +247,7 @@ export default Component.extend(DEFAULTS, {
           }
         });
       } catch (e) {
-        this.set('error', `There was an error fetching Auth Methods: ${e.errors[0]}`);
+        this.set('error', this.intl.t('auth.fetchMethodsError', { error: e.errors[0] }));
       }
     })
   ),
@@ -253,7 +272,10 @@ export default Component.extend(DEFAULTS, {
       } catch (e) {
         this.set('isLoading', false);
         if (!this.auth.mfaError) {
-          this.set('error', `Authentication failed: ${this.auth.handleError(e)}`);
+          this.set(
+            'error',
+            this.intl.t('auth.authenticationFailed', { error: String(this.auth.handleError(e)) })
+          );
         }
       }
     })

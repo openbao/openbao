@@ -5,7 +5,7 @@
       class={{concat "popup-menu-trigger button is-ghost" (if d.isOpen " is-active")}}
       data-test-popup-menu-trigger
     >
-      <Icon @name="more-horizontal" class="has-text-black auto-width" aria-label="More options" />
+      <Icon @name="more-horizontal" class="has-text-black auto-width" aria-label={{t "common.moreOptions"}} />
     </d.Trigger>
     <d.Content @defaultClass={{concat "popup-menu-content " @contentClass}}>
       <div class="box">

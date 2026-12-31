@@ -4,6 +4,7 @@
  */
 
 import Model, { attr } from '@ember-data/model';
+import { inject as service } from '@ember/service';
 import { alias } from '@ember/object/computed';
 import { set, get, computed } from '@ember/object';
 import clamp from 'vault/utils/clamp';
@@ -12,59 +13,60 @@ import lazyCapabilities, { apiPath } from 'vault/macros/lazy-capabilities';
 const ACTION_VALUES = {
   encrypt: {
     isSupported: 'supportsEncryption',
-    description: 'Looks up wrapping properties for the given token',
+    descriptionKey: 'engines.transitUi.actionDescriptions.encrypt',
     glyph: 'lock-fill',
   },
   decrypt: {
     isSupported: 'supportsDecryption',
-    description: 'Decrypts the provided ciphertext using this key',
+    descriptionKey: 'engines.transitUi.actionDescriptions.decrypt',
     glyph: 'mail-open',
   },
   datakey: {
     isSupported: 'supportsEncryption',
-    description: 'Generates a new key and value encrypted with this key',
+    descriptionKey: 'engines.transitUi.actionDescriptions.datakey',
     glyph: 'key',
   },
   rewrap: {
     isSupported: 'supportsEncryption',
-    description: 'Rewraps the ciphertext using the latest version of the named key',
+    descriptionKey: 'engines.transitUi.actionDescriptions.rewrap',
     glyph: 'reload',
   },
   sign: {
     isSupported: 'supportsSigning',
-    description: 'Get the cryptographic signature of the given data',
+    descriptionKey: 'engines.transitUi.actionDescriptions.sign',
     glyph: 'pencil-tool',
   },
   hmac: {
     isSupported: true,
-    description: 'Generate a data digest using a hash algorithm',
+    descriptionKey: 'engines.transitUi.actionDescriptions.hmac',
     glyph: 'shuffle',
   },
   verify: {
     isSupported: true,
-    description: 'Validate the provided signature for the given data',
+    descriptionKey: 'engines.transitUi.actionDescriptions.verify',
     glyph: 'check-circle',
   },
   export: {
     isSupported: 'exportable',
-    description: 'Get the named key',
+    descriptionKey: 'engines.transitUi.actionDescriptions.export',
     glyph: 'external-link',
   },
 };
 
 export default Model.extend({
+  intl: service(),
   type: attr('string', {
     defaultValue: 'aes256-gcm96',
   }),
   name: attr('string', {
-    label: 'Name',
+    labelKey: 'common.name',
     readOnly: true,
   }),
   autoRotatePeriod: attr({
     defaultValue: '0',
-    defaultShown: 'Key is not automatically rotated',
+    defaultShownKey: 'engines.transitUi.notAutomaticallyRotated',
     editType: 'ttl',
-    label: 'Auto-rotation period',
+    labelKey: 'engines.transitUi.autoRotationPeriod',
   }),
   deletionAllowed: attr('boolean'),
   derived: attr('boolean'),
@@ -106,8 +108,8 @@ export default Model.extend({
         return typeof isSupported === 'boolean' || get(this, isSupported);
       })
       .map((name) => {
-        const { description, glyph } = ACTION_VALUES[name];
-        return { name, description, glyph };
+        const { descriptionKey, glyph } = ACTION_VALUES[name];
+        return { name, description: this.intl.t(descriptionKey), glyph };
       });
   }),
 

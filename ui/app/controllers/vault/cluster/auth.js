@@ -16,6 +16,7 @@ export default Controller.extend({
   namespaceService: service('namespace'),
   auth: service(),
   router: service(),
+  intl: service(),
   queryParams: [{ authMethod: 'with', oidcProvider: 'o' }],
   namespaceQueryParam: alias('clusterController.namespaceQueryParam'),
   wrappedToken: alias('vaultController.wrappedToken'),
@@ -44,9 +45,7 @@ export default Controller.extend({
     // route's model loads; the root-token warning needs no model data
     transition.then(() => {
       if (isRoot) {
-        this.flashMessages.warning(
-          'You have logged in with a root token. As a security precaution, this root token will not be stored by your browser and you will need to re-authenticate after the window is closed or refreshed.'
-        );
+        this.flashMessages.warning(this.intl.t('auth.rootTokenWarning'));
       }
     });
   },

@@ -64,6 +64,7 @@ export default Controller.extend({
   }),
 
   flashMessages: service(),
+  intl: service(),
   queryParams: ['page', 'pageFilter', 'tab'],
   page: 1,
   pageFilter: null,
@@ -166,7 +167,7 @@ export default Controller.extend({
       item
         .destroyRecord()
         .then(() => {
-          this.flashMessages.success(`${name} was successfully deleted.`);
+          this.flashMessages.success(this.intl.t('secrets.itemDeleted', { name }));
           if (type === 'secret') {
             this.navToNearestAncestor.perform(name);
           } else {

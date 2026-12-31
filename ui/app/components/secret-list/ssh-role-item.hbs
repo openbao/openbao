@@ -20,11 +20,15 @@
       >
         <Icon @name="user" class="has-text-grey-light is-pulled-left" />
         <div class="role-item-details">
-          <span class="is-underline">{{if (eq @item.id " ") "(self)" (or @item.keyWithoutParent @item.id)}}</span>
+          <span class="is-underline">{{if
+              (eq @item.id " ")
+              (t "engines.sshUi.self")
+              (or @item.keyWithoutParent @item.id)
+            }}</span>
           <br />
           <span class="tag has-text-grey-dark">{{@item.keyType}}</span>
           {{#if @item.zeroAddress}}
-            <span class="has-text-grey is-size-7">Zero-Address</span>
+            <span class="has-text-grey is-size-7">{{t "engines.sshUi.zeroAddress"}}</span>
           {{/if}}
         </div>
       </LinkTo>
@@ -39,7 +43,7 @@
                   {{#if @item.generatePath.isPending}}
                     <li class="action">
                       <button disabled type="button" class="link button is-loading is-transparent">
-                        loading
+                        {{t "common.loadingLower"}}
                       </button>
                     </li>
                   {{else if @item.canGenerate}}
@@ -49,7 +53,7 @@
                         @model={{@item.id}}
                         data-test-role-ssh-link="generate"
                       >
-                        Generate Credentials
+                        {{t "engines.generateCredentialsTitle"}}
                       </LinkTo>
                     </li>
                   {{/if}}
@@ -57,7 +61,7 @@
                   {{#if @item.signPath.isPending}}
                     <li class="action">
                       <button disabled type="button" class="link button is-loading is-transparent">
-                        loading
+                        {{t "common.loadingLower"}}
                       </button>
                     </li>
                   {{else if @item.canGenerate}}
@@ -67,7 +71,7 @@
                         @model={{@item.id}}
                         data-test-role-ssh-link="generate"
                       >
-                        Sign Keys
+                        {{t "engines.signKeys"}}
                       </LinkTo>
                     </li>
                   {{/if}}
@@ -81,7 +85,7 @@
                         class="link button is-transparent {{if (get this (concat 'loading-' @item.id)) 'is-loading'}} "
                         {{on "click" @toggleZeroAddress}}
                       >
-                        Disable Zero Address
+                        {{t "engines.disableZeroAddress"}}
                       </button>
                     </li>
                   {{else}}
@@ -92,7 +96,7 @@
                         class="link button is-transparent {{if (get this (concat 'loading-' @item.id)) 'is-loading'}}"
                         {{on "click" @toggleZeroAddress}}
                       >
-                        Enable Zero Address
+                        {{t "engines.enableZeroAddress"}}
                       </button>
                     </li>
                   {{/if}}
@@ -100,26 +104,26 @@
                 {{#if @item.updatePath.isPending}}
                   <li class="action">
                     <button disabled type="button" class="link button is-loading is-transparent">
-                      loading
+                      {{t "common.loadingLower"}}
                     </button>
                   </li>
                   <li class="action">
                     <button disabled type="button" class="link button is-loading is-transparent">
-                      loading
+                      {{t "common.loadingLower"}}
                     </button>
                   </li>
                 {{else}}
                   {{#if @item.canRead}}
                     <li class="action">
                       <LinkTo @route="vault.cluster.secrets.backend.show" @model={{@item.id}} data-test-role-ssh-link="show">
-                        Details
+                        {{t "common.details"}}
                       </LinkTo>
                     </li>
                   {{/if}}
                   {{#if @item.canEdit}}
                     <li class="action">
                       <LinkTo @route="vault.cluster.secrets.backend.edit" @model={{@item.id}} data-test-role-ssh-link="edit">
-                        Edit
+                        {{t "common.edit"}}
                       </LinkTo>
                     </li>
                   {{/if}}

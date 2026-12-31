@@ -1,7 +1,7 @@
 <PageHeader as |p|>
   <p.levelLeft>
     <h1 class="title is-3">
-      {{capitalize (pluralize this.identityType)}}
+      {{t (concat "identity.types." this.identityType ".plural")}}
     </h1>
   </p.levelLeft>
 </PageHeader>
@@ -9,10 +9,10 @@
   <nav class="tabs">
     <ul>
       <LinkTo @route="vault.cluster.access.identity.index" @model={{pluralize this.identityType}}>
-        {{capitalize (pluralize this.identityType)}}
+        {{t (concat "identity.types." this.identityType ".plural")}}
       </LinkTo>
       <LinkTo @route="vault.cluster.access.identity.aliases.index" @model={{pluralize this.identityType}}>
-        Aliases
+        {{t "identity.tabs.aliases"}}
       </LinkTo>
     </ul>
   </nav>
@@ -30,8 +30,8 @@
         @model={{pluralize this.identityType}}
         data-test-entity-merge-link={{true}}
       >
-        Merge
-        {{pluralize this.identityType}}
+        {{t "identity.merge"}}
+        {{t (concat "identity.types." this.identityType ".pluralLower")}}
       </ToolbarLink>
     {{/if}}
     <ToolbarLink
@@ -40,8 +40,7 @@
       @type="add"
       data-test-entity-create-link={{true}}
     >
-      Create
-      {{this.identityType}}
+      {{t "identity.createTitle" type=(t (concat "identity.types." this.identityType ".accusative"))}}
     </ToolbarLink>
   </ToolbarActions>
 </Toolbar>

@@ -16,7 +16,15 @@ export default class App extends Application {
   engines = {
     'open-api-explorer': {
       dependencies: {
-        services: ['auth', 'flash-messages', 'namespace', { 'host-router': 'router' }, 'version'],
+        services: [
+          'auth',
+          'flash-messages',
+          'intl',
+          'language',
+          'namespace',
+          { 'host-router': 'router' },
+          'version',
+        ],
       },
     },
     kmip: {
@@ -39,7 +47,7 @@ export default class App extends Application {
     },
     kubernetes: {
       dependencies: {
-        services: [{ 'host-router': 'router' }, 'store', 'secret-mount-path', 'flash-messages'],
+        services: [{ 'host-router': 'router' }, 'store', 'secret-mount-path', 'flash-messages', 'intl'],
         externalRoutes: {
           secrets: 'vault.cluster.secrets.backends',
         },
@@ -51,6 +59,7 @@ export default class App extends Application {
           'auth',
           'download',
           'flash-messages',
+          'intl',
           'namespace',
           'path-help',
           { 'host-router': 'router' },

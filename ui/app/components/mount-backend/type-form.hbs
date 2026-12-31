@@ -1,11 +1,11 @@
 {{#each (array "generic" "infra") as |category|}}
   <h3 class="title box-radio-header">
-    {{capitalize category}}
+    {{t (concat "access.mount.categories." category)}}
   </h3>
   <div class="box-radio-container">
     {{#each (filter-by "category" category this.mountTypes) as |type|}}
       <BoxRadio
-        @displayName={{type.displayName}}
+        @displayName={{if type.displayNameKey (t type.displayNameKey) type.displayName}}
         @type={{type.type}}
         @glyph={{or type.glyph type.type}}
         @groupValue={{this.selection}}
@@ -23,6 +23,6 @@
     {{on "click" (fn @setMountType this.selection)}}
     disabled={{not this.selection}}
   >
-    Next
+    {{t "common.next"}}
   </button>
 </div>

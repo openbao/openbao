@@ -24,5 +24,11 @@
     </div>
   </LinkedBlock>
 {{else}}
-  <EmptyState @title="No {{@model.identityType}} aliases for {{@model.name}} yet" />
+  <EmptyState
+    @title={{t
+      "identity.empty.itemAliases"
+      type=(t (concat "identity.types." @model.identityType ".genitive"))
+      name=@model.name
+    }}
+  />
 {{/each}}

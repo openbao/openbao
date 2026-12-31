@@ -10,69 +10,69 @@ import { capitalize } from '@ember/string';
 const TABS_FOR_SETTINGS = {
   aws: [
     {
-      label: 'Client',
+      labelKey: 'access.authMethods.tabs.client',
       routeParams: ['vault.cluster.settings.auth.configure.section', 'client'],
     },
     {
-      label: 'Identity Allow List Tidy',
+      labelKey: 'access.authMethods.tabs.identityAllowListTidy',
       routeParams: ['vault.cluster.settings.auth.configure.section', 'identity-accesslist'],
     },
     {
-      label: 'Role Tag Deny List Tidy',
+      labelKey: 'access.authMethods.tabs.roleTagDenyListTidy',
       routeParams: ['vault.cluster.settings.auth.configure.section', 'roletag-denylist'],
     },
   ],
   azure: [
     {
-      label: 'Configuration',
+      labelKey: 'access.authMethods.tabs.configuration',
       routeParams: ['vault.cluster.settings.auth.configure.section', 'configuration'],
     },
   ],
   github: [
     {
-      label: 'Configuration',
+      labelKey: 'access.authMethods.tabs.configuration',
       routeParams: ['vault.cluster.settings.auth.configure.section', 'configuration'],
     },
   ],
   gcp: [
     {
-      label: 'Configuration',
+      labelKey: 'access.authMethods.tabs.configuration',
       routeParams: ['vault.cluster.settings.auth.configure.section', 'configuration'],
     },
   ],
   jwt: [
     {
-      label: 'Configuration',
+      labelKey: 'access.authMethods.tabs.configuration',
       routeParams: ['vault.cluster.settings.auth.configure.section', 'configuration'],
     },
   ],
   oidc: [
     {
-      label: 'Configuration',
+      labelKey: 'access.authMethods.tabs.configuration',
       routeParams: ['vault.cluster.settings.auth.configure.section', 'configuration'],
     },
   ],
   kubernetes: [
     {
-      label: 'Configuration',
+      labelKey: 'access.authMethods.tabs.configuration',
       routeParams: ['vault.cluster.settings.auth.configure.section', 'configuration'],
     },
   ],
   ldap: [
     {
-      label: 'Configuration',
+      labelKey: 'access.authMethods.tabs.configuration',
       routeParams: ['vault.cluster.settings.auth.configure.section', 'configuration'],
     },
   ],
   okta: [
     {
-      label: 'Configuration',
+      labelKey: 'access.authMethods.tabs.configuration',
       routeParams: ['vault.cluster.settings.auth.configure.section', 'configuration'],
     },
   ],
   radius: [
     {
-      label: 'Configuration',
+      labelKey: 'access.authMethods.tabs.configuration',
       routeParams: ['vault.cluster.settings.auth.configure.section', 'configuration'],
     },
   ],
@@ -85,7 +85,7 @@ export function tabsForAuthSection([model, sectionType = 'authSettings', paths])
   if (sectionType === 'authSettings') {
     tabs = (TABS_FOR_SETTINGS[model.type] || []).slice();
     tabs.push({
-      label: 'Method Options',
+      labelKey: 'access.authMethods.tabs.methodOptions',
       routeParams: ['vault.cluster.settings.auth.configure.section', 'options'],
     });
     return tabs;
@@ -99,6 +99,7 @@ export function tabsForAuthSection([model, sectionType = 'authSettings', paths])
     // but are leaving it just in case OpenAPI ever returns an empty thing
     tabs = paths.compact().map((path) => {
       return {
+        // Item names come from the backend schema and are intentionally kept as-is.
         label: capitalize(pluralize(path.itemName)),
         routeParams: ['vault.cluster.access.method.item.list', path.itemType],
       };
@@ -107,7 +108,7 @@ export function tabsForAuthSection([model, sectionType = 'authSettings', paths])
     tabs = (TABS_FOR_SHOW[model.type] || []).slice();
   }
   tabs.push({
-    label: 'Configuration',
+    labelKey: 'access.authMethods.tabs.configuration',
     routeParams: ['vault.cluster.access.method.section', 'configuration'],
   });
 

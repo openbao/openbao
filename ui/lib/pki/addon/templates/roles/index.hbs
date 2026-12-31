@@ -13,7 +13,7 @@
   <Toolbar>
     <ToolbarActions>
       <ToolbarLink @type="add" @route="roles.create" data-test-pki-role-create-link @model={{(current-mount-path)}}>
-        Create role
+        {{t "pki.createRole"}}
       </ToolbarLink>
     </ToolbarActions>
   </Toolbar>
@@ -37,12 +37,12 @@
                   <ul class="menu-list">
                     <li>
                       <LinkTo @route="roles.role.details" @models={{array (current-mount-path) pkiRole.id}}>
-                        Details
+                        {{t "common.details"}}
                       </LinkTo>
                     </li>
                     <li>
                       <LinkTo @route="roles.role.edit" @models={{array (current-mount-path) pkiRole.id}}>
-                        Edit
+                        {{t "common.edit"}}
                       </LinkTo>
                     </li>
                   </ul>
@@ -54,12 +54,12 @@
       </LinkedBlock>
     {{/each}}
   {{else}}
-    <EmptyState @title="No roles yet">
+    <EmptyState @title={{t "pki.noRoles"}}>
       <div>
-        <p>When created, roles will be listed here. Create a role to start generating certificates.</p>
+        <p>{{t "pki.rolesDescriptionEmpty"}}</p>
         <div class="has-top-margin-m">
           <LinkTo @route="roles.create" @model={{(current-mount-path)}}>
-            Create role
+            {{t "pki.createRole"}}
           </LinkTo>
         </div>
       </div>
@@ -67,9 +67,9 @@
   {{/if}}
 {{else}}
   <Toolbar />
-  <EmptyState @title="PKI not configured" @message={{this.notConfiguredMessage}}>
+  <EmptyState @title={{t "pki.notConfigured"}} @message={{this.notConfiguredMessage}}>
     <LinkTo @route="configuration.create" @model={{(current-mount-path)}}>
-      Configure PKI
+      {{t "pki.configure"}}
     </LinkTo>
   </EmptyState>
 {{/if}}

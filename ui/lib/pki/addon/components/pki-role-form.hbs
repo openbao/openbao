@@ -2,7 +2,7 @@
   <div class="box is-sideless is-fullwidth is-marginless">
     <MessageError @errorMessage={{this.errorBanner}} class="has-top-margin-s" />
     {{! ARG TODO write a test for namespace reminder }}
-    <NamespaceReminder @mode={{if @role.isNew "create" "update"}} @noun="PKI role" />
+    <NamespaceReminder @mode={{if @role.isNew "create" "edit"}} @noun={{t "pki.nouns.pkiRole"}} />
     {{#each @role.formFieldGroups as |fieldGroup|}}
       {{#each-in fieldGroup as |group fields|}}
         {{! DEFAULT VIEW }}
@@ -12,7 +12,7 @@
               <div class="has-top-margin-m {{unless this.showDefaultIssuer 'has-bottom-margin-xs' 'has-bottom-margin-m'}}">
                 <FormFieldLabel
                   for={{attr.name}}
-                  @label="Issuer ref"
+                  @label={{t "pki.issuerRef"}}
                   @helpText={{if this.showHelpText attr.options.helpText}}
                   @subText={{attr.options.subText}}
                 />
@@ -23,7 +23,7 @@
                   @checked={{this.showDefaultIssuer}}
                   @onChange={{this.toggleShowDefaultIssuer}}
                 >
-                  <span class="has-text-grey">Use default issuer</span>
+                  <span class="has-text-grey">{{t "pki.form.useDefaultIssuer"}}</span>
                 </Toggle>
               </div>
               {{#unless this.showDefaultIssuer}}
@@ -57,8 +57,8 @@
           {{#let (camelize (concat "show" group)) as |prop|}}
             <ToggleButton
               @isOpen={{get @role prop}}
-              @openLabel={{concat "Hide " group}}
-              @closedLabel={{group}}
+              @openLabel={{t "pki.form.hideGroup" group=(pki-group-label group)}}
+              @closedLabel={{pki-group-label group}}
               @onClick={{fn (mut (get @role prop))}}
               class="is-block"
               data-test-toggle-group={{group}}
@@ -122,7 +122,7 @@
       disabled={{this.save.isRunning}}
       data-test-pki-role-save
     >
-      {{if @role.isNew "Create" "Update"}}
+      {{if @role.isNew (t "common.create") (t "common.update")}}
     </button>
     <button
       type="button"
@@ -131,7 +131,7 @@
       {{on "click" @onCancel}}
       data-test-pki-role-cancel
     >
-      Cancel
+      {{t "common.cancel"}}
     </button>
     {{#if this.modelValidations.targets.errors}}
       <AlertInline @type="danger" @message={{join ", " this.modelValidations.targets.errors}} @paddingTop={{true}} />

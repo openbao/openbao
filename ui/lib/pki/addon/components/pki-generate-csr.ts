@@ -12,6 +12,7 @@ import { waitFor } from '@ember/test-waiters';
 import { expandAttributeMeta } from 'vault/utils/field-to-attrs';
 import errorMessage from 'vault/utils/error-message';
 import type FlashMessageService from 'vault/services/flash-messages';
+import type IntlService from 'ember-intl/services/intl';
 import type PkiActionModel from 'vault/models/pki/action';
 import type { ValidationMap } from 'vault/vault/app-types';
 
@@ -44,6 +45,7 @@ interface Args {
  */
 export default class PkiGenerateCsrComponent extends Component<Args> {
   @service declare readonly flashMessages: FlashMessageService;
+  @service declare readonly intl: IntlService;
 
   @tracked modelValidations: ValidationMap | null = null;
   @tracked error: string | null = null;
@@ -90,7 +92,7 @@ export default class PkiGenerateCsrComponent extends Component<Args> {
       if (isValid) {
         const useIssuer = yield this.getCapability();
         yield model.save({ adapterOptions: { actionType: 'generate-csr', useIssuer } });
-        this.flashMessages.success('Successfully generated CSR.');
+        this.flashMessages.success(this.intl.t('pki.csrGenerated'));
         // This component shows the results, but call `onSave` for any side effects on parent
         if (onSave) {
           onSave();
@@ -102,7 +104,7 @@ export default class PkiGenerateCsrComponent extends Component<Args> {
       }
     } catch (e) {
       this.error = errorMessage(e);
-      this.alert = 'There was a problem generating the CSR.';
+      this.alert = this.intl.t('pki.errors.generateCsr');
     }
   }
 }

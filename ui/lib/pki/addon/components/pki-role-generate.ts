@@ -13,6 +13,7 @@ import type Router from '@ember/routing/router';
 import type Store from '@ember-data/store';
 import type FlashMessageService from 'vault/services/flash-messages';
 import type DownloadService from 'vault/services/download';
+import type IntlService from 'ember-intl/services/intl';
 import type PkiCertificateGenerateModel from 'vault/models/pki/certificate/generate';
 import type PkiCertificateSignModel from 'vault/models/pki/certificate/sign';
 
@@ -27,6 +28,7 @@ export default class PkiRoleGenerate extends Component<Args> {
   @service declare readonly store: Store;
   @service declare readonly flashMessages: FlashMessageService;
   @service declare readonly download: DownloadService;
+  @service declare readonly intl: IntlService;
 
   @tracked errorBanner = '';
   @tracked invalidFormAlert = '';
@@ -46,9 +48,9 @@ export default class PkiRoleGenerate extends Component<Args> {
     } catch (err) {
       this.errorBanner = errorMessage(
         err,
-        `Could not ${this.verb} certificate. See OpenBao logs for details.`
+        this.intl.t(this.verb === 'sign' ? 'pki.errors.signCertificate' : 'pki.errors.generateCertificate')
       );
-      this.invalidFormAlert = 'There was an error submitting this form.';
+      this.invalidFormAlert = this.intl.t('pki.errors.submitForm');
     }
   }
 

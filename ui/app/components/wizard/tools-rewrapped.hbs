@@ -1,13 +1,12 @@
-{{! template-lint-disable quotes }}
-<WizardContent @headerText="Tools" @glyph="tour">
+<WizardContent @headerText={{t "tools.title"}} @glyph="tour">
   <WizardSection
-    @headerText="Your rewrapped data"
-    @docText="API: Rewrap Data"
+    @headerText={{t "tools.wizard.rewrappedHeader"}}
+    @docText={{t "tools.wizard.docRewrap"}}
     @docPath="/api/system/wrapping-rewrap.html"
-    @instructions='Copy this token and then click on "Unwrap" in the sidebar to verify the data is still in there.'
+    @instructions={{t "tools.wizard.rewrappedInstructions"}}
   >
     <p>
-      It's a subtle transformation, but your old token has been revoked and this new one has taken its place.
+      {{t "tools.wizard.rewrappedBody"}}
     </p>
   </WizardSection>
 </WizardContent>

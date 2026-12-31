@@ -2,17 +2,17 @@
   <PageHeader as |p|>
     <p.levelLeft>
       <h1 class="title is-3">
-        OIDC Provider
+        {{t "oidc.page.header"}}
       </h1>
     </p.levelLeft>
   </PageHeader>
   <div class="box is-fullwidth is-sideless is-flex-between is-shadowless is-marginless" data-test-oidc-header>
     <p>
-      Configure OpenBao to act as an OIDC identity provider, and offer OpenBao’s various authentication
+      {{t "oidc.page.introLineOne"}}
       {{#if this.isCta}}
         <br />
       {{/if}}
-      methods and source of identity to any client applications.
+      {{t "oidc.page.introLineTwo"}}
       {{! TODO Add a link to a tutorial for 'auth-methods/oidc-identity-provider' }}
     </p>
     {{#if this.isCta}}
@@ -22,29 +22,29 @@
         {{on "click" (transition-to "vault.cluster.access.oidc.clients.create")}}
         data-test-oidc-configure
       >
-        Create your first app
+        {{t "oidc.page.createFirstApp"}}
       </button>
     {{/if}}
   </div>
   {{#unless this.isCta}}
     {{! show tab links in list routes }}
     <div class="tabs-container box is-sideless is-fullwidth is-paddingless is-marginless" data-test-oidc-tabs>
-      <nav class="tabs">
+      <nav class="tabs" aria-label={{t "common.tabsAria"}}>
         <ul>
           <LinkTo @route="vault.cluster.access.oidc.clients" data-test-tab="clients">
-            Applications
+            {{t "oidc.page.tabs.applications"}}
           </LinkTo>
           <LinkTo @route="vault.cluster.access.oidc.keys" data-test-tab="keys">
-            Keys
+            {{t "oidc.page.tabs.keys"}}
           </LinkTo>
           <LinkTo @route="vault.cluster.access.oidc.assignments" data-test-tab="assignments">
-            Assignments
+            {{t "oidc.page.tabs.assignments"}}
           </LinkTo>
           <LinkTo @route="vault.cluster.access.oidc.providers" data-test-tab="providers">
-            Providers
+            {{t "oidc.page.tabs.providers"}}
           </LinkTo>
           <LinkTo @route="vault.cluster.access.oidc.scopes" data-test-tab="scopes">
-            Scopes
+            {{t "oidc.page.tabs.scopes"}}
           </LinkTo>
         </ul>
       </nav>

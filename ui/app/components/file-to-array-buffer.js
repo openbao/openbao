@@ -4,6 +4,8 @@
  */
 
 import Component from '@ember/component';
+import { computed } from '@ember/object';
+import { inject as service } from '@ember/service';
 import filesize from 'filesize';
 
 /**
@@ -23,6 +25,7 @@ import filesize from 'filesize';
  */
 export default Component.extend({
   classNames: ['box', 'is-fullwidth', 'is-marginless', 'is-shadowless'],
+  intl: service(),
   onChange: () => {},
   label: null,
   fileHelpText: null,
@@ -31,6 +34,18 @@ export default Component.extend({
   filename: null,
   fileSize: null,
   fileLastModified: null,
+
+  fileDetails: computed('fileSize', 'fileLastModified', 'intl.primaryLocale', function () {
+    const date = this.intl.formatDate(this.fileLastModified, {
+      year: 'numeric',
+      month: 'short',
+      day: '2-digit',
+      hour: '2-digit',
+      minute: '2-digit',
+      second: '2-digit',
+    });
+    return this.intl.t('common.fileInput.details', { size: this.fileSize, date });
+  }),
 
   readFile(file) {
     const reader = new FileReader();

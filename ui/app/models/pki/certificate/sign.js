@@ -29,13 +29,13 @@ export default class PkiCertificateSignModel extends PkiCertificateBaseModel {
   @attr('string') role; // role name to create certificate against for request URL
 
   @attr('string', {
-    label: 'CSR',
+    labelKey: 'pki.fields.csr',
     editType: 'textarea',
   })
   csr;
 
   @attr('boolean', {
-    subText: 'When checked, the CA chain will not include self-signed CA certificates.',
+    subTextKey: 'pki.subText.removeRootsFromChain',
   })
   removeRootsFromChain;
 }

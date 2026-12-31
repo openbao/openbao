@@ -10,6 +10,7 @@ import { hash } from 'rsvp';
 
 @withConfirmLeave('model.config', ['model.urls'])
 export default class PkiConfigurationCreateRoute extends Route {
+  @service intl;
   @service secretMountPath;
   @service store;
 
@@ -23,13 +24,13 @@ export default class PkiConfigurationCreateRoute extends Route {
   setupController(controller, resolvedModel) {
     super.setupController(controller, resolvedModel);
     controller.breadcrumbs = [
-      { label: 'secrets', route: 'secrets', linkExternal: true },
+      { label: this.intl.t('secrets.tabLabel'), route: 'secrets', linkExternal: true },
       {
         label: this.secretMountPath.currentPath,
         route: 'overview',
         models: [this.secretMountPath.currentPath],
       },
-      { label: 'configure' },
+      { label: this.intl.t('pki.breadcrumbs.configure') },
     ];
   }
 }

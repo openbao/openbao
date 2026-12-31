@@ -5,6 +5,7 @@
 
 import Model, { attr } from '@ember-data/model';
 import { capitalize } from '@ember/string';
+import { inject as service } from '@ember/service';
 import { expandAttributeMeta } from 'vault/utils/field-to-attrs';
 import { withModelValidations } from 'vault/decorators/model-validations';
 import { isPresent } from '@ember/utils';
@@ -32,11 +33,24 @@ const REQUIRED_PROPS = {
   pingid: ['settings_file_base64'],
 };
 
+const REQUIRED_FIELD_KEYS = {
+  secret_key: 'mfa.validation.fields.secretKey',
+  integration_key: 'mfa.validation.fields.integrationKey',
+  api_hostname: 'mfa.validation.fields.apiHostname',
+  org_name: 'mfa.validation.fields.orgName',
+  api_token: 'mfa.validation.fields.apiToken',
+  issuer: 'mfa.validation.fields.issuer',
+  settings_file_base64: 'mfa.validation.fields.settingsFileBase64',
+};
+
 const validators = Object.keys(REQUIRED_PROPS).reduce((obj, type) => {
   REQUIRED_PROPS[type].forEach((prop) => {
     obj[`${prop}`] = [
       {
-        message: `${prop.replace(/_/g, ' ')} is required`,
+        message: (model) =>
+          model.intl.t('mfa.validation.required', {
+            field: model.intl.t(REQUIRED_FIELD_KEYS[prop]),
+          }),
         validator(model) {
           return model.type === type ? isPresent(model[prop]) : true;
         },
@@ -48,121 +62,146 @@ const validators = Object.keys(REQUIRED_PROPS).reduce((obj, type) => {
 
 @withModelValidations(validators)
 export default class MfaMethod extends Model {
+  @service intl;
+
   // common
   @attr('string') type;
   @attr('string', {
-    label: 'Username format',
-    subText: 'How to map identity names to MFA method names. ',
+    labelKey: 'mfa.fields.usernameFormat',
+    subTextKey: 'mfa.fields.usernameFormatSubText',
   })
   username_format;
   @attr('string', {
-    label: 'Namespace',
+    labelKey: 'mfa.fields.namespaceId',
   })
   namespace_id;
-  @attr('string') mount_accessor;
+  @attr('string', {
+    labelKey: 'mfa.fields.mountAccessor',
+  })
+  mount_accessor;
 
   // PING ID
   @attr('string', {
-    label: 'Settings file',
-    subText: 'A base-64 encoded third party setting file retrieved from the PingIDs configuration page.',
+    labelKey: 'mfa.fields.settingsFile',
+    subTextKey: 'mfa.fields.settingsFileSubText',
   })
   settings_file_base64;
-  @attr('boolean') use_signature;
-  @attr('string') idp_url;
-  @attr('string') admin_url;
-  @attr('string') authenticator_url;
-  @attr('string') org_alias;
+  @attr('boolean', {
+    labelKey: 'mfa.fields.useSignature',
+  })
+  use_signature;
+  @attr('string', {
+    labelKey: 'mfa.fields.idpUrl',
+  })
+  idp_url;
+  @attr('string', {
+    labelKey: 'mfa.fields.adminUrl',
+  })
+  admin_url;
+  @attr('string', {
+    labelKey: 'mfa.fields.authenticatorUrl',
+  })
+  authenticator_url;
+  @attr('string', {
+    labelKey: 'mfa.fields.orgAlias',
+  })
+  org_alias;
 
   // OKTA
   @attr('string', {
-    label: 'Organization name',
-    subText: 'Name of the organization to be used in the Okta API.',
+    labelKey: 'mfa.fields.orgName',
+    subTextKey: 'mfa.fields.orgNameSubText',
   })
   org_name;
   @attr('string', {
-    label: 'Okta API key',
+    labelKey: 'mfa.fields.apiToken',
   })
   api_token;
   @attr('string', {
-    label: 'Base URL',
-    subText:
-      'If set, will be used as the base domain for API requests. Example are okta.com, oktapreview.com and okta-emea.com.',
+    labelKey: 'mfa.fields.baseUrl',
+    subTextKey: 'mfa.fields.baseUrlSubText',
   })
   base_url;
-  @attr('boolean') primary_email;
+  @attr('boolean', {
+    labelKey: 'mfa.fields.primaryEmail',
+  })
+  primary_email;
 
   // DUO
   @attr('string', {
-    label: 'Duo secret key',
+    labelKey: 'mfa.fields.secretKey',
     sensitive: true,
   })
   secret_key;
   @attr('string', {
-    label: 'Duo integration key',
+    labelKey: 'mfa.fields.integrationKey',
     sensitive: true,
   })
   integration_key;
   @attr('string', {
-    label: 'Duo API hostname',
+    labelKey: 'mfa.fields.apiHostname',
   })
   api_hostname;
   @attr('string', {
-    label: 'Duo push information',
-    subText: 'Additional information displayed to the user when the push is presented to them.',
+    labelKey: 'mfa.fields.pushInfo',
+    subTextKey: 'mfa.fields.pushInfoSubText',
   })
   push_info;
   @attr('boolean', {
-    label: 'Passcode reminder',
-    subText: 'If this is turned on, the user is reminded to use the passcode upon MFA validation.',
+    labelKey: 'mfa.fields.usePasscode',
+    subTextKey: 'mfa.fields.usePasscodeSubText',
   })
   use_passcode;
 
   // TOTP
   @attr('string', {
-    label: 'Issuer',
-    subText: 'The human-readable name of the keys issuing organization.',
+    labelKey: 'mfa.fields.issuer',
+    subTextKey: 'mfa.fields.issuerSubText',
   })
   issuer;
   @attr({
-    label: 'Period',
+    labelKey: 'mfa.fields.period',
     editType: 'ttl',
-    helperTextEnabled: 'How long each generated TOTP is valid.',
+    helperTextKey: 'mfa.fields.periodSubText',
     hideToggle: true,
     defaultValue: 30, // API accepts both an integer as seconds and sting with unit e.g 30 || '30s'
   })
   period;
   @attr('number', {
-    label: 'Key size',
-    subText: 'The size in bytes of the OpenBao generated key.',
+    labelKey: 'mfa.fields.keySize',
+    subTextKey: 'mfa.fields.keySizeSubText',
   })
   key_size;
   @attr('number', {
-    label: 'QR size',
-    subText: 'The pixel size of the generated square QR code.',
+    labelKey: 'mfa.fields.qrSize',
+    subTextKey: 'mfa.fields.qrSizeSubText',
   })
   qr_size;
   @attr('string', {
-    label: 'Algorithm',
+    labelKey: 'mfa.fields.algorithm',
     editType: 'radio',
     possibleValues: ['SHA1', 'SHA256', 'SHA512'],
-    subText: 'The hashing algorithm used to generate the TOTP code.',
+    subTextKey: 'mfa.fields.algorithmSubText',
   })
   algorithm;
   @attr('number', {
-    label: 'Digits',
+    labelKey: 'mfa.fields.digits',
     editType: 'radio',
     possibleValues: [6, 8],
-    subText: 'The number digits in the generated TOTP code.',
+    subTextKey: 'mfa.fields.digitsSubText',
   })
   digits;
   @attr('number', {
-    label: 'Skew',
+    labelKey: 'mfa.fields.skew',
     editType: 'radio',
     possibleValues: [0, 1],
-    subText: 'The number of delay periods allowed when validating a TOTP token.',
+    subTextKey: 'mfa.fields.skewSubText',
   })
   skew;
-  @attr('number') max_validation_attempts;
+  @attr('number', {
+    labelKey: 'mfa.fields.maxValidationAttempts',
+  })
+  max_validation_attempts;
 
   get name() {
     return this.type === 'totp' ? this.type.toUpperCase() : capitalize(this.type);
@@ -173,6 +212,21 @@ export default class MfaMethod extends Model {
   }
 
   get attrs() {
-    return expandAttributeMeta(this, this.formFields);
+    return expandAttributeMeta(this, this.formFields).map((attr) => {
+      const { labelKey, helpTextKey, subTextKey, helperTextKey } = attr.options || {};
+      if (!labelKey && !helpTextKey && !subTextKey && !helperTextKey) {
+        return attr;
+      }
+      return {
+        ...attr,
+        options: {
+          ...attr.options,
+          label: labelKey ? this.intl.t(labelKey) : attr.options.label,
+          helpText: helpTextKey ? this.intl.t(helpTextKey) : attr.options.helpText,
+          subText: subTextKey ? this.intl.t(subTextKey) : attr.options.subText,
+          helperTextEnabled: helperTextKey ? this.intl.t(helperTextKey) : attr.options.helperTextEnabled,
+        },
+      };
+    });
   }
 }

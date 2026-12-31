@@ -2,15 +2,15 @@
   <MessageError @errorMessage={{this.errorBanner}} class="has-top-margin-s" />
   <div class="box is-sideless is-fullwidth is-marginless">
     <p class="has-bottom-margin-l">
-      Use this form to import a single pem encoded rsa, ec, or ed25519 key.
+      {{t "pki.form.keyImportHint"}}
       <DocLink @path="/api-docs/secret/pki#import-key">
-        Learn more here.
+        {{t "pki.form.learnMoreHere"}}
       </DocLink>
     </p>
     {{#let (find-by "name" "keyName" @model.formFields) as |attr|}}
       <FormField data-test-field={{attr}} @attr={{attr}} @model={{@model}} @showHelpText={{false}} />
     {{/let}}
-    <TextFile @onChange={{this.onFileUploaded}} @label="PEM Bundle" data-test-pki-key-file />
+    <TextFile @onChange={{this.onFileUploaded}} @label={{t "pki.pemBundle"}} data-test-pki-key-file />
   </div>
   <div class="has-top-padding-s">
     <button
@@ -19,7 +19,7 @@
       disabled={{this.submitForm.isRunning}}
       data-test-pki-key-import
     >
-      Import key
+      {{t "pki.titles.importKey"}}
     </button>
     <button
       type="button"
@@ -28,7 +28,7 @@
       {{on "click" this.cancel}}
       data-test-pki-key-cancel
     >
-      Cancel
+      {{t "common.cancel"}}
     </button>
     {{#if this.invalidFormAlert}}
       <div class="control">

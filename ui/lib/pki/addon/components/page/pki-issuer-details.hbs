@@ -7,7 +7,7 @@
         {{on "click" (fn (mut this.showRotationModal) true)}}
         data-test-pki-issuer-rotate-root
       >
-        Rotate this root
+        {{t "pki.actions.rotateRoot"}}
         <Icon @name="rotate-cw" />
       </button>
     {{/if}}
@@ -18,7 +18,7 @@
         @models={{array (current-mount-path) @issuer.id}}
         data-test-pki-issuer-cross-sign
       >
-        Cross-sign issuers
+        {{t "pki.actions.crossSignIssuers"}}
       </ToolbarLink>
     {{/if}}
     {{#if @canSignIntermediate}}
@@ -28,7 +28,7 @@
         @models={{array (current-mount-path) @issuer.id}}
         data-test-pki-issuer-sign-int
       >
-        Sign Intermediate
+        {{t "pki.actions.signIntermediate"}}
       </ToolbarLink>
     {{/if}}
     <BasicDropdown @class="popup-menu" @horizontalPosition="auto-right" @verticalPosition="below" as |D|>
@@ -38,11 +38,11 @@
         @htmlTag="button"
         data-test-issuer-download
       >
-        Download
+        {{t "pki.actions.download"}}
         <Chevron @direction="down" @isButton={{true}} />
       </D.Trigger>
       <D.Content @defaultClass="popup-menu-content">
-        <nav class="box menu" aria-label="snapshots actions">
+        <nav class="box menu" aria-label={{t "pki.details.downloadActions"}}>
           <ul class="menu-list">
             {{#if @pem}}
               {{! should never be null, but if it is we don't want to let users download an empty file }}
@@ -54,7 +54,7 @@
                   @extension="pem"
                   data-test-issuer-download-type="pem"
                 >
-                  PEM format
+                  {{t "engines.pemFormat"}}
                 </DownloadButton>
               </li>
             {{/if}}
@@ -68,7 +68,7 @@
                   @extension="der"
                   data-test-issuer-download-type="der"
                 >
-                  DER format
+                  {{t "pki.form.derFormat"}}
                 </DownloadButton>
               </li>
             {{/if}}
@@ -83,7 +83,7 @@
         @models={{array (current-mount-path) @issuer.id}}
         data-test-pki-issuer-configure
       >
-        Configure
+        {{t "pki.actions.configure"}}
       </ToolbarLink>
     {{/if}}
   </ToolbarActions>
@@ -91,11 +91,11 @@
 
 {{#if @issuer.isDefault}}
   <p class="has-top-margin-m">
-    This is your default issuer certificate. You will see it in your
+    {{t "pki.details.defaultIssuerIntro"}}
     <LinkTo @route="issuers.index" @model={{(current-mount-path)}}>
-      list of Issuers.
+      {{t "pki.details.listOfIssuers"}}
     </LinkTo>
-    You may also want to configure its usage and other behaviors.
+    {{t "pki.details.configureUsage"}}
   </p>
 {{/if}}
 <main data-test-issuer-details>
@@ -104,7 +104,7 @@
       <div class="box is-sideless is-fullwidth is-shadowless" data-test-details-group={{group}}>
         {{#if (not-eq group "default")}}
           <h2 class="title is-5 has-margin-top" data-test-group-title>
-            {{group}}
+            {{pki-group-label group}}
           </h2>
         {{/if}}
         {{#each fields as |attr|}}
@@ -150,12 +150,11 @@
     data-test-parsing-error-alert-banner
     class="has-top-margin-m"
     @type="info"
-    @title="There was an error parsing certificate metadata"
+    @title={{t "pki.alerts.parsingErrorTitle"}}
   >
-    OpenBao cannot display unparsed values, but this will not interfere with the certificate's functionality. However, if you
-    wish to cross-sign this issuer it must be done manually using the CLI.
+    {{t "pki.alerts.parsingErrorBody"}}
     {{#if this.parsingErrors}}
-      <p class="sub-text is-font-mono">Parsing error(s): {{this.parsingErrors}} </p>
+      <p class="sub-text is-font-mono">{{t "pki.alerts.parsingErrors" errors=this.parsingErrors}}</p>
     {{/if}}
   </AlertBanner>
 {{/if}}
@@ -163,30 +162,29 @@
 {{! ROOT ROTATION MODAL }}
 <Modal
   @type="rotation"
-  @title="Rotate this root"
+  @title={{t "pki.actions.rotateRoot"}}
   @onClose={{fn (mut this.showRotationModal) false}}
   @isActive={{this.showRotationModal}}
   @showCloseButton={{true}}
 >
   <section class="modal-card-body">
-    <h3 class="title is-5">Root rotation</h3>
+    <h3 class="title is-5">{{t "pki.rotation.title"}}</h3>
     <p class="has-text-grey has-bottom-padding-s">
-      Root rotation is an impactful process. Please be ready to ensure that the new root is properly distributed to
-      end-users’ trust stores. You can also do this manually by
+      {{t "pki.rotation.impact"}}
       <DocLink @path="/docs/secrets/pki/rotation-primitives#suggested-root-rotation-procedure">
-        following our documentation.
+        {{t "pki.rotation.docsLink"}}
       </DocLink>
     </p>
-    <h3 class="title is-5 has-top-bottom-margin">How root rotation will work</h3>
+    <h3 class="title is-5 has-top-bottom-margin">{{t "pki.rotation.how"}}</h3>
     <p class="has-text-grey">
       <ol class="has-left-margin-m has-bottom-margin-s">
-        <li>The new root will be generated using defaults from the old one that you can customize.</li>
-        <li>You will identify intermediates, which OpenBao will then cross-sign.</li>
+        <li>{{t "pki.rotation.step1"}}</li>
+        <li>{{t "pki.rotation.step2"}}</li>
       </ol>
-      Then, you can begin re-issuing leaf certs and phase out the old root.
+      {{t "pki.rotation.reenroll"}}
     </p>
     <div class="has-top-margin-l has-tall-padding">
-      <img src={{img-path "~/pki-rotate-root.png"}} alt="pki root rotation diagram" />
+      <img src={{img-path "~/pki-rotate-root.png"}} alt={{t "pki.rotation.diagramAlt"}} />
     </div>
   </section>
   <footer class="modal-card-foot modal-card-foot-outlined">
@@ -196,10 +194,10 @@
       {{on "click" (transition-to "vault.cluster.secrets.backend.pki.issuers.issuer.rotate-root")}}
       data-test-root-rotate-step-one
     >
-      Generate new root
+      {{t "pki.actions.generateNewRoot"}}
     </button>
     <button type="button" class="button is-secondary" {{on "click" (fn (mut this.showRotationModal) false)}}>
-      Cancel
+      {{t "common.cancel"}}
     </button>
   </footer>
 </Modal>

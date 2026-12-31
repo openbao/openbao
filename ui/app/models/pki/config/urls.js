@@ -18,25 +18,24 @@ export default class PkiConfigUrlsModel extends Model {
   }
 
   @attr({
-    label: 'Issuing certificates',
-    subText:
-      'The URL values for the Issuing Certificate field; these are different URLs for the same resource.',
+    labelKey: 'pki.fields.issuingCertificates',
+    subTextKey: 'pki.subText.issuingCertificates',
     showHelpText: false,
     editType: 'stringArray',
   })
   issuingCertificates;
 
   @attr({
-    label: 'CRL distribution points',
-    subText: 'Specifies the URL values for the CRL Distribution Points field.',
+    labelKey: 'pki.fields.crlDistributionPoints',
+    subTextKey: 'pki.subText.crlDistributionPoints',
     showHelpText: false,
     editType: 'stringArray',
   })
   crlDistributionPoints;
 
   @attr({
-    label: 'OCSP Servers',
-    subText: 'Specifies the URL values for the OCSP Servers field.',
+    labelKey: 'pki.fields.ocspServers',
+    subTextKey: 'pki.subText.ocspServers',
     showHelpText: false,
     editType: 'stringArray',
   })

@@ -3,16 +3,19 @@
  * SPDX-License-Identifier: MPL-2.0
  */
 
-import { helper as buildHelper } from '@ember/component/helper';
+import Helper from '@ember/component/helper';
+import { inject as service } from '@ember/service';
 import { capitalize } from '@ember/string';
 
 // TODO move all pki related logic to its ember engine
 // then we can remove use of SecretListHeader there, and use self-managed component like TabPageHeader in k8
 
 const DEFAULT_DISPLAY = {
-  searchPlaceholder: 'Filter secrets',
+  searchPlaceholderKey: 'engines.backendOptions.filterSecrets',
   item: 'secret',
-  create: 'Create secret',
+  itemLabelKey: 'engines.backendOptions.item.secret',
+  itemPluralKey: 'engines.backendOptions.item.secretPlural',
+  createKey: 'engines.backendOptions.create.secret',
   navigateTree: true,
   editComponent: 'secret-edit',
   listItemPartial: 'secret-list/item',
@@ -23,31 +26,31 @@ const PKI_ENGINE_BACKEND = {
   navigateTree: false,
   tabs: [
     {
-      label: 'Overview',
+      labelKey: 'engines.backendOptions.tabs.overview',
       link: 'overview',
     },
     {
-      label: 'Roles',
+      labelKey: 'engines.backendOptions.tabs.roles',
       link: 'roles',
     },
     {
-      label: 'Issuers',
+      labelKey: 'engines.backendOptions.tabs.issuers',
       link: 'issuers',
     },
     {
-      label: 'Keys',
+      labelKey: 'engines.backendOptions.tabs.keys',
       link: 'keys',
     },
     {
-      label: 'Certificates',
+      labelKey: 'engines.backendOptions.tabs.certificates',
       link: 'certificates',
     },
     {
-      label: 'Tidy',
+      labelKey: 'engines.backendOptions.tabs.tidy',
       link: 'tidy',
     },
     {
-      label: 'Configuration',
+      labelKey: 'engines.backendOptions.tabs.configuration',
       link: 'configuration',
     },
   ],
@@ -55,44 +58,53 @@ const PKI_ENGINE_BACKEND = {
 const SECRET_BACKENDS = {
   aws: {
     displayName: 'AWS',
-    searchPlaceholder: 'Filter roles',
+    searchPlaceholderKey: 'engines.backendOptions.filterRoles',
     item: 'role',
-    create: 'Create role',
+    itemLabelKey: 'engines.backendOptions.item.role',
+    itemPluralKey: 'engines.backendOptions.item.rolePlural',
+    createKey: 'engines.backendOptions.create.role',
     navigateTree: false,
     editComponent: 'role-aws-edit',
     listItemPartial: 'secret-list/aws-role-item',
   },
   ssh: {
     displayName: 'SSH',
-    searchPlaceholder: 'Filter roles',
+    searchPlaceholderKey: 'engines.backendOptions.filterRoles',
     item: 'role',
-    create: 'Create role',
+    itemLabelKey: 'engines.backendOptions.item.role',
+    itemPluralKey: 'engines.backendOptions.item.rolePlural',
+    createKey: 'engines.backendOptions.create.role',
     navigateTree: false,
     editComponent: 'role-ssh-edit',
     listItemPartial: 'secret-list/ssh-role-item',
   },
   database: {
     displayName: 'Database',
+    displayNameKey: 'engines.databaseSingular',
     navigateTree: false,
     listItemPartial: 'secret-list/database-list-item',
     hasOverview: true,
     tabs: [
       {
         name: 'connection',
-        label: 'Connections',
-        searchPlaceholder: 'Filter connections',
+        labelKey: 'engines.backendOptions.tabs.connections',
+        searchPlaceholderKey: 'engines.backendOptions.filterConnections',
         item: 'connection',
-        create: 'Create connection',
+        itemLabelKey: 'engines.backendOptions.item.connection',
+        itemPluralKey: 'engines.backendOptions.item.connectionPlural',
+        createKey: 'engines.backendOptions.create.connection',
         editComponent: 'database-connection',
         checkCapabilitiesPath: 'config',
       },
       {
         name: 'role',
         modelPrefix: 'role/',
-        label: 'Roles',
-        searchPlaceholder: 'Filter roles',
+        labelKey: 'engines.backendOptions.tabs.roles',
+        searchPlaceholderKey: 'engines.backendOptions.filterRoles',
         item: 'role',
-        create: 'Create role',
+        itemLabelKey: 'engines.backendOptions.item.role',
+        itemPluralKey: 'engines.backendOptions.item.rolePlural',
+        createKey: 'engines.backendOptions.create.role',
         tab: 'role',
         editComponent: 'database-role-edit',
         checkCapabilitiesPath: 'roles',
@@ -101,24 +113,29 @@ const SECRET_BACKENDS = {
   },
   keymgmt: {
     displayName: 'Key Management',
+    displayNameKey: 'engines.keymgmt',
     navigateTree: false,
     listItemPartial: 'secret-list/item',
     tabs: [
       {
         name: 'key',
-        label: 'Keys',
-        searchPlaceholder: 'Filter keys',
+        labelKey: 'engines.backendOptions.tabs.keys',
+        searchPlaceholderKey: 'engines.backendOptions.filterKeys',
         item: 'key',
-        create: 'Create key',
+        itemLabelKey: 'engines.backendOptions.item.key',
+        itemPluralKey: 'engines.backendOptions.item.keyPlural',
+        createKey: 'engines.backendOptions.create.key',
         editComponent: 'keymgmt/key-edit',
       },
       {
         name: 'provider',
         modelPrefix: 'provider/',
-        label: 'Providers',
-        searchPlaceholder: 'Filter providers',
+        labelKey: 'engines.backendOptions.tabs.providers',
+        searchPlaceholderKey: 'engines.backendOptions.filterProviders',
         item: 'provider',
-        create: 'Create provider',
+        itemLabelKey: 'engines.backendOptions.item.provider',
+        itemPluralKey: 'engines.backendOptions.item.providerPlural',
+        createKey: 'engines.backendOptions.create.provider',
         tab: 'provider',
         editComponent: 'keymgmt/provider-edit',
       },
@@ -126,63 +143,74 @@ const SECRET_BACKENDS = {
   },
   transform: {
     displayName: 'Transformation',
+    displayNameKey: 'engines.transformation',
     navigateTree: false,
     listItemPartial: 'secret-list/transform-list-item',
-    firstStep: `To use transform, you'll need to create a transformation and a role.`,
+    firstStepKey: 'engines.backendOptions.firstStep.transform',
     tabs: [
       {
         name: 'transformations',
-        label: 'Transformations',
-        searchPlaceholder: 'Filter transformations',
+        labelKey: 'engines.backendOptions.tabs.transformations',
+        searchPlaceholderKey: 'engines.backendOptions.filterTransformations',
         item: 'transformation',
-        create: 'Create transformation',
+        itemLabelKey: 'engines.backendOptions.item.transformation',
+        itemPluralKey: 'engines.backendOptions.item.transformationPlural',
+        createKey: 'engines.backendOptions.create.transformation',
         editComponent: 'transformation-edit',
         listItemPartial: 'secret-list/transform-transformation-item',
       },
       {
         name: 'role',
         modelPrefix: 'role/',
-        label: 'Roles',
-        searchPlaceholder: 'Filter roles',
+        labelKey: 'engines.backendOptions.tabs.roles',
+        searchPlaceholderKey: 'engines.backendOptions.filterRoles',
         item: 'role',
-        create: 'Create role',
+        itemLabelKey: 'engines.backendOptions.item.role',
+        itemPluralKey: 'engines.backendOptions.item.rolePlural',
+        createKey: 'engines.backendOptions.create.role',
         tab: 'role',
         editComponent: 'transform-role-edit',
       },
       {
         name: 'template',
         modelPrefix: 'template/',
-        label: 'Templates',
-        searchPlaceholder: 'Filter templates',
+        labelKey: 'engines.backendOptions.tabs.templates',
+        searchPlaceholderKey: 'engines.backendOptions.filterTemplates',
         item: 'template',
-        create: 'Create template',
+        itemLabelKey: 'engines.backendOptions.item.template',
+        itemPluralKey: 'engines.backendOptions.item.templatePlural',
+        createKey: 'engines.backendOptions.create.template',
         tab: 'template',
         editComponent: 'transform-template-edit',
       },
       {
         name: 'alphabet',
         modelPrefix: 'alphabet/',
-        label: 'Alphabets',
-        searchPlaceholder: 'Filter alphabets',
+        labelKey: 'engines.backendOptions.tabs.alphabets',
+        searchPlaceholderKey: 'engines.backendOptions.filterAlphabets',
         item: 'alphabet',
-        create: 'Create alphabet',
+        itemLabelKey: 'engines.backendOptions.item.alphabet',
+        itemPluralKey: 'engines.backendOptions.item.alphabetPlural',
+        createKey: 'engines.backendOptions.create.alphabet',
         tab: 'alphabet',
         editComponent: 'alphabet-edit',
       },
     ],
   },
   transit: {
-    searchPlaceholder: 'Filter keys',
+    searchPlaceholderKey: 'engines.backendOptions.filterKeys',
     item: 'key',
-    create: 'Create encryption key',
+    itemLabelKey: 'engines.backendOptions.item.key',
+    itemPluralKey: 'engines.backendOptions.item.keyPlural',
+    createKey: 'engines.backendOptions.create.encryptionKey',
     navigateTree: false,
     editComponent: 'transit-edit',
     listItemPartial: 'secret-list/item',
-    firstStep: `To use transit, you'll need to create an encryption key`,
+    firstStepKey: 'engines.backendOptions.firstStep.transit',
   },
 };
 
-export function optionsForBackend(backend, tab, isEngine) {
+export function optionsForBackend(backend, tab, isEngine, intl) {
   let selected = SECRET_BACKENDS[backend];
   if (backend === 'pki' && isEngine) {
     selected = PKI_ENGINE_BACKEND;
@@ -198,11 +226,48 @@ export function optionsForBackend(backend, tab, isEngine) {
   } else if (selected) {
     backendOptions = selected;
   } else {
-    backendOptions = { ...DEFAULT_DISPLAY, displayName: backend === 'kv' ? 'KV' : capitalize(backend) };
+    backendOptions = {
+      ...DEFAULT_DISPLAY,
+      displayName: backend === 'kv' ? 'KV' : capitalize(backend),
+    };
   }
-  return backendOptions;
+  return localizeOptions(backendOptions, intl);
 }
 
-export default buildHelper(function ([backend, tab, isEngine]) {
-  return optionsForBackend(backend, tab, isEngine);
-});
+function localizeOptions(options, intl) {
+  if (!intl) return options;
+
+  const localized = { ...options };
+  if (localized.searchPlaceholderKey) {
+    localized.searchPlaceholder = intl.t(localized.searchPlaceholderKey);
+  }
+  if (localized.createKey) {
+    localized.create = intl.t(localized.createKey);
+  }
+  if (localized.firstStepKey) {
+    localized.firstStep = intl.t(localized.firstStepKey);
+  }
+  if (localized.itemLabelKey) {
+    localized.itemLabel = intl.t(localized.itemLabelKey);
+  }
+  if (localized.itemPluralKey) {
+    localized.itemPlural = intl.t(localized.itemPluralKey);
+  }
+  if (localized.tabs) {
+    localized.tabs = localized.tabs.map((tab) => {
+      if (!tab.labelKey) return tab;
+      return { ...tab, label: intl.t(tab.labelKey) };
+    });
+  }
+  return localized;
+}
+
+export default class OptionsForBackendHelper extends Helper {
+  @service intl;
+
+  compute([backend, tab, isEngine]) {
+    // read locale so the helper recomputes when the language changes
+    this.intl.locale; // eslint-disable-line no-unused-expressions
+    return optionsForBackend(backend, tab, isEngine, this.intl);
+  }
+}

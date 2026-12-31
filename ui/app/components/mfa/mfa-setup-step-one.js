@@ -21,6 +21,7 @@ import { tracked } from '@glimmer/tracking';
 
 export default class MfaSetupStepOne extends Component {
   @service store;
+  @service intl;
   @tracked error = '';
   @tracked warning = '';
   @tracked qrCode = '';
@@ -64,8 +65,7 @@ export default class MfaSetupStepOne extends Component {
           w.includes('Entity already has a secret for MFA method')
         );
         if (alreadyGenerated) {
-          this.warning =
-            'A QR code has already been generated, scanned, and MFA set up for this entity. If a new code is required, contact your administrator.';
+          this.warning = this.intl.t('mfa.setup.alreadyGenerated');
           return 'reset_method';
         }
         this.warning = warnings; // in case other kinds of warnings comes through.

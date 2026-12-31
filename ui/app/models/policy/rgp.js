@@ -7,7 +7,6 @@ import { attr } from '@ember-data/model';
 import { computed } from '@ember/object';
 
 import PolicyModel from '../policy';
-import { expandAttributeMeta } from 'vault/utils/field-to-attrs';
 
 export default PolicyModel.extend({
   enforcementLevel: attr('string', {
@@ -15,7 +14,9 @@ export default PolicyModel.extend({
     defaultValue: 'hard-mandatory',
   }),
 
-  additionalAttrs: computed(function () {
-    return expandAttributeMeta(this, ['enforcementLevel']);
+  additionalAttrs: computed('intl.locale', function () {
+    return this.localizedAttributeMeta(['enforcementLevel'], {
+      enforcementLevel: 'policies.fields.enforcementLevel',
+    });
   }),
 });

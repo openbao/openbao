@@ -8,6 +8,7 @@ import { inject as service } from '@ember/service';
 
 export default Route.extend({
   store: service(),
+  intl: service(),
 
   model(params) {
     const itemType = this.modelFor('vault.cluster.access.identity');
@@ -32,11 +33,7 @@ export default Route.extend({
         return true;
       }
       if (model.hasDirtyAttributes) {
-        if (
-          window.confirm(
-            'You have unsaved changes. Navigating away will discard these changes. Are you sure you want to discard your changes?'
-          )
-        ) {
+        if (window.confirm(this.intl.t('common.unsavedChanges'))) {
           return true;
         } else {
           transition.abort();

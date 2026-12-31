@@ -1,11 +1,11 @@
 {{! template-lint-disable quotes }}
 <WizardSection
-  @headerText="Auth Method list"
-  @docText="Docs: Authentication Methods"
+  @headerText={{t "auth.wizard.listHeader"}}
+  @docText={{t "auth.wizard.docs"}}
   @docPath="/docs/auth/index.html"
-  @instructions='Click the ellipsis menu for your method and then click "View configuration" to see its details.'
+  @instructions={{t "auth.wizard.listInstructions"}}
 >
   <p>
-    Awesome! Now you can see your new Auth Method in the list.
+    {{t "auth.wizard.listBody"}}
   </p>
 </WizardSection>

@@ -15,12 +15,13 @@ const WAIT_TIME = 500;
 const ERROR_WINDOW_CLOSED =
   'The provider window was closed before authentication was complete. Your web browser may have blocked or closed a pop-up window. Please check your settings and click Sign In to try again.';
 const ERROR_MISSING_PARAMS =
-  'The callback from the provider did not supply all of the required parameters.  Please click Sign In to try again. If the problem persists, you may want to contact your administrator.';
+  'The callback from the provider did not supply all of the required parameters. Please click Sign In to try again. If the problem persists, you may want to contact your administrator.';
 const ERROR_JWT_LOGIN = 'OIDC login is not configured for this mount';
 export { ERROR_WINDOW_CLOSED, ERROR_MISSING_PARAMS, ERROR_JWT_LOGIN };
 
 export default Component.extend({
   store: service(),
+  intl: service(),
 
   selectedAuthPath: null,
   selectedAuthType: null,
@@ -122,7 +123,7 @@ export default Component.extend({
     while (true) {
       yield timeout(WAIT_TIME);
       if (!oidcWindow || oidcWindow.closed) {
-        return this.handleOIDCError(ERROR_WINDOW_CLOSED);
+        return this.handleOIDCError(this.intl.t('auth.oidcWindowClosed'));
       }
     }
   }),
@@ -154,7 +155,7 @@ export default Component.extend({
     }
 
     if (!path || !state || !code) {
-      return this.cancelLogin(oidcWindow, ERROR_MISSING_PARAMS);
+      return this.cancelLogin(oidcWindow, this.intl.t('auth.oidcMissingParams'));
     }
     const adapter = this.store.adapterFor('auth-method');
     this.onNamespace(namespace);
@@ -189,10 +190,9 @@ export default Component.extend({
       if (!this.isOIDC || !this.role || !this.role.authUrl) {
         let message = this.errorMessage;
         if (!this.role) {
-          message = 'Invalid role. Please try again.';
+          message = this.intl.t('auth.invalidRole');
         } else if (!this.role.authUrl) {
-          message =
-            'Missing auth_url. Please check that allowed_redirect_uris for the role include this mount path.';
+          message = this.intl.t('auth.missingAuthUrl');
         }
         this.onError(message);
         return;

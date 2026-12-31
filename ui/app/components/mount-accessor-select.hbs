@@ -18,7 +18,7 @@
       <div class="select is-fullwidth">
         <select name={{@name}} id={{@name}} {{on "change" this.change}} data-test-mount-accessor-select>
           {{#if this.noDefault}}
-            <option value="">Select one</option>
+            <option value="">{{t "common.selectOne"}}</option>
           {{/if}}
           {{#each this.authMethods.last.value as |method|}}
             {{! token type does not need to be authorized via MFA }}
@@ -45,7 +45,7 @@
       id={{@name}}
       class="input"
       value={{@value}}
-      placeholder="Mount accessor"
+      placeholder={{t "common.mountAccessor"}}
       {{on "change" this.change}}
       data-test-mount-accessor-default
     />

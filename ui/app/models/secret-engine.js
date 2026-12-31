@@ -4,6 +4,7 @@
  */
 
 import Model, { attr, belongsTo } from '@ember-data/model';
+import { inject as service } from '@ember/service';
 import { computed } from '@ember/object'; // eslint-disable-line
 import { equal } from '@ember/object/computed'; // eslint-disable-line
 import { withModelValidations } from 'vault/decorators/model-validations';
@@ -18,36 +19,47 @@ const LIST_EXCLUDED_BACKENDS = ['system', 'identity'];
 
 const validations = {
   path: [
-    { type: 'presence', message: "Path can't be blank." },
+    { type: 'presence', message: (model) => model.intl.t('engines.secretEngine.pathRequired') },
     {
       type: 'containsWhiteSpace',
-      message:
-        "Path contains whitespace. If this is desired, you'll need to encode it with %20 in API requests.",
+      message: (model) => model.intl.t('engines.secretEngine.pathWhitespace'),
       level: 'warn',
     },
   ],
   maxVersions: [
-    { type: 'number', message: 'Maximum versions must be a number.' },
-    { type: 'length', options: { min: 1, max: 16 }, message: 'You cannot go over 16 characters.' },
+    { type: 'number', message: (model) => model.intl.t('engines.secretEngine.maxVersionsNumber') },
+    {
+      type: 'length',
+      options: { min: 1, max: 16 },
+      message: (model) => model.intl.t('engines.secretEngine.maxVersionsLength'),
+    },
   ],
 };
 
 @withModelValidations(validations)
 @withExpandedAttributes()
 export default class SecretEngineModel extends Model {
-  @attr('string') path;
-  @attr('string') type;
+  @service intl;
+
+  @attr('string', {
+    labelKey: 'engines.secretEngine.typeLabel',
+  })
+  type;
+  @attr('string', {
+    labelKey: 'engines.secretEngine.pathLabel',
+  })
+  path;
   @attr('string', {
     editType: 'textarea',
+    labelKey: 'engines.secretEngine.descriptionLabel',
   })
   description;
   @belongsTo('mount-config', { async: false, inverse: null }) config;
 
   // options.version
   @attr('number', {
-    label: 'Version',
-    helpText:
-      'The KV Secrets Engine can operate in different modes. Version 1 is the original generic Secrets Engine the allows for storing of static key/value pairs. Version 2 added more features including data versioning, TTLs, and check and set.',
+    labelKey: 'engines.secretEngine.versionLabel',
+    helpTextKey: 'engines.secretEngine.versionHelp',
     possibleValues: [2, 1],
     // This shouldn't be defaultValue because if no version comes back from API we should assume it's v1
     defaultFormValue: 2, // Set the form to 2 by default
@@ -67,29 +79,30 @@ export default class SecretEngineModel extends Model {
   @attr('string') leaseMax;
 
   // Returned from API response
-  @attr('string') accessor;
+  @attr('string', {
+    labelKey: 'engines.secretEngine.accessorLabel',
+  })
+  accessor;
 
   // KV 2 additional config default options
   @attr('number', {
     defaultValue: 0,
-    label: 'Maximum number of versions',
-    subText:
-      'The number of versions to keep per key. Once the number of keys exceeds the maximum number set here, the oldest version will be permanently deleted. This value applies to all keys, but a key’s metadata settings can overwrite this value. When 0 is used or the value is unset, OpenBao will keep 10 versions.',
+    labelKey: 'engines.secretEngine.maxVersionsLabel',
+    subTextKey: 'engines.secretEngine.maxVersionsSubText',
   })
   maxVersions;
   @attr('boolean', {
     defaultValue: false,
-    label: 'Require Check and Set',
-    subText:
-      'If checked, all keys will require the cas parameter to be set on all write requests. A key’s metadata settings can overwrite this value.',
+    labelKey: 'engines.secretEngine.casRequiredLabel',
+    subTextKey: 'engines.secretEngine.casRequiredSubText',
   })
   casRequired;
   @attr({
     defaultValue: 0,
     editType: 'ttl',
-    label: 'Automate secret deletion',
-    helperTextDisabled: 'A secret’s version must be manually deleted.',
-    helperTextEnabled: 'Delete all new versions of this secret after',
+    labelKey: 'engines.secretEngine.deleteVersionAfterLabel',
+    helperTextDisabledKey: 'engines.secretEngine.deleteVersionAfterDisabled',
+    helperTextEnabledKey: 'engines.secretEngine.deleteVersionAfterEnabled',
   })
   deleteVersionAfter;
 
@@ -152,7 +165,7 @@ export default class SecretEngineModel extends Model {
   }
 
   get localDisplay() {
-    return 'replicated';
+    return this.intl.t('engines.secretEngine.replicated');
   }
 
   get formFields() {

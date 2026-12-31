@@ -4,16 +4,19 @@
  */
 
 import { attr } from '@ember-data/model';
+import { inject as service } from '@ember/service';
 import { computed } from '@ember/object';
 
 import AuthConfig from '../auth-config';
 import fieldToAttrs from 'vault/utils/field-to-attrs';
+import { translateModelFieldGroups } from 'vault/utils/translate-model-fields';
 import { combineFieldGroups } from 'vault/utils/openapi-to-attrs';
 
 export default AuthConfig.extend({
+  intl: service(),
   useOpenAPI: true,
   certificate: attr({
-    label: 'Certificate',
+    labelKey: 'access.authConfig.ldapCertificate',
     editType: 'file',
   }),
   fieldGroups: computed('newFields', function () {
@@ -47,6 +50,6 @@ export default AuthConfig.extend({
     if (this.newFields) {
       groups = combineFieldGroups(groups, this.newFields, []);
     }
-    return fieldToAttrs(this, groups);
+    return translateModelFieldGroups(fieldToAttrs(this, groups), this.intl);
   }),
 });

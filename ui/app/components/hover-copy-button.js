@@ -25,5 +25,5 @@ export default class HoverCopyButton extends Component {
     return this.args.copyValue || '';
   }
 
-  @tracked tooltipText = 'Copy';
+  @tracked tooltipText = null;
 }

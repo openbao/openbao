@@ -9,12 +9,17 @@
               {{#let (filter-wildcard item this.allOptions) as |wildcardCount|}}
                 <span>{{item}}</span>
                 <span class="tag is-light has-text-grey-dark" data-test-count={{wildcardCount}}>
-                  {{if (not-eq wildcardCount undefined) (concat "includes " wildcardCount)}}
-                  {{if (eq wildcardCount 1) @wildcardLabel (pluralize @wildcardLabel)}}
+                  {{#if (not-eq wildcardCount undefined)}}
+                    {{t
+                      "common.includesCount"
+                      count=wildcardCount
+                      label=(if (eq wildcardCount 1) @wildcardLabel (pluralize @wildcardLabel))
+                    }}
+                  {{/if}}
                 </span>
                 {{#if (eq this.displayArrayTruncated.lastObject item)}}
                   <LinkTo @route={{this.rootRoute}} @query={{hash tab=@queryParam}}>
-                    <span data-test-view-all={{lowercase @label}}>View all {{lowercase @label}}.</span>
+                    <span data-test-view-all={{lowercase @label}}>{{t "common.viewAll" label=(lowercase @label)}}</span>
                   </LinkTo>
                 {{/if}}
               {{/let}}
@@ -43,19 +48,17 @@
               {{#if (and (eq item this.displayArrayTruncated.lastObject) (gte @displayArray.length 10))}}
                 {{! dec is a math helper that decrements by 5 the length of the array ex: 11-5 = "and 6 others."}}
                 <span data-test-and={{dec 5 @displayArray.length}}>
-                  &nbsp;and
-                  {{dec 5 @displayArray.length}}
-                  others.&nbsp;
+                  &nbsp;{{t "common.andOthers" count=(dec 5 @displayArray.length)}}&nbsp;
                 </span>
               {{/if}}
               {{#if (and (eq item this.displayArrayTruncated.lastObject) (gte @displayArray.length 10))}}
                 {{#if (is-array @rootRoute)}}
                   <LinkTo @route={{get @rootRoute "0"}} @model={{get @rootRoute "1"}}>
-                    <span data-test-view-all={{lowercase @label}}>View all {{lowercase @label}}.</span>
+                    <span data-test-view-all={{lowercase @label}}>{{t "common.viewAll" label=(lowercase @label)}}</span>
                   </LinkTo>
                 {{else}}
                   <LinkTo @route={{this.rootRoute}} @query={{hash tab=@queryParam}}>
-                    <span data-test-view-all={{lowercase @label}}>View all {{lowercase @label}}.</span>
+                    <span data-test-view-all={{lowercase @label}}>{{t "common.viewAll" label=(lowercase @label)}}</span>
                   </LinkTo>
                 {{/if}}
               {{/if}}
@@ -68,7 +71,7 @@
     <code class="is-word-break has-text-black" data-test-row-value={{@label}}>
       {{if
         (gte @displayArray.length 10)
-        (concat @displayArray ", and " (dec 5 @displayArray.length) " more.")
+        (concat @displayArray (t "common.andMore" count=(dec 5 @displayArray.length)))
         @displayArray
       }}
     </code>

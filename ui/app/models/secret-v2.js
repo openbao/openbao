@@ -4,23 +4,30 @@
  */
 
 import Model, { belongsTo, hasMany, attr } from '@ember-data/model';
+import { inject as service } from '@ember/service';
 import { computed } from '@ember/object'; // eslint-disable-line
 import { alias } from '@ember/object/computed'; // eslint-disable-line
 import { expandAttributeMeta } from 'vault/utils/field-to-attrs';
+import { translateModelFields } from 'vault/utils/translate-model-fields';
 import utils from 'vault/lib/key-utils';
 import lazyCapabilities, { apiPath } from 'vault/macros/lazy-capabilities';
 import { withModelValidations } from 'vault/decorators/model-validations';
 
 const validations = {
   maxVersions: [
-    { type: 'number', message: 'Maximum versions must be a number.' },
-    { type: 'length', options: { min: 1, max: 16 }, message: 'You cannot go over 16 characters.' },
+    { type: 'number', message: (model) => model.intl.t('engines.secretEngine.maxVersionsNumber') },
+    {
+      type: 'length',
+      options: { min: 1, max: 16 },
+      message: (model) => model.intl.t('engines.secretEngine.maxVersionsLength'),
+    },
   ],
 };
 
 @withModelValidations(validations)
 class SecretV2Model extends Model {}
 export default SecretV2Model.extend({
+  intl: service(),
   failedServerRead: attr('boolean'),
   engine: belongsTo('secret-engine', { async: false, inverse: null }),
   engineId: attr('string'),
@@ -32,29 +39,30 @@ export default SecretV2Model.extend({
   oldestVersion: attr('number'),
   customMetadata: attr('object', {
     editType: 'kv',
-    subText: 'An optional set of informational key-value pairs that will be stored with all secret versions.',
+    subTextKey: 'secrets.metadataModel.customMetadataSubText',
   }),
   maxVersions: attr('number', {
     defaultValue: 0,
-    label: 'Maximum number of versions',
-    subText:
-      'The number of versions to keep per key. Once the number of keys exceeds the maximum number set here, the oldest version will be permanently deleted.',
+    labelKey: 'secrets.metadataModel.maxVersionsLabel',
+    subTextKey: 'secrets.metadataModel.maxVersionsSubText',
   }),
   casRequired: attr('boolean', {
     defaultValue: false,
-    label: 'Require Check and Set',
-    subText:
-      'Writes will only be allowed if the key’s current version matches the version specified in the cas parameter.',
+    labelKey: 'secrets.metadataModel.casRequiredLabel',
+    subTextKey: 'secrets.metadataModel.casRequiredSubText',
   }),
   deleteVersionAfter: attr({
     defaultValue: 0,
     editType: 'ttl',
-    label: 'Automate secret deletion',
-    helperTextDisabled: 'A secret’s version must be manually deleted.',
-    helperTextEnabled: 'Delete all new versions of this secret after',
+    labelKey: 'secrets.metadataModel.deleteVersionAfterLabel',
+    helperTextDisabledKey: 'secrets.metadataModel.deleteVersionAfterDisabled',
+    helperTextEnabledKey: 'secrets.metadataModel.deleteVersionAfterEnabled',
   }),
   fields: computed(function () {
-    return expandAttributeMeta(this, ['customMetadata', 'maxVersions', 'casRequired', 'deleteVersionAfter']);
+    return translateModelFields(
+      expandAttributeMeta(this, ['customMetadata', 'maxVersions', 'casRequired', 'deleteVersionAfter']),
+      this.intl
+    );
   }),
   secretDataPath: lazyCapabilities(apiPath`${'engineId'}/data/${'id'}`, 'engineId', 'id'),
   secretMetadataPath: lazyCapabilities(apiPath`${'engineId'}/metadata/${'id'}`, 'engineId', 'id'),

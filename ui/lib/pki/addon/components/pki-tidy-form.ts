@@ -13,6 +13,7 @@ import { tracked } from '@glimmer/tracking';
 
 import type RouterService from '@ember/routing/router-service';
 import type PkiTidyModel from 'vault/models/pki/tidy';
+import type IntlService from 'ember-intl/services/intl';
 import type { FormField, TtlEvent } from 'vault/app-types';
 
 interface Args {
@@ -33,6 +34,7 @@ interface PkiTidyBooleans {
 
 export default class PkiTidyForm extends Component<Args> {
   @service declare readonly 'host-router': RouterService;
+  @service declare readonly intl: IntlService;
 
   @tracked errorBanner = '';
   @tracked invalidFormAlert = '';
@@ -50,7 +52,7 @@ export default class PkiTidyForm extends Component<Args> {
       this.args.onSave();
     } catch (e) {
       this.errorBanner = errorMessage(e);
-      this.invalidFormAlert = 'There was an error submitting this form.';
+      this.invalidFormAlert = this.intl.t('pki.errors.submitForm');
     }
   }
 

@@ -4,11 +4,11 @@
       <ConfirmAction
         @buttonClasses="toolbar-link"
         @onConfirmAction={{this.deleteKey}}
-        @confirmTitle="Delete key?"
-        @confirmButtonText="Delete"
+        @confirmTitle={{t "pki.deleteKey"}}
+        @confirmButtonText={{t "common.delete"}}
         data-test-pki-key-delete
       >
-        Delete
+        {{t "common.delete"}}
       </ConfirmAction>
       <div class="toolbar-separator"></div>
     {{/if}}
@@ -19,13 +19,13 @@
         @data={{@key.privateKey}}
         @extension="pem"
       >
-        Download private key
+        {{t "pki.actions.downloadPrivateKey"}}
         <Chevron @isButton={{true}} />
       </DownloadButton>
     {{/if}}
     {{#if @canEdit}}
       <ToolbarLink @route="keys.key.edit" @models={{array (current-mount-path) @key.keyId}} data-test-pki-key-edit>
-        Edit key
+        {{t "pki.titles.editKey"}}
       </ToolbarLink>
     {{/if}}
   </ToolbarActions>
@@ -34,11 +34,7 @@
 <div class="box is-fullwidth is-sideless is-paddingless is-marginless">
   {{#if @key.privateKey}}
     <div class="has-top-margin-m">
-      <AlertBanner
-        @title="Next steps"
-        @type="warning"
-        @message="This private key material will only be available once. Copy or download it now."
-      />
+      <AlertBanner @title={{t "common.nextSteps"}} @type="warning" @message={{t "pki.alerts.privateKeyOnlyOnce"}} />
     </div>
   {{/if}}
   {{#each @key.formFields as |attr|}}
@@ -49,8 +45,8 @@
     />
   {{/each}}
   {{#if @key.privateKey}}
-    <InfoTableRow @label="Private key">
-      <MaskedInput @value={{@key.privateKey}} @name="Private key" @displayOnly={{true}} @allowCopy={{true}} />
+    <InfoTableRow @label={{t "pki.privateKey"}}>
+      <MaskedInput @value={{@key.privateKey}} @name={{t "pki.privateKey"}} @displayOnly={{true}} @allowCopy={{true}} />
     </InfoTableRow>
   {{/if}}
 </div>

@@ -28,6 +28,7 @@ import transitionToSafe from 'vault/utils/transition-to-safe';
 import { action } from '@ember/object';
 import { tracked } from '@glimmer/tracking';
 export default class GetCredentialsCard extends Component {
+  @service intl;
   @service router;
   @service store;
   @tracked role = '';
@@ -41,11 +42,11 @@ export default class GetCredentialsCard extends Component {
   get buttonText() {
     if (this.args.type === 'secret') {
       if (this.secret.endsWith('/')) {
-        return 'View list';
+        return this.intl.t('common.viewList');
       }
-      return 'View secret';
+      return this.intl.t('secrets.viewSecret');
     }
-    return 'Get credentials';
+    return this.intl.t('engines.getCredentials');
   }
 
   get buttonDisabled() {

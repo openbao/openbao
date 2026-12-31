@@ -12,6 +12,7 @@ import { task } from 'ember-concurrency';
 import errorMessage from 'vault/utils/error-message';
 import type PkiCertificateSignIntermediate from 'vault/models/pki/certificate/sign-intermediate';
 import type FlashMessageService from 'vault/services/flash-messages';
+import type IntlService from 'ember-intl/services/intl';
 import type { ValidationMap } from 'vault/vault/app-types';
 
 interface Args {
@@ -21,6 +22,7 @@ interface Args {
 
 export default class PkiSignIntermediateFormComponent extends Component<Args> {
   @service declare readonly flashMessages: FlashMessageService;
+  @service declare readonly intl: IntlService;
   @tracked errorBanner = '';
   @tracked inlineFormAlert = '';
   @tracked modelValidations: ValidationMap | null = null;
@@ -39,11 +41,11 @@ export default class PkiSignIntermediateFormComponent extends Component<Args> {
     if (!isValid) return;
     try {
       yield this.args.model.save();
-      this.flashMessages.success('Successfully signed CSR.');
+      this.flashMessages.success(this.intl.t('engines.certificateSigned'));
       window?.scrollTo(0, 0);
     } catch (e) {
       this.errorBanner = errorMessage(e);
-      this.inlineFormAlert = 'There was a problem signing the CSR.';
+      this.inlineFormAlert = this.intl.t('pki.errors.signCsr');
     }
   }
 

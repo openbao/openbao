@@ -40,6 +40,7 @@ export default class KeymgmtDistribute extends Component {
   @service store;
   @service flashMessages;
   @service router;
+  @service intl;
 
   @tracked keyModel;
   @tracked isNewKey = false;
@@ -77,13 +78,21 @@ export default class KeymgmtDistribute extends Component {
     // default to showing error on provider unless @provider (field hidden)
     if (this.args.provider) {
       return {
-        key: `This key type is incompatible with the ${this.providerType} provider. To distribute to this provider, change the key type or choose another key.`,
+        key: this.intl.t('engines.keymgmtUi.distributeForm.incompatibleKey', {
+          provider: this.providerType,
+        }),
       };
     }
 
-    const message = `This provider is incompatible with the ${this.keyModel.type} key type. Please choose another provider`;
+    const message = this.intl.t('engines.keymgmtUi.distributeForm.incompatibleProvider', {
+      keyType: this.keyModel.type,
+    });
     return {
-      provider: this.args.key ? `${message}.` : `${message} or change the key type.`,
+      provider: this.args.key
+        ? message
+        : this.intl.t('engines.keymgmtUi.distributeForm.incompatibleProviderOrType', {
+            keyType: this.keyModel.type,
+          }),
     };
   }
 
@@ -189,7 +198,9 @@ export default class KeymgmtDistribute extends Component {
     return adapter
       .distribute(backend, provider, key, { purpose, protection })
       .then(() => {
-        this.flashMessages.success(`Successfully distributed key ${key} to ${provider}`);
+        this.flashMessages.success(
+          this.intl.t('engines.keymgmtUi.distributeForm.distributedSuccess', { key, provider })
+        );
         // update keys on provider model
         this.store.clearDataset('keymgmt/key');
         const providerModel = this.store.peekRecord('keymgmt/provider', provider);
@@ -248,15 +259,22 @@ export default class KeymgmtDistribute extends Component {
     const { backend } = this.args;
     const data = this.formatData(this.formData);
     if (!data) {
-      this.flashMessages.danger(`Key, provider, and operations are all required`);
+      this.flashMessages.danger(this.intl.t('engines.keymgmtUi.distributeForm.requiredFields'));
       return;
     }
     if (this.isNewKey) {
       try {
         yield this.keyModel.save();
-        this.flashMessages.success(`Successfully created key ${this.keyModel.name}`);
+        this.flashMessages.success(
+          this.intl.t('engines.keymgmtUi.distributeForm.createdSuccess', { name: this.keyModel.name })
+        );
       } catch (e) {
-        this.flashMessages.danger(`Error creating new key ${this.keyModel.name}: ${e.errors}`);
+        this.flashMessages.danger(
+          this.intl.t('engines.keymgmtUi.distributeForm.createError', {
+            name: this.keyModel.name,
+            error: e.errors,
+          })
+        );
         return;
       }
     }

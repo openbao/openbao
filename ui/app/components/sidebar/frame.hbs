@@ -8,7 +8,7 @@
               @icon="openbao"
               @route={{if this.currentCluster.cluster.name "vault.cluster"}}
               @model={{this.currentCluster.cluster.name}}
-              @ariaLabel="home link"
+              @ariaLabel={{t "common.homeLink"}}
               data-test-sidebar-logo
             />
           </:logo>
@@ -16,19 +16,20 @@
             <Hds::SideNav::Header::IconButton
               class="sidebar-button"
               @icon="terminal-screen"
-              @ariaLabel="Console toggle"
-              title="Console"
+              @ariaLabel={{t "common.consoleToggle"}}
+              title={{t "tools.console"}}
               data-test-console-toggle
               {{on "click" (fn (mut this.console.isOpen) (not this.console.isOpen))}}
             />
             <Sidebar::UserMenu />
+            <LanguageSwitcher />
           </:actions>
         </Hds::SideNav::Header>
       </:header>
 
       {{! this block is where the Hds::SideNav::Portal components render into }}
       <:body>
-        <Hds::SideNav::Portal::Target aria-label="sidebar navigation links" />
+        <Hds::SideNav::Portal::Target aria-label={{t "common.sidebarNavigationLinks"}} />
       </:body>
 
       <:footer>

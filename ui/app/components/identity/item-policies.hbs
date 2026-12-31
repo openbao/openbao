@@ -18,5 +18,5 @@
     </div>
   </LinkedBlock>
 {{else}}
-  <EmptyState @title="No policies associated with {{@model.name}} yet" />
+  <EmptyState @title={{t "identity.empty.policies" name=@model.name}} />
 {{/each}}

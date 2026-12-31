@@ -32,6 +32,9 @@
   }
 
   .field-label {
+    flex: none;
+    width: auto;
+    white-space: nowrap;
     margin-right: $spacing-s;
     align-self: center;
   }

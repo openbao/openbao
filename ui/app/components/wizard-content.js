@@ -11,6 +11,7 @@ import { FEATURE_MACHINE_STEPS, INIT_STEPS } from 'vault/helpers/wizard-constant
 
 export default Component.extend({
   wizard: service(),
+  intl: service(),
   classNames: ['ui-wizard'],
   glyph: null,
   headerText: null,
@@ -60,7 +61,10 @@ export default Component.extend({
         return {
           percentage: (this.featureMachineHistory.length / totalSteps) * 100,
           feature: this.currentMachine,
-          text: `Step ${this.featureMachineHistory.length} of ${totalSteps}`,
+          text: this.intl.t('common.wizard.stepOf', {
+            current: this.featureMachineHistory.length,
+            total: totalSteps,
+          }),
         };
       }
       return null;
@@ -72,7 +76,7 @@ export default Component.extend({
       const currentStepNumber = INIT_STEPS.indexOf(currentStepName) + 1;
       return {
         percentage: (currentStepNumber / INIT_STEPS.length) * 100,
-        text: `Step ${currentStepNumber} of ${INIT_STEPS.length}`,
+        text: this.intl.t('common.wizard.stepOf', { current: currentStepNumber, total: INIT_STEPS.length }),
       };
     }
     return null;

@@ -22,6 +22,7 @@ import errorMessage from 'vault/utils/error-message';
 export default class CreateAndEditRolePageComponent extends Component {
   @service 'host-router';
   @service flashMessages;
+  @service intl;
 
   @tracked roleRulesTemplates;
   @tracked selectedTemplateId;
@@ -43,23 +44,21 @@ export default class CreateAndEditRolePageComponent extends Component {
   }
 
   get generationPreferences() {
+    const intl = this.intl;
     return [
       {
-        title: 'Generate token only using existing service account',
-        description:
-          'Enter a service account that already exists in Kubernetes and OpenBao will dynamically generate a token.',
+        title: intl.t('engines.kubernetesUi.generationPreferences.basicTitle'),
+        description: intl.t('engines.kubernetesUi.generationPreferences.basicDescription'),
         value: 'basic',
       },
       {
-        title: 'Generate token, service account, and role binding objects',
-        description:
-          'Enter a pre-existing role (or ClusterRole) to use. OpenBao will generate a token, a service account and role binding objects.',
+        title: intl.t('engines.kubernetesUi.generationPreferences.expandedTitle'),
+        description: intl.t('engines.kubernetesUi.generationPreferences.expandedDescription'),
         value: 'expanded',
       },
       {
-        title: 'Generate entire Kubernetes object chain',
-        description:
-          'OpenBao will generate the entire chain— a role, a token, a service account, and role binding objects— based on rules you supply.',
+        title: intl.t('engines.kubernetesUi.generationPreferences.fullTitle'),
+        description: intl.t('engines.kubernetesUi.generationPreferences.fullDescription'),
         value: 'full',
       },
     ];
@@ -70,23 +69,28 @@ export default class CreateAndEditRolePageComponent extends Component {
       {
         type: 'annotations',
         key: 'extraAnnotations',
-        description: 'Attach arbitrary non-identifying metadata to objects.',
+        titleKey: 'engines.kubernetesUi.extraAnnotations',
+        descriptionKey: 'engines.kubernetesUi.annotationsDescription',
       },
       {
         type: 'labels',
         key: 'extraLabels',
-        description:
-          'Labels specify identifying attributes of objects that are meaningful and relevant to users.',
+        titleKey: 'engines.kubernetesUi.extraLabels',
+        descriptionKey: 'engines.kubernetesUi.labelsDescription',
       },
     ];
   }
 
   get roleRulesHelpText() {
-    const message =
-      'This specifies the Role or ClusterRole rules to use when generating a role. Kubernetes documentation is';
-    const link =
-      '<a href="https://kubernetes.io/docs/reference/access-authn-authz/rbac/" target="_blank" rel="noopener noreferrer">available here</>';
+    const message = this.intl.t('engines.kubernetesUi.roleRulesHelp');
+    const link = `<a href="https://kubernetes.io/docs/reference/access-authn-authz/rbac/" target="_blank" rel="noopener noreferrer">${this.intl.t(
+      'engines.kubernetesUi.roleRulesHelpLink'
+    )}</a>`;
     return `${message} ${link}.`;
+  }
+
+  localizedRulesTemplates() {
+    return getRules().map((template) => ({ ...template, label: this.intl.t(template.labelKey) }));
   }
 
   @action
@@ -95,7 +99,7 @@ export default class CreateAndEditRolePageComponent extends Component {
     // in this case we need to select the corresponding template in the dropdown
     // if there is no match then replace the example rules with the user defined value for no template option
     const { generatedRoleRules } = this.args.model;
-    const rulesTemplates = getRules();
+    const rulesTemplates = this.localizedRulesTemplates();
     this.selectedTemplateId = '1';
 
     if (generatedRoleRules) {
@@ -111,7 +115,7 @@ export default class CreateAndEditRolePageComponent extends Component {
 
   @action
   resetRoleRules() {
-    this.roleRulesTemplates = getRules();
+    this.roleRulesTemplates = this.localizedRulesTemplates();
   }
 
   @action
@@ -144,9 +148,9 @@ export default class CreateAndEditRolePageComponent extends Component {
         this.args.model.name
       );
     } catch (error) {
-      const message = errorMessage(error, 'Error saving role. Please try again or contact support');
+      const message = errorMessage(error, this.intl.t('engines.kubernetesUi.saveRoleError'));
       this.errorBanner = message;
-      this.invalidFormAlert = 'There was an error submitting this form.';
+      this.invalidFormAlert = this.intl.t('engines.kubernetesUi.invalidForm');
     }
   }
 

@@ -12,6 +12,7 @@ import { waitFor } from '@ember/test-waiters';
 import errorMessage from 'vault/utils/error-message';
 import type RouterService from '@ember/routing/router-service';
 import type FlashMessageService from 'vault/services/flash-messages';
+import type IntlService from 'ember-intl/services/intl';
 import type PkiIssuerModel from 'vault/models/pki/issuer';
 
 interface Args {
@@ -21,6 +22,7 @@ interface Args {
 export default class PkiIssuerEditComponent extends Component<Args> {
   @service declare readonly 'host-router': RouterService;
   @service declare readonly flashMessages: FlashMessageService;
+  @service declare readonly intl: IntlService;
 
   @tracked usageValues: Array<string> = [];
   @tracked error = null;
@@ -47,7 +49,7 @@ export default class PkiIssuerEditComponent extends Component<Args> {
     event.preventDefault();
     try {
       yield this.args.model.save();
-      this.flashMessages.success('Successfully updated issuer');
+      this.flashMessages.success(this.intl.t('pki.messages.issuerUpdated'));
       this.toDetails();
     } catch (error) {
       this.error = errorMessage(error);

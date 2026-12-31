@@ -4,93 +4,95 @@
  */
 
 import Model, { attr } from '@ember-data/model';
+import { inject as service } from '@ember/service';
 import { computed } from '@ember/object';
 import { alias } from '@ember/object/computed';
 import lazyCapabilities, { apiPath } from 'vault/macros/lazy-capabilities';
 import { expandAttributeMeta } from 'vault/utils/field-to-attrs';
+import { translateModelFields } from 'vault/utils/translate-model-fields';
 import { getRoleFields } from 'vault/utils/database-helpers';
 
 export default Model.extend({
+  intl: service(),
   idPrefix: 'role/',
   backend: attr('string', { readOnly: true }),
   name: attr('string', {
-    label: 'Role name',
+    labelKey: 'engines.databaseModel.roleName',
   }),
   database: attr('array', {
-    label: 'Connection name',
+    labelKey: 'engines.databaseModel.databaseConnectionName',
     editType: 'searchSelect',
     fallbackComponent: 'string-list',
     models: ['database/connection'],
     selectLimit: 1,
     onlyAllowExisting: true,
-    subText: 'The database connection for which credentials will be generated.',
+    subTextKey: 'engines.databaseModel.databaseConnectionSubText',
   }),
   type: attr('string', {
-    label: 'Type of role',
+    labelKey: 'engines.databaseModel.roleType',
     noDefault: true,
     possibleValues: ['static', 'dynamic'],
   }),
   default_ttl: attr({
     editType: 'ttl',
     defaultValue: '1h',
-    label: 'Generated credentials’s Time-to-Live (TTL)',
-    helperTextDisabled: 'OpenBao will use a TTL of 1 hour.',
-    defaultShown: 'Engine default',
+    labelKey: 'engines.databaseModel.defaultTtl',
+    helperTextDisabledKey: 'engines.databaseModel.defaultTtlDisabled',
+    defaultShownKey: 'engines.databaseModel.engineDefault',
   }),
   max_ttl: attr({
     editType: 'ttl',
     defaultValue: '24h',
-    label: 'Generated credentials’s maximum Time-to-Live (Max TTL)',
-    helperTextDisabled: 'OpenBao will use a TTL of 24 hours.',
-    defaultShown: 'Engine default',
+    labelKey: 'engines.databaseModel.maxTtl',
+    helperTextDisabledKey: 'engines.databaseModel.maxTtlDisabled',
+    defaultShownKey: 'engines.databaseModel.engineDefault',
   }),
   username: attr('string', {
-    subText: 'The database username that this OpenBao role corresponds to.',
+    subTextKey: 'engines.databaseModel.databaseUsernameSubText',
   }),
   rotation_period: attr({
     editType: 'ttl',
     defaultValue: '24h',
-    helperTextDisabled:
-      'Specifies the amount of time OpenBao should wait before rotating the password. The minimum is 5 seconds. Default is 24 hours.',
-    helperTextEnabled: 'OpenBao will rotate password after',
+    helperTextDisabledKey: 'engines.databaseModel.rotationPeriodDisabled',
+    helperTextEnabledKey: 'engines.databaseModel.rotationPeriodEnabled',
   }),
   creation_statements: attr('array', {
     editType: 'stringArray',
   }),
   revocation_statements: attr('array', {
     editType: 'stringArray',
-    defaultShown: 'Default',
+    defaultShownKey: 'engines.databaseModel.engineDefault',
   }),
   rotation_statements: attr('array', {
     editType: 'stringArray',
-    defaultShown: 'Default',
+    defaultShownKey: 'engines.databaseModel.engineDefault',
   }),
   rollback_statements: attr('array', {
     editType: 'stringArray',
-    defaultShown: 'Default',
+    defaultShownKey: 'engines.databaseModel.engineDefault',
   }),
   renew_statements: attr('array', {
     editType: 'stringArray',
-    defaultShown: 'Default',
+    defaultShownKey: 'engines.databaseModel.engineDefault',
   }),
   creation_statement: attr('string', {
     editType: 'json',
     allowReset: true,
     theme: 'hashi short',
-    defaultShown: 'Default',
+    defaultShownKey: 'engines.databaseModel.engineDefault',
   }),
   revocation_statement: attr('string', {
     editType: 'json',
     allowReset: true,
     theme: 'hashi short',
-    defaultShown: 'Default',
+    defaultShownKey: 'engines.databaseModel.engineDefault',
   }),
 
   /* FIELD ATTRIBUTES */
   get fieldAttrs() {
     // Main fields on edit/create form
     const fields = ['name', 'database', 'type'];
-    return expandAttributeMeta(this, fields);
+    return translateModelFields(expandAttributeMeta(this, fields), this.intl);
   },
 
   get showFields() {
@@ -100,7 +102,7 @@ export default Model.extend({
     if (this.database[0] !== 'elasticsearch') {
       fields = fields.concat(['revocation_statements']);
     }
-    return expandAttributeMeta(this, fields);
+    return translateModelFields(expandAttributeMeta(this, fields), this.intl);
   },
 
   roleSettingAttrs: computed(function () {
@@ -118,7 +120,7 @@ export default Model.extend({
       'rollback_statements',
       'renew_statements',
     ];
-    return expandAttributeMeta(this, allRoleSettingFields);
+    return translateModelFields(expandAttributeMeta(this, allRoleSettingFields), this.intl);
   }),
 
   /* CAPABILITIES */

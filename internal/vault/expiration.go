@@ -759,11 +759,10 @@ func (m *ExpirationManager) restore(collect func() (map[*namespace.Namespace][]s
 				case <-m.quitCh:
 					return
 
-				default:
-					broker <- &lease{
-						namespace: ns,
-						id:        leaseID,
-					}
+				case broker <- &lease{
+					namespace: ns,
+					id:        leaseID,
+				}:
 				}
 			}
 		}

@@ -1,0 +1,3 @@
+```release-note:bug
+core: Fix a hang when a node steps down while restoring leases.
+```

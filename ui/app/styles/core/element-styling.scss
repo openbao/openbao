@@ -122,7 +122,7 @@ body {
 }
 
 a {
-  color: $blue-500;
+  color: var(--interactive-fg);
   cursor: pointer;
   text-decoration: underline;
 

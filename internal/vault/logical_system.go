@@ -3706,6 +3706,7 @@ func (b *SystemBackend) handleWrappingLookup(ctx context.Context, req *logical.R
 	creationTTLRaw := cubbyResp.Data["creation_ttl"]
 	creationTime := cubbyResp.Data["creation_time"]
 	creationPath := cubbyResp.Data["creation_path"]
+	creationNamespace := lookupNS.Path
 
 	resp := &logical.Response{
 		Data: map[string]any{},
@@ -3724,6 +3725,7 @@ func (b *SystemBackend) handleWrappingLookup(ctx context.Context, req *logical.R
 	if creationPath != nil {
 		resp.Data["creation_path"] = cubbyResp.Data["creation_path"]
 	}
+	resp.Data["creation_namespace"] = creationNamespace
 
 	return resp, nil
 }

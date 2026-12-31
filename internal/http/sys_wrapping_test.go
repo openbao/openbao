@@ -562,3 +562,62 @@ path "sys/control-group/request"   { capabilities = ["update"] }
 	_, err = client.Logical().Write("sys/wrapping/unwrap", nil)
 	require.Error(t, err)
 }
+
+func TestHTTP_WrappingTokenNamespace(t *testing.T) {
+	// Same start as TestHTTP_Wrapping
+	cluster := vault.NewTestCluster(t, &vault.CoreConfig{}, &vault.TestClusterOptions{
+		HandlerFunc: Handler,
+	})
+	cluster.Start()
+	defer cluster.Cleanup()
+
+	cores := cluster.Cores
+
+	// make it easy to get access to the active
+	core := cores[0].Core
+	vault.TestWaitActive(t, core)
+
+	client := cores[0].Client
+	client.SetToken(cluster.RootToken)
+
+	_, err := client.Logical().Write("sys/namespaces/ns1", nil)
+	require.NoError(t, err)
+
+	rootSecret, err := client.WithNamespace("").Logical().Write("sys/wrapping/wrap", map[string]any{"foo": "bar"})
+	require.NoError(t, err)
+	if rootSecret.Warnings != nil {
+		t.Fatalf("Warnings found: %v", rootSecret.Warnings)
+	}
+
+	ns1Secret, err := client.WithNamespace("ns1").Logical().Write("sys/wrapping/wrap", map[string]any{"foo": "bar"})
+	require.NoError(t, err)
+	if ns1Secret.Warnings != nil {
+		t.Fatalf("Warnings found: %v", ns1Secret.Warnings)
+	}
+
+	// Root client tries to lookup the wrapped token for ns1
+	ns1Lookup, err := client.WithNamespace("").Logical().Write("sys/wrapping/lookup", map[string]any{"token": ns1Secret.WrapInfo.Token})
+	require.NoError(t, err)
+	if ns1Lookup.Warnings != nil {
+		t.Fatalf("Warnings found: %v", ns1Lookup.Warnings)
+	}
+
+	rootLookup, err := client.WithNamespace("").Logical().Write("sys/wrapping/lookup", map[string]any{"token": rootSecret.WrapInfo.Token})
+	require.NoError(t, err)
+	if rootLookup.Warnings != nil {
+		t.Fatalf("Warnings found: %v", rootLookup.Warnings)
+	}
+
+	require.Equal(t, "", rootLookup.Data["creation_namespace"])
+	require.Equal(t, "ns1/", ns1Lookup.Data["creation_namespace"])
+
+	// Case of a client that only has the wrapped token
+	client.SetToken(ns1Secret.WrapInfo.Token)
+	wrappedTokenLookup, err := client.Logical().Read("sys/wrapping/lookup")
+	require.NoError(t, err)
+	if wrappedTokenLookup.Warnings != nil {
+		t.Fatalf("Warnings found: %v", wrappedTokenLookup.Warnings)
+	}
+
+	require.Equal(t, "ns1/", wrappedTokenLookup.Data["creation_namespace"])
+}

@@ -128,6 +128,11 @@ func (i *IdentityStore) LoadGroups(ctx context.Context, ns *namespace.Namespace,
 }
 
 func (i *IdentityStore) LoadEntities(ctx context.Context, ns *namespace.Namespace, readOnly bool) error {
+	type bucketAliases struct {
+		bucket  *storagepacker.Bucket
+		aliases map[string]*storagepacker.Item
+	}
+
 	i.logger.Debug("loading entities", "namespace", ns.Path)
 	ep := i.EntityPacker(ctx)
 	if ep == nil {
@@ -141,6 +146,16 @@ func (i *IdentityStore) LoadEntities(ctx context.Context, ns *namespace.Namespac
 
 	i.logger.Debug("entities collected", "num_existing", len(existing))
 
+	// load the list of buckets
+	entries, err := i.View(ctx).List(ctx, localAliasesBucketsPrefix)
+	if err != nil {
+		return fmt.Errorf("failed to list local aliases: %w", err)
+	}
+	entrySet := make(map[string]struct{}, len(entries))
+	for _, e := range entries {
+		entrySet[e] = struct{}{}
+	}
+
 	duplicatedAccessors := make(map[string]struct{})
 	// Make the channels used for the worker pool
 	broker := make(chan string)
@@ -148,7 +163,7 @@ func (i *IdentityStore) LoadEntities(ctx context.Context, ns *namespace.Namespac
 
 	// Buffer these channels to prevent deadlocks
 	errs := make(chan error, len(existing))
-	result := make(chan *storagepacker.Bucket, len(existing))
+	result := make(chan *bucketAliases, len(existing))
 
 	// Use a wait group
 	wg := &sync.WaitGroup{}
@@ -169,9 +184,33 @@ func (i *IdentityStore) LoadEntities(ctx context.Context, ns *namespace.Namespac
 						errs <- err
 						continue
 					}
+					if bucket == nil {
+						result <- &bucketAliases{}
+						continue
+					}
+
+					// If an alias exists for the key then load the aliases for the key in bulk
+					var aliasMap map[string]*storagepacker.Item
+					if _, ok := entrySet[key]; ok {
+						aliases, err := i.LocalAliasPacker(ctx).GetBucket(ctx, localAliasesBucketsPrefix+key)
+						if err != nil {
+							errs <- err
+							continue
+						}
+
+						if aliases != nil {
+							aliasMap = make(map[string]*storagepacker.Item, len(aliases.Items))
+							for _, a := range aliases.Items {
+								aliasMap[a.ID] = a
+							}
+						}
+					}
 
 					// Write results out to the result channel
-					result <- bucket
+					result <- &bucketAliases{
+						bucket:  bucket,
+						aliases: aliasMap,
+					}
 
 				// quit early
 				case <-quit:
@@ -192,8 +231,7 @@ func (i *IdentityStore) LoadEntities(ctx context.Context, ns *namespace.Namespac
 			case <-quit:
 				return
 
-			default:
-				broker <- key
+			case broker <- key:
 			}
 		}
 
@@ -210,13 +248,13 @@ LOOP:
 			close(quit)
 			break LOOP
 
-		case bucket := <-result:
+		case res := <-result:
 			// If there is no entry, nothing to restore
-			if bucket == nil {
+			if res.bucket == nil {
 				continue
 			}
 
-			for _, item := range bucket.Items {
+			for _, item := range res.bucket.Items {
 				entity, err := i.parseEntityFromBucketItem(ctx, item)
 				if err != nil {
 					return err
@@ -250,7 +288,7 @@ LOOP:
 				// Ensure that there are no entities with duplicate names
 				entityByName, err := i.MemDBEntityByName(nsCtx, entity.Name, false)
 				if err != nil {
-					return nil
+					return err
 				}
 				if entityByName != nil {
 					i.logger.Warn(ErrDuplicateIdentityName.Error(), "entity_name", entity.Name, "conflicting_entity_name", entityByName.Name, "action", "merge the duplicate entities into one")
@@ -267,10 +305,29 @@ LOOP:
 					}
 				}
 
-				localAliases, err := i.parseLocalAliases(ctx, entity.ID)
-				if err != nil {
-					return fmt.Errorf("failed to load local aliases from storage: %v", err)
+				// Determine if we need to run parseLocalAliases
+				var localAliases *identity.LocalAliases
+				needsMigration := item.ID != entity.ID
+				if !needsMigration {
+					aliasedItem, ok := res.aliases[item.ID]
+					if ok {
+						localAliases = new(identity.LocalAliases)
+						err = aliasedItem.Message.UnmarshalTo(localAliases)
+						if err != nil {
+							return fmt.Errorf("failed to load local aliases from cache: %v", err)
+						}
+						needsMigration = slices.ContainsFunc(localAliases.Aliases, func(a *identity.Alias) bool {
+							return a.ID != "" && a.NamespaceID != "" && a.NamespaceID != namespace.RootNamespaceID && !strings.HasSuffix(a.ID, a.NamespaceID)
+						})
+					}
 				}
+				if needsMigration {
+					localAliases, err = i.parseLocalAliases(ctx, entity.ID)
+					if err != nil {
+						return fmt.Errorf("failed to load local aliases from storage: %v", err)
+					}
+				}
+
 				if localAliases != nil {
 					for _, alias := range localAliases.Aliases {
 						entity.UpsertAlias(alias)

@@ -1,0 +1,3 @@
+```release-note:bug
+core/identity Limit the number of calls to parseLocalAliases during LoadEntities
+```

@@ -2167,6 +2167,105 @@ func TestIdentityStore_UnsafeCrossNamespace_GroupMembershipDroppingEntries(t *te
 	require.Equal(t, []string{entityID}, group.MemberEntityIDs)
 }
 
+func TestIdentityStoreReloadMemDBEntity(t *testing.T) {
+	c := TestCoreWithConfig(t, &CoreConfig{
+		Seal:      nil,
+		EnableUI:  false,
+		EnableRaw: false,
+	})
+
+	c, _, _ = testCoreUnsealed(t, c)
+	is := c.identityStore
+
+	rootCtx := namespace.RootContext(t.Context())
+
+	// Create an entity in the root namespace.
+	entityResp, err := is.HandleRequest(rootCtx, &logical.Request{
+		Path:      "entity",
+		Operation: logical.UpdateOperation,
+		Data: map[string]any{
+			"name": "root-entity",
+		},
+	})
+	require.NoError(t, err)
+	require.NotNil(t, entityResp)
+	require.False(t, entityResp.IsError())
+	entityID := entityResp.Data["id"].(string)
+
+	// Simulate seal operation
+	require.NoError(t, c.identityStore.ResetDB(t.Context()))
+
+	// Simulate load entities
+	err = c.identityStore.LoadEntities(rootCtx, namespace.RootNamespace, false)
+	require.NoError(t, err)
+
+	entity, err := c.identityStore.MemDBEntityByID(rootCtx, entityID, false)
+	require.NoError(t, err)
+	require.NotNil(t, entity)
+}
+
+func TestIdentityStoreReloadMemDBEntityWithAlias(t *testing.T) {
+	rootCtx := namespace.RootContext(t.Context())
+
+	is, approleAccessor, core := testIdentityStoreWithAppRoleAuth(rootCtx, t)
+	if is == nil {
+		t.Fatal("failed to create test identity store")
+	}
+
+	validateMountResp := core.router.ValidateMountByAccessor(approleAccessor)
+	if validateMountResp == nil {
+		t.Fatal("failed to validate github auth mount")
+	}
+
+	// Create an entity in the root namespace.
+	entityResp, err := is.HandleRequest(rootCtx, &logical.Request{
+		Path:      "entity",
+		Operation: logical.UpdateOperation,
+		Data: map[string]any{
+			"name": "root-entity",
+		},
+	})
+	require.NoError(t, err)
+	require.NotNil(t, entityResp)
+	require.False(t, entityResp.IsError())
+	entityID := entityResp.Data["id"].(string)
+	entity, err := is.MemDBEntityByID(rootCtx, entityID, true)
+	require.NoError(t, err)
+
+	alias := &identity.Alias{
+		CanonicalID:   entityID,
+		ID:            "testaliasid",
+		MountAccessor: approleAccessor,
+		MountType:     validateMountResp.MountType,
+		Name:          "testaliasname",
+		Metadata: map[string]string{
+			"testkey1": "testmetadatavalue1",
+			"testkey2": "testmetadatavalue2",
+		},
+		LocalBucketKey: is.LocalAliasPacker(rootCtx).BucketKey(entityID),
+		Local:          true,
+	}
+
+	entity.UpsertAlias(alias)
+	require.NoError(t, is.UpsertEntity(rootCtx, entity, nil, true))
+
+	// Simulate seal operation
+	require.NoError(t, is.ResetDB(t.Context()))
+
+	// Simulate load entities
+	err = is.LoadEntities(rootCtx, namespace.RootNamespace, false)
+	require.NoError(t, err)
+
+	entity, err = is.MemDBEntityByID(rootCtx, entityID, false)
+	require.NoError(t, err)
+	require.NotNil(t, entity)
+	require.Equal(t, len(entity.Aliases), 1)
+
+	a, err := is.MemDBAliasByID(rootCtx, "testaliasid", false, false)
+	require.NoError(t, err)
+	require.NotNil(t, a)
+}
+
 // TestLoadIdentityStoreArtifactsForNamespace verifies both the happy path and
 // the crash-recovery path for loadIdentityStoreArtifactsForNamespace.
 // A namespace whose setup completed normally must load without error; a

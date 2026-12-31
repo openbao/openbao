@@ -30,18 +30,18 @@ instead.
 
 :::
 
-## Enabling
+## Examples
 
-Enable at the default path:
+A `socket` audit device can be enabled with the following configuration:
 
-```shell-session
-$ bao audit enable socket
-```
-
-Supply configuration parameters via K=V pairs:
-
-```shell-session
-$ bao audit enable socket address=127.0.0.1:9090 socket_type=tcp
+```hcl
+audit "socket" "to-socket" {
+  description = "Write audit information to socket."
+  options {
+    address = "127.0.0.1:9090"
+    socket_type = "tcp"
+  }
+}
 ```
 
 ## Configuration

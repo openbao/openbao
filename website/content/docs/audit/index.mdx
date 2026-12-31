@@ -87,44 +87,37 @@ While most strings are hashed, OpenBao does make some exceptions, such as auth a
 
 ## Enabling/Disabling audit devices
 
-When an OpenBao server is first initialized, no auditing is enabled. Audit
-devices must be enabled by a root user using [`bao audit enable`](../commands/audit/index.mdx)
-or using the [`audit` stanza](../configuration/audit.mdx).
+When an OpenBao server is first initialized, no auditing is enabled by default.
+Using the [`audit` stanza](../configuration/audit.mdx) to configure audit devices
+is the recommended approach.
 
-When enabling an audit device, options can be passed to it to configure it.
-For example, the command below enables the file audit device:
+When enabling an audit device, parameters can be set to configure it.
+For example, the snippet below enables the file audit device:
 
-```shell-session
-$ bao audit enable file file_path=/var/log/openbao_audit.log
+```hcl
+audit "file" "to-file" {
+  description = "Write audit information to file."
+  options {
+    file_path = "/var/log/openbao_audit.log"
+  }
+}
 ```
 
-In the command above, we passed the "file_path" parameter to specify the path
+In the example above, we set the `file_path` parameter to specify the path
 where the audit log will be written to. Each audit device has its own
 set of parameters. See the documentation to the left for more details.
 
 :::warning
 
-Note: Enabling audit devices using the API (and, by proxy, using the CLI) allows
-the operator to create files at arbitrary locations on the host system or send
-network requests to arbitrary addresses, which may have unwanted effects. As a
-result, the `unsafe_allow_api_audit_creation = true` option must be set in the
-[server configuration](../configuration/index.mdx) starting with OpenBao v2.3.2.
-
-In future releases (v2.4+), we will enable a new model where audit devices are
-managed within the server configuration itself. This will become the
-recommended way to configure audits, while support for legacy audit
-configuration will be retained via the unsafe flag described above.
+Note: Audit devices must be configured consistently accross all nodes in the 
+cluster. When a new leader is elected, any missing audit devices in the 
+leader configuration will be disabled, potentially resulting in a loss of audit 
+logs.
 
 :::
 
-:::warning
-
-Note: Audit device configuration is replicated to all nodes within a cluster
-by default.  Before enabling an audit device, ensure that all nodes within the
-cluster(s) will be able to successfully log to the audit device to avoid OpenBao
-being blocked from serving requests.
-
-:::
+To disable an audit device, simply remove its stanza from the server configuration
+file and restart the OpenBao process.
 
 When an audit device is disabled, it will stop receiving logs immediately.
 The existing logs that it did store are untouched.
@@ -136,6 +129,42 @@ for comparison with entries in the audit logs. This is true even if you re-enabl
 the audit device at the same path, as a new salt will be created for hashing.
 
 :::
+
+### Legacy audit device configuration
+
+:::warning
+
+Note: Enabling audit devices using the API (and, by proxy, using the CLI) allows
+the operator to create files at arbitrary locations on the host system or send
+network requests to arbitrary addresses, which may have unwanted effects. As a
+result, the `unsafe_allow_api_audit_creation = true` option must be set in the
+[server configuration](../configuration/index.mdx) since v2.3.2.
+
+Since v2.4, a new model is in place where audit devices are
+managed within the server configuration itself. This is the
+recommended way to configure audit devices while supporting legacy audit
+configuration is retained via the unsafe flag described above.
+
+When enabling an audit device through the API, the configuration is replicated to all
+nodes within the cluster. Before enabling an audit device, ensure that all nodes
+within the cluster(s) will be able to successfully log to the audit device to
+avoid OpenBao being blocked from serving requests.
+
+:::
+
+The `unsafe_allow_api_audit_creation` flag allows the operator to continue configuring audit
+devices using the API.
+
+For example, using the [`bao audit enable`](../commands/audit/index.mdx) command:
+
+
+```shell-session
+$ bao audit enable file file_path=/var/log/openbao_audit.log
+```
+
+In the command above, we passed the "file_path" parameter to specify the path
+where the audit log will be written to. Each audit device has its own set of
+parameters. See the documentation to the left for more details.
 
 ## Blocked audit devices
 

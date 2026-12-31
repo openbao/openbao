@@ -32,23 +32,18 @@ As audit logs are sensitive, take care to ensure you use a secure transport
 
 ## Examples
 
-Enable at the default path:
+An `http` audit device can be enabled with the following configuration:
 
-```shell-session
-$ bao audit enable http uri=https://my-log-server.local/ingress
-```
-
-Enable at a different path. It is possible to enable multiple copies of an audit
-device:
-
-```shell-session
-$ bao audit enable -path="openbao_audit_1" http uri=https://my-second-log-server.local/ingress
+```hcl
+audit "http" "to-http" {
+  description = "Write audit information to HTTP."
+  options {
+    uri = "https://my-log-server.local/ingress"
+  }
+}
 ```
 
 ## Configuration
-
-Note the difference between `audit enable` command options and the `http` backend
-configuration options. Use `bao audit enable -help` to see the command options.
 
 The `http` audit device supports the common configuration options documented on
 the [main Audit Devices page](index.mdx#common-configuration-options), and

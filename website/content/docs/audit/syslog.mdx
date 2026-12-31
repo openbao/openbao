@@ -25,16 +25,16 @@ directly to `syslog` will not result in OpenBao being blocked.
 
 ## Examples
 
-Audit `syslog` device can be enabled by the following command:
+A `syslog` audit device can be enabled with the following configuration:
 
-```shell-session
-$ bao audit enable syslog
-```
-
-Supply configuration parameters via K=V pairs:
-
-```shell-session
-$ bao audit enable syslog tag="openbao" facility="AUTH"
+```hcl
+audit "syslog" "to-syslog" {
+  description = "Write audit information to a syslog server"
+  options {
+    tag = "openbao"
+    facility = "AUTH"
+  }
+}
 ```
 
 ## Configuration

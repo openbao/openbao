@@ -25,6 +25,11 @@ export default Route.extend({
   router: service(),
 
   transitionToTargetRoute(transition = {}) {
+    /* eslint-disable-next-line ember/no-controller-access-in-routes */
+    if (this.controllerFor(INIT).loading) {
+      return RSVP.resolve();
+    }
+
     const targetRoute = this.targetRouteName(transition);
     if (
       targetRoute &&
